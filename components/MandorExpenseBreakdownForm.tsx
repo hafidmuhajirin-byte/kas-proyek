@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   approveMandorExpenseBreakdownAction,
   rejectMandorExpenseBreakdownAction,
@@ -26,6 +26,7 @@ export type ExpenseLineRow = {
   workDays: number | null;
   dailyRate: number | null;
   amount: number;
+  isMaterialAlam?: boolean | null;
 };
 
 export type KnownWorkerOption = {
@@ -98,6 +99,7 @@ export function MandorExpenseBreakdownForm({
   proofAmount,
   lines,
   canEdit,
+  notaDate = null,
   vendor = null,
   status = "PENDING",
   rejectNote = null,
@@ -114,6 +116,8 @@ export function MandorExpenseBreakdownForm({
   proofAmount: number;
   lines: ExpenseLineRow[];
   canEdit: boolean;
+  /** Tanggal nota / BKK (bisa diedit admin saat review, karena tanggal upload Mandor bisa tidak sama dengan nota fisik) */
+  notaDate?: Date | string | null;
   vendor?: string | null;
   status?: BreakdownStatus;
   rejectNote?: string | null;
@@ -129,13 +133,20 @@ export function MandorExpenseBreakdownForm({
 }) {
   const initialKind =
     lines[0]?.kind ?? ("MATERIAL" as "MATERIAL" | "LABOR");
+  const initialIsMaterialAlam =
+    lines.length > 0 &&
+    lines.every((l) => l.kind === "MATERIAL" && l.isMaterialAlam);
   const [kind, setKind] = useState<"MATERIAL" | "LABOR">(initialKind);
+  const [isMaterialAlam, setIsMaterialAlam] = useState<boolean>(initialIsMaterialAlam && initialKind === "MATERIAL");
   const [vendorName, setVendorName] = useState(vendor ?? "");
   const [periodStart, setPeriodStart] = useState(
     () => toDateInputValue(laborPeriodStart),
   );
   const [periodEnd, setPeriodEnd] = useState(
     () => toDateInputValue(laborPeriodEnd),
+  );
+  const [notaTanggal, setNotaTanggal] = useState(
+    () => toDateInputValue(notaDate),
   );
   const [rows, setRows] = useState<DraftRow[]>(() =>
     linesToDrafts(lines, initialKind),
@@ -144,14 +155,98 @@ export function MandorExpenseBreakdownForm({
   const [open, setOpen] = useState(defaultOpen);
   const mismatchNotified = useRef<string>("");
 
-  const [saveState, saveAction, savePending] = useActionState(
+  const [saveState, saveActionRaw, savePendingNative] = useActionState(
     saveMandorExpenseBreakdownAction,
     {},
   );
-  const [rejectState, rejectAction, rejectPending] = useActionState(
+  const [saveTransition, startSaveTransition] = useTransition();
+  const savePending = savePendingNative || saveTransition;
+  const saveScrollYRef = useRef(0);
+
+  function handleSaveSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    saveScrollYRef.current = window.scrollY;
+    startSaveTransition(async () => {
+      await saveActionRaw(fd);
+    });
+  }
+
+  useEffect(() => {
+    if (!savePending && saveScrollYRef.current > 0) {
+      window.scrollTo({ top: saveScrollYRef.current, behavior: "auto" });
+      saveScrollYRef.current = 0;
+    }
+  }, [savePending, saveState]);
+  const [rejectState, rejectActionRaw, rejectPendingNative] = useActionState(
     rejectMandorExpenseBreakdownAction,
     {},
   );
+  const [rejectTransition, startRejectTransition] = useTransition();
+  const rejectPending = rejectPendingNative || rejectTransition;
+  const rejectScrollYRef = useRef(0);
+  function handleRejectSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    rejectScrollYRef.current = window.scrollY;
+    startRejectTransition(async () => {
+      await rejectActionRaw(fd);
+    });
+  }
+  useEffect(() => {
+    if (!rejectPending && rejectScrollYRef.current > 0) {
+      window.scrollTo({ top: rejectScrollYRef.current, behavior: "auto" });
+      rejectScrollYRef.current = 0;
+    }
+  }, [rejectPending, rejectState]);
+
+  const [approveState, setApproveState] = useState<{ error?: string | null }>({});
+  const [approveTransition, startApproveTransition] = useTransition();
+  const approvePending = approveTransition;
+  const approveScrollYRef = useRef(0);
+  async function handleApproveSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    approveScrollYRef.current = window.scrollY;
+    startApproveTransition(async () => {
+      try {
+        await approveMandorExpenseBreakdownAction(fd);
+        setApproveState({});
+      } catch (err: any) {
+        setApproveState({ error: err?.message ?? "Gagal menyetujui." });
+      }
+    });
+  }
+  useEffect(() => {
+    if (!approvePending && approveScrollYRef.current > 0) {
+      window.scrollTo({ top: approveScrollYRef.current, behavior: "auto" });
+      approveScrollYRef.current = 0;
+    }
+  }, [approvePending, approveState]);
+
+  const [reopenState, setReopenState] = useState<{ error?: string | null }>({});
+  const [reopenTransition, startReopenTransition] = useTransition();
+  const reopenPending = reopenTransition;
+  const reopenScrollYRef = useRef(0);
+  async function handleReopenSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    reopenScrollYRef.current = window.scrollY;
+    startReopenTransition(async () => {
+      try {
+        await reopenMandorExpenseBreakdownAction(fd);
+        setReopenState({});
+      } catch (err: any) {
+        setReopenState({ error: err?.message ?? "Gagal membuka ulang." });
+      }
+    });
+  }
+  useEffect(() => {
+    if (!reopenPending && reopenScrollYRef.current > 0) {
+      window.scrollTo({ top: reopenScrollYRef.current, behavior: "auto" });
+      reopenScrollYRef.current = 0;
+    }
+  }, [reopenPending, reopenState]);
 
   const draftTotal = useMemo(() => {
     return rows.reduce((s, r) => s + parseRupiahInput(r.amount), 0);
@@ -355,10 +450,10 @@ export function MandorExpenseBreakdownForm({
           laborPeriodEnd={laborPeriodEnd}
           laborWeekIndex={laborWeekIndex}
         />
-        <form action={reopenMandorExpenseBreakdownAction}>
+        <form onSubmit={handleReopenSubmit}>
           <input type="hidden" name="transactionId" value={transactionId} />
-          <button type="submit" className="text-xs text-teal-700 underline">
-            Buka ulang pecahan
+          <button type="submit" className="text-xs text-teal-700 underline" disabled={reopenPending}>
+            {reopenPending ? "…" : "Buka ulang pecahan"}
           </button>
         </form>
       </div>
@@ -420,8 +515,11 @@ export function MandorExpenseBreakdownForm({
               <input
                 type="radio"
                 name={`kind-${transactionId}`}
-                checked={kind === "MATERIAL"}
-                onChange={() => switchKind("MATERIAL")}
+                checked={kind === "MATERIAL" && !isMaterialAlam}
+                onChange={() => {
+                  setKind("MATERIAL");
+                  setIsMaterialAlam(false);
+                }}
               />
               Pembelian bahan
             </label>
@@ -429,12 +527,45 @@ export function MandorExpenseBreakdownForm({
               <input
                 type="radio"
                 name={`kind-${transactionId}`}
+                checked={kind === "MATERIAL" && isMaterialAlam}
+                onChange={() => {
+                  setKind("MATERIAL");
+                  setIsMaterialAlam(true);
+                }}
+              />
+              Pembelian material alam
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              <input
+                type="radio"
+                name={`kind-${transactionId}`}
                 checked={kind === "LABOR"}
-                onChange={() => switchKind("LABOR")}
+                onChange={() => {
+                  setKind("LABOR");
+                  setIsMaterialAlam(false);
+                }}
               />
               Bayar pekerja
             </label>
           </div>
+
+          {notaTanggal ? (
+            <div className="flex flex-wrap items-end gap-2 text-xs">
+              <label className="text-[11px] text-teal-900/70">
+                Tanggal Nota
+                <input
+                  type="date"
+                  required
+                  value={notaTanggal}
+                  onChange={(e) => setNotaTanggal(e.target.value)}
+                  className={`${cell} mt-0.5 block min-w-[9.5rem]`}
+                />
+              </label>
+              <p className="pb-2 text-[10px] text-teal-900/55">
+                Sesuaikan dengan tanggal di nota fisik (jika berbeda dengan tanggal upload Mandor).
+              </p>
+            </div>
+          ) : null}
 
           {kind === "MATERIAL" ? (
             <input
@@ -675,10 +806,16 @@ export function MandorExpenseBreakdownForm({
               + Baris
             </button>
 
-            <form action={saveAction} className="contents">
+            <form onSubmit={handleSaveSubmit} className="contents">
               <input type="hidden" name="transactionId" value={transactionId} />
               <input type="hidden" name="kind" value={kind} />
+              <input type="hidden" name="isMaterialAlam" value={isMaterialAlam ? "true" : "false"} />
               <input type="hidden" name="vendor" value={vendorName} />
+              <input
+                type="hidden"
+                name="notaDate"
+                value={notaTanggal}
+              />
               <input
                 type="hidden"
                 name="laborPeriodStart"
@@ -703,6 +840,7 @@ export function MandorExpenseBreakdownForm({
                       unit: r.unit.trim() || null,
                       unitPrice: parseRupiahInput(r.unitPrice) || null,
                       amount: parseRupiahInput(r.amount),
+                      isMaterialAlam: kind === "MATERIAL" && isMaterialAlam,
                     })),
                 )}
               />
@@ -720,13 +858,14 @@ export function MandorExpenseBreakdownForm({
             </form>
 
             {savedMatches ? (
-              <form action={approveMandorExpenseBreakdownAction}>
+              <form onSubmit={handleApproveSubmit}>
                 <input type="hidden" name="transactionId" value={transactionId} />
                 <button
                   type="submit"
-                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white"
+                  disabled={approvePending}
+                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
                 >
-                  Setujui (sesuai nota)
+                  {approvePending ? "…" : "Setujui (sesuai nota)"}
                 </button>
               </form>
             ) : null}
@@ -746,7 +885,7 @@ export function MandorExpenseBreakdownForm({
           ) : null}
 
           {rejectOpen ? (
-            <form action={rejectAction} className="space-y-2 border-t border-teal-900/8 pt-2">
+            <form onSubmit={handleRejectSubmit} className="space-y-2 border-t border-teal-900/8 pt-2">
               <input type="hidden" name="transactionId" value={transactionId} />
               <textarea
                 name="note"
@@ -799,11 +938,19 @@ function ApprovedSummary({
 }) {
   const start = toDateInputValue(laborPeriodStart);
   const end = toDateInputValue(laborPeriodEnd);
+  const isNatMat =
+    kind === "MATERIAL" &&
+    lines.length > 0 &&
+    lines.every((l) => l.isMaterialAlam);
   return (
     <div className="mt-2 space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2.5 py-2">
       <p className="text-xs font-medium text-emerald-900">
         ✓ Disetujui ·{" "}
-        {kind === "MATERIAL" ? "Pembelian bahan" : "Bayar pekerja"}
+        {kind === "MATERIAL"
+          ? isNatMat
+            ? "Pembelian material alam"
+            : "Pembelian bahan"
+          : "Bayar pekerja"}
         {vendor ? ` · ${tidyCase(vendor)}` : ""}
         {kind === "LABOR" && laborWeekIndex
           ? ` · Minggu Ke ${laborWeekIndex}`

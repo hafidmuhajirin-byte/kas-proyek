@@ -20,6 +20,7 @@ import { Card } from "@/components/ui";
 
 export type AdminNotaBkk = {
   id: string;
+  date: Date | string;
   splitIndex: number | null;
   amount: number;
   description: string;
@@ -29,6 +30,7 @@ export type AdminNotaBkk = {
   laborPeriodStart: Date | string | null;
   laborPeriodEnd: Date | string | null;
   laborWeekIndex: number | null;
+  isMaterialAlam?: boolean;
   lines: ExpenseLineRow[];
 };
 
@@ -92,10 +94,6 @@ export function AdminMandorNotaReview({
       {groups.map((g) => {
         const date = typeof g.date === "string" ? new Date(g.date) : g.date;
         const st = statusLabel(g.parentStatus);
-        const lockedOthers = (exceptId: string) =>
-          g.bkks
-            .filter((b) => b.id !== exceptId)
-            .reduce((s, b) => s + b.amount, 0);
 
         return (
           <li key={g.parentId}>
@@ -164,8 +162,19 @@ export function AdminMandorNotaReview({
                       ? `BKK.${bkk.splitIndex}`
                       : "Nota / BKK";
                   const lineSum = bkk.lines.reduce((s, l) => s + l.amount, 0);
+                  // Perhitungan sisa nominal:
+                  // - Jika sudah di-split: jumlahkan amount header BKK lain (sudah terkunci) + lineSum BKK ini
+                  // - Jika BELUM di-split (masih 1 BKK = parent): sisa = mandorTotal - lineSum (karena
+                  //   BKK header amount masih = full nota, bukan pecahan yang terkunci)
+                  const others = g.bkks.filter((b) => b.id !== bkk.id);
+                  const sumOthers = g.isSplit
+                    ? others.reduce((s, b) => s + b.amount, 0)
+                    : others.reduce(
+                        (s, b) => s + b.lines.reduce((t, l) => t + l.amount, 0),
+                        0,
+                      );
                   const remainingAfterCurrent =
-                    g.mandorTotal - lockedOthers(bkk.id) - lineSum;
+                    g.mandorTotal - sumOthers - lineSum;
 
                   return (
                     <li key={bkk.id} className="px-3 py-2 text-sm">
@@ -181,7 +190,7 @@ export function AdminMandorNotaReview({
                             </span>
                           </p>
                           <p className="truncate text-[11px] text-[var(--ink-faint)]">
-                            {tidyCase(bkk.description)}
+                            {format(typeof bkk.date === "string" ? new Date(bkk.date) : bkk.date, "dd/MM/yyyy")} · {tidyCase(bkk.description)}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2.5 text-xs">
@@ -205,6 +214,7 @@ export function AdminMandorNotaReview({
                           proofAmount={bkk.amount}
                           lines={bkk.lines}
                           canEdit
+                          notaDate={bkk.date}
                           vendor={bkk.vendor}
                           status={bkk.breakdownStatus}
                           rejectNote={bkk.breakdownNote}

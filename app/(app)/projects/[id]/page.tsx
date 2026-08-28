@@ -174,6 +174,7 @@ export default async function ProjectDetailPage({
                 workDays: true,
                 dailyRate: true,
                 amount: true,
+                isMaterialAlam: true,
               },
             },
           },

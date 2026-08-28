@@ -25,7 +25,43 @@ export function isMandorVoucherTaxEligible(input: {
   return input.breakdownStatus === "APPROVED";
 }
 
+/**
+ * Cek apakah voucher Material Alam — PASTI bebas pajak tanpa perlu APPROVED.
+ * Digunakan untuk tampilan label (UI) sebelum nota disetujui agar user
+ * tidak bingung melihat "menunggu verifikasi" padahal jelas Material Alam.
+ */
+function isDefinitelyExempt(input: {
+  isMaterialAlam?: boolean;
+  lines?: Array<{ amount: number; isMaterialAlam?: boolean; kind?: string | null }> | null;
+}): { exempt: boolean; isMatAlam: boolean; isLabor: boolean } {
+  // Voucher-level flag ada → langsung consider Material Alam
+  if (input.isMaterialAlam) return { exempt: true, isMatAlam: true, isLabor: false };
+
+  const lines = input.lines ?? [];
+  if (lines.length === 0) return { exempt: false, isMatAlam: false, isLabor: false };
+
+  // Cek semua line: 100% Material Alam → exempt
+  const allMatAlam = lines.every(
+    (l) => l.isMaterialAlam && l.amount > 0,
+  );
+  if (allMatAlam) return { exempt: true, isMatAlam: true, isLabor: false };
+
+  // Cek semua line: 100% LABOR → juga sudah pasti bebas (upah/gaji)
+  const allLabor = lines.every(
+    (l) => l.kind === "LABOR" && l.amount > 0,
+  );
+  if (allLabor) return { exempt: true, isMatAlam: false, isLabor: true };
+
+  return { exempt: false, isMatAlam: false, isLabor: false };
+}
+
 export const TAX_THRESHOLD = 2_000_000;
+
+/** Batas maksimal pecahan Split Nota per upload Mandor.
+ *  Semua check backend (mandor-nota-split) dan UI button
+ *  (MandorNotaSplitButton) pakai constant ini sebagai single source of truth.
+ */
+export const MAX_BKK_PARTS = 5;
 export const PPN_RATE = 0.11;
 export const PPH_RATE = 0.015;
 export const PPH_FINAL_RATE = 0.035;
@@ -230,6 +266,34 @@ export function computeVoucherTax(input: {
   };
 
   if (!isMandorVoucherTaxEligible(input)) {
+    // Sebelum APPROVED: Cek apakah PASTI bebas pajak (Material Alam / 100% LABOR)
+    // untuk tampilan label UI agar user tahu pajaknya 0, bukan "menunggu".
+    const definite = isDefinitelyExempt({
+      isMaterialAlam: input.isMaterialAlam,
+      lines: input.lines,
+    });
+    if (definite.exempt) {
+      if (definite.isMatAlam) {
+        return {
+          ppn: 0,
+          pph: 0,
+          totalTax: 0,
+          kind: "EXEMPT_ALAM",
+          label: "Bebas pajak — material alam",
+          overThreshold: voucherAmount > TAX_THRESHOLD,
+        };
+      }
+      if (definite.isLabor) {
+        return {
+          ppn: 0,
+          pph: 0,
+          totalTax: 0,
+          kind: "EXEMPT_LABOR",
+          label: "Bebas pajak — gaji/upah pekerja",
+          overThreshold: voucherAmount > TAX_THRESHOLD,
+        };
+      }
+    }
     return {
       ppn: 0,
       pph: 0,

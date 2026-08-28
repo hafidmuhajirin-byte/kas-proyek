@@ -1,12 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRoleAdmin } from "@/lib/auth";
-import { TAX_THRESHOLD } from "@/lib/lpj/tax-compliance";
+import { canBreakDownMandorExpense, requireSession } from "@/lib/auth";
+import { MAX_BKK_PARTS } from "@/lib/lpj/tax-compliance";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/actions/projects";
-
-const MAX_BKK_PARTS = 3;
 
 function revalidateSplit(projectId: string | null | undefined) {
   revalidatePath("/mandor");
@@ -31,7 +29,10 @@ export async function splitMandorNotaAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireRoleAdmin();
+  const user = await requireSession();
+  if (!canBreakDownMandorExpense(user)) {
+    return { error: "Hanya Admin atau Owner yang dapat split nota." };
+  }
 
   const transactionId = String(formData.get("transactionId") ?? "");
   if (!transactionId) return { error: "Nota tidak valid." };
@@ -121,11 +122,6 @@ export async function splitMandorNotaAction(
   if (!parent) return { error: "Upload Mandor tidak ditemukan." };
 
   const mandorTotal = parent.amount;
-  if (mandorTotal <= TAX_THRESHOLD) {
-    return {
-      error: `Split Nota hanya untuk total Mandor di atas ${TAX_THRESHOLD.toLocaleString("id-ID")}.`,
-    };
-  }
 
   const existingChildren = await prisma.transaction.findMany({
     where: { splitParentId: parentId },
@@ -278,7 +274,10 @@ export async function undoSplitMandorNotaAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireRoleAdmin();
+  const user = await requireSession();
+  if (!canBreakDownMandorExpense(user)) {
+    return { error: "Tidak diizinkan." };
+  }
 
   const parentId = String(formData.get("parentId") ?? "");
   if (!parentId) return { error: "Upload Mandor tidak valid." };

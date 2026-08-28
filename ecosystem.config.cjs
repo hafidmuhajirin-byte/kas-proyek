@@ -9,13 +9,11 @@ module.exports = {
     {
       name: "kas-proyek",
       cwd: __dirname,
-      script: "node_modules/next/dist/bin/next",
-      args: "start",
+      script: "/tmp/wrapper-kas-proyek.sh",
       instances: 1,
       exec_mode: "fork",
       autorestart: true,
       max_memory_restart: "512M",
-      // Next.js memuat .env dari cwd; pastikan file .env ada di root proyek
       env: {
         NODE_ENV: "production",
       },

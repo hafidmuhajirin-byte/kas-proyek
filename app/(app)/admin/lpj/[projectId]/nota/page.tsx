@@ -72,12 +72,14 @@ export default async function AdminLpjNotaPage({
         orderBy: { splitIndex: "asc" },
         select: {
           id: true,
+          date: true,
           amount: true,
           description: true,
           splitIndex: true,
           breakdownStatus: true,
           breakdownNote: true,
           breakdownVendor: true,
+          isMaterialAlam: true,
           laborPeriodStart: true,
           laborPeriodEnd: true,
           laborWeekIndex: true,
@@ -94,6 +96,7 @@ export default async function AdminLpjNotaPage({
               workDays: true,
               dailyRate: true,
               amount: true,
+              isMaterialAlam: true,
             },
           },
         },
@@ -130,6 +133,7 @@ export default async function AdminLpjNotaPage({
       workDays: number | null;
       dailyRate: number | null;
       amount: number;
+      isMaterialAlam?: boolean | null;
     };
     const mapLine = (l: LineIn) => ({
       id: l.id,
@@ -142,18 +146,22 @@ export default async function AdminLpjNotaPage({
       workDays: l.workDays,
       dailyRate: l.dailyRate,
       amount: l.amount,
+      isMaterialAlam: Boolean(l.isMaterialAlam),
     });
 
     const isSplit = n.isSplitParent && n.splitChildren.length > 0;
+    type ChildTx = (typeof n.splitChildren)[number];
     const bkks = isSplit
-      ? n.splitChildren.map((c) => ({
+      ? n.splitChildren.map((c: ChildTx) => ({
           id: c.id,
+          date: c.date,
           splitIndex: c.splitIndex,
           amount: c.amount,
           description: c.description,
           vendor: c.breakdownVendor,
           breakdownStatus: c.breakdownStatus,
           breakdownNote: c.breakdownNote,
+          isMaterialAlam: Boolean((c as { isMaterialAlam?: boolean | null }).isMaterialAlam),
           laborPeriodStart: c.laborPeriodStart,
           laborPeriodEnd: c.laborPeriodEnd,
           laborWeekIndex: c.laborWeekIndex,
@@ -162,12 +170,14 @@ export default async function AdminLpjNotaPage({
       : [
           {
             id: n.id,
+            date: n.date,
             splitIndex: null as number | null,
             amount: n.amount,
             description: n.description,
             vendor: n.breakdownVendor,
             breakdownStatus: n.breakdownStatus,
             breakdownNote: n.breakdownNote,
+            isMaterialAlam: Boolean(n.isMaterialAlam),
             laborPeriodStart: n.laborPeriodStart,
             laborPeriodEnd: n.laborPeriodEnd,
             laborWeekIndex: n.laborWeekIndex,
@@ -180,17 +190,19 @@ export default async function AdminLpjNotaPage({
     let taxLabel = "Belum dihitung";
     let overThreshold = n.amount > 2_000_000 && !n.isMaterialAlam;
     for (const b of bkks) {
+      const bkkMatAlam = (b as { isMaterialAlam?: boolean }).isMaterialAlam ?? false;
       const tax = computeVoucherTax({
         amount: b.amount,
         description: b.description,
         categoryName: n.category.name,
-        isMaterialAlam: n.isMaterialAlam,
+        isMaterialAlam: bkkMatAlam,
         isMandorExpense: true,
         breakdownStatus: b.breakdownStatus,
         lines: b.lines.map((l) => ({
           amount: l.amount,
           description: l.description,
           kind: l.kind,
+          isMaterialAlam: (l as { isMaterialAlam?: boolean }).isMaterialAlam,
         })),
       });
       taxAmount += tax.totalTax;

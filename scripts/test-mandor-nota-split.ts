@@ -25,7 +25,7 @@ function canShowSplit(input: {
     input.mandorTotal > TAX_THRESHOLD &&
     input.lineCount > 0 &&
     input.remainingAfterCurrent > 0 &&
-    input.partCount < 3
+    input.partCount < 5
   );
 }
 

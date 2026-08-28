@@ -41,6 +41,7 @@ type LinePayload = {
   unit: string | null;
   unitPrice: number | null;
   amount: number;
+  isMaterialAlam?: boolean | null;
 };
 
 function parseLinesJson(raw: string): LinePayload[] | null {
@@ -64,6 +65,9 @@ function parseLinesJson(raw: string): LinePayload[] | null {
           ? null
           : Number(r.unitPrice);
       const laborRoleRaw = String(r.laborRole ?? "").trim() || null;
+      const isMaterialAlamRaw = r.isMaterialAlam;
+      const isMaterialAlam =
+        typeof isMaterialAlamRaw === "boolean" ? isMaterialAlamRaw : null;
       if (quantity != null && Number.isNaN(quantity)) return null;
       if (unitPrice != null && (Number.isNaN(unitPrice) || unitPrice < 0))
         return null;
@@ -77,6 +81,7 @@ function parseLinesJson(raw: string): LinePayload[] | null {
             ? Math.round(unitPrice)
             : null,
         amount: Math.round(amount),
+        isMaterialAlam,
       });
     }
     return lines;
@@ -116,7 +121,10 @@ export async function saveMandorExpenseBreakdownAction(
 
   const transactionId = String(formData.get("transactionId") ?? "");
   const kindRaw = String(formData.get("kind") ?? "").toUpperCase();
+  const isMaterialAlamRaw = String(formData.get("isMaterialAlam") ?? "false").toLowerCase();
+  const formMatAlam = isMaterialAlamRaw === "true" || isMaterialAlamRaw === "1" || isMaterialAlamRaw === "on";
   const vendor = String(formData.get("vendor") ?? "").trim() || null;
+  const notaDateRaw = String(formData.get("notaDate") ?? "").trim();
   const periodStartRaw = String(formData.get("laborPeriodStart") ?? "");
   const periodEndRaw = String(formData.get("laborPeriodEnd") ?? "");
   const lines = parseLinesJson(String(formData.get("linesJson") ?? "[]"));
@@ -127,6 +135,14 @@ export async function saveMandorExpenseBreakdownAction(
   }
   if (!lines || lines.length === 0) {
     return { error: "Minimal satu baris pecahan." };
+  }
+
+  let notaDate: Date | null = null;
+  if (notaDateRaw) {
+    notaDate = parseDateInput(notaDateRaw);
+    if (!notaDate) {
+      return { error: "Format tanggal nota tidak valid." };
+    }
   }
 
   let laborStart: Date | null = null;
@@ -209,6 +225,7 @@ export async function saveMandorExpenseBreakdownAction(
 
   await prisma.$transaction(async (db) => {
     await db.mandorExpenseLine.deleteMany({ where: { transactionId } });
+    const effectiveMatAlam = kindRaw === "MATERIAL" && formMatAlam;
     await db.mandorExpenseLine.createMany({
       data: lines.map((l) => ({
         kind: kindRaw as "MATERIAL" | "LABOR",
@@ -220,6 +237,12 @@ export async function saveMandorExpenseBreakdownAction(
         workDays: kindRaw === "LABOR" ? l.quantity : null,
         dailyRate: kindRaw === "LABOR" ? l.unitPrice : null,
         amount: l.amount,
+        isMaterialAlam:
+          kindRaw === "MATERIAL"
+            ? typeof l.isMaterialAlam === "boolean"
+              ? l.isMaterialAlam
+              : effectiveMatAlam
+            : false,
         transactionId,
         createdById: user.id,
       })),
@@ -234,6 +257,8 @@ export async function saveMandorExpenseBreakdownAction(
         breakdownVendor: kindRaw === "MATERIAL" ? vendor : null,
         breakdownStatus: "PENDING",
         breakdownNote: null,
+        isMaterialAlam: kindRaw === "MATERIAL" ? effectiveMatAlam : false,
+        ...(notaDate ? { date: notaDate } : {}),
         laborPeriodStart: kindRaw === "LABOR" ? laborStart : null,
         laborPeriodEnd: kindRaw === "LABOR" ? laborEnd : null,
         laborWeekIndex: kindRaw === "LABOR" ? weekIndex : null,
