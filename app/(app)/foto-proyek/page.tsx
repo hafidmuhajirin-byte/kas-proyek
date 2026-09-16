@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { endOfDay, format, parseISO, startOfDay } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { redirect } from "next/navigation";
 import {
@@ -16,13 +16,34 @@ import { DeleteSitePhotoButton } from "@/components/DeleteSitePhotoButton";
 import { DeleteSiteVideoButton } from "@/components/DeleteSiteVideoButton";
 import { FotoProyekDownload } from "@/components/FotoProyekDownload";
 import { FotoProyekVideoDownload } from "@/components/FotoProyekVideoDownload";
-import { FotoProyekProjectFilter } from "@/components/FotoProyekProjectFilter";
-import { EmptyState, btnSecondaryClass } from "@/components/ui";
+import { SiteVideoPlayer } from "@/components/SiteVideoPlayer";
+import {
+  Alert,
+  EmptyState,
+  Field,
+  btnPrimaryClass,
+  btnSecondaryClass,
+  inputClass,
+} from "@/components/ui";
+
+const PHOTO_LIMIT = 300;
+const VIDEO_LIMIT = 100;
+
+/** Tanggal dari query string; kembalikan undefined bila tidak valid. */
+function parseDateParam(
+  raw: string | undefined,
+  edge: "start" | "end",
+): Date | undefined {
+  if (!raw) return undefined;
+  const parsed = parseISO(raw);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return edge === "start" ? startOfDay(parsed) : endOfDay(parsed);
+}
 
 export default async function FotoProyekPage({
   searchParams,
 }: {
-  searchParams: Promise<{ projectId?: string }>;
+  searchParams: Promise<{ projectId?: string; from?: string; to?: string }>;
 }) {
   const user = await requireSession();
   if (isMandorLike(user)) redirect(homePathForUser(user));
@@ -48,42 +69,68 @@ export default async function FotoProyekPage({
         ? projects[0]!.id
         : undefined;
 
-  const photoWhere = projectId
-    ? { projectId }
-    : accessible === "all"
-      ? undefined
-      : { projectId: { in: accessible } };
+  const from = parseDateParam(params.from, "start");
+  const to = parseDateParam(params.to, "end");
+  const rangeInvalid = Boolean(from && to && from > to);
+  const dateFilterActive = Boolean(!rangeInvalid && (from || to));
+
+  // Dipakai bersama foto & video agar filter tanggal berlaku untuk keduanya.
+  const mediaWhere = {
+    ...(projectId
+      ? { projectId }
+      : accessible === "all"
+        ? {}
+        : { projectId: { in: accessible } }),
+    ...(dateFilterActive
+      ? {
+          takenAt: {
+            ...(from ? { gte: from } : {}),
+            ...(to ? { lte: to } : {}),
+          },
+        }
+      : {}),
+  };
 
   const photos = await prisma.projectSitePhoto.findMany({
-    where: photoWhere,
-    orderBy: [{ createdAt: "desc" }, { takenAt: "desc" }],
-    take: 300,
+    where: mediaWhere,
+    orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }],
+    take: PHOTO_LIMIT,
     select: {
       id: true,
       photoUrl: true,
       caption: true,
-      createdAt: true,
+      takenAt: true,
       project: { select: { id: true, name: true } },
     },
   });
 
   const videos = await prisma.projectSiteVideo.findMany({
-    where: photoWhere,
-    orderBy: [{ createdAt: "desc" }, { takenAt: "desc" }],
-    take: 100,
+    where: mediaWhere,
+    orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }],
+    take: VIDEO_LIMIT,
     select: {
       id: true,
       videoUrl: true,
       caption: true,
       durationSec: true,
-      createdAt: true,
+      takenAt: true,
       project: { select: { id: true, name: true } },
     },
   });
 
-  const returnTo = projectId
-    ? `/foto-proyek?projectId=${projectId}`
+  const returnQuery = new URLSearchParams();
+  if (projectId) returnQuery.set("projectId", projectId);
+  if (params.from) returnQuery.set("from", params.from);
+  if (params.to) returnQuery.set("to", params.to);
+  const returnQueryString = returnQuery.toString();
+  const returnTo = returnQueryString
+    ? `/foto-proyek?${returnQueryString}`
     : "/foto-proyek";
+
+  const filterActive = Boolean(params.projectId || params.from || params.to);
+  const emptyMessage = dateFilterActive
+    ? "Tidak ada foto atau video pada rentang tanggal ini."
+    : "Belum ada foto atau video.";
 
   return (
     <div className="space-y-4">
@@ -91,13 +138,93 @@ export default async function FotoProyekPage({
         Foto Proyek
       </h1>
 
-      <FotoProyekProjectFilter projects={projects} projectId={projectId} />
+      <form
+        action="/foto-proyek"
+        className="space-y-3 rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3"
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Proyek" htmlFor="filter-project">
+            <select
+              id="filter-project"
+              name="projectId"
+              defaultValue={projectId ?? ""}
+              className={inputClass}
+            >
+              <option value="">Semua proyek</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Dari tanggal" htmlFor="filter-from">
+            <input
+              id="filter-from"
+              type="date"
+              name="from"
+              defaultValue={params.from ?? ""}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Sampai tanggal" htmlFor="filter-to">
+            <input
+              id="filter-to"
+              type="date"
+              name="to"
+              defaultValue={params.to ?? ""}
+              className={inputClass}
+            />
+          </Field>
+        </div>
+        <p className="text-xs text-[var(--ink-faint)]">
+          Kosongkan salah satu tanggal untuk menyaring satu arah saja.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className={btnPrimaryClass}>
+            Terapkan filter
+          </button>
+          {filterActive ? (
+            <a href="/foto-proyek" className={btnSecondaryClass}>
+              Reset
+            </a>
+          ) : null}
+        </div>
+      </form>
+
+      {rangeInvalid ? (
+        <Alert>
+          Tanggal &ldquo;Dari&rdquo; tidak boleh setelah &ldquo;Sampai&rdquo;.
+          Filter tanggal belum diterapkan.
+        </Alert>
+      ) : null}
+
+      {photos.length > 0 || videos.length > 0 ? (
+        <p className="text-xs text-[var(--ink-faint)]">
+          Menampilkan {photos.length} foto
+          {videos.length > 0 ? ` · ${videos.length} video` : ""}
+          {photos.length === PHOTO_LIMIT || videos.length === VIDEO_LIMIT
+            ? " · batas tampilan tercapai, persempit rentang tanggal untuk melihat sisanya"
+            : ""}
+        </p>
+      ) : null}
 
       {projectId ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <FotoProyekDownload projectId={projectId} />
+          {/* key: remount agar input tanggal ikut filter halaman */}
+          <FotoProyekDownload
+            key={`p-${params.from ?? ""}-${params.to ?? ""}`}
+            projectId={projectId}
+            defaultFrom={params.from}
+            defaultTo={params.to}
+          />
           {canDownloadVideo ? (
-            <FotoProyekVideoDownload projectId={projectId} />
+            <FotoProyekVideoDownload
+              key={`v-${params.from ?? ""}-${params.to ?? ""}`}
+              projectId={projectId}
+              defaultFrom={params.from}
+              defaultTo={params.to}
+            />
           ) : null}
         </div>
       ) : null}
@@ -111,21 +238,13 @@ export default async function FotoProyekPage({
                 key={video.id}
                 className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#fffcf7]"
               >
-                <video
-                  src={video.videoUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="aspect-video w-full bg-black"
-                />
+                <SiteVideoPlayer src={video.videoUrl} />
                 <div className="space-y-2 p-3">
                   <p className="truncate text-sm font-medium text-[var(--ink)]">
                     {video.project.name}
                   </p>
                   <p className="text-xs text-[var(--ink-faint)]">
-                    {format(video.createdAt, "d MMM yyyy · HH:mm", {
-                      locale: localeId,
-                    })}
+                    {format(video.takenAt, "d MMM yyyy", { locale: localeId })}
                     {` · ${video.durationSec} dtk`}
                     {video.caption ? ` · ${video.caption}` : ""}
                   </p>
@@ -152,7 +271,7 @@ export default async function FotoProyekPage({
 
       {photos.length === 0 ? (
         videos.length === 0 ? (
-          <EmptyState message="Belum ada foto atau video." />
+          <EmptyState message={emptyMessage} />
         ) : null
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -179,9 +298,8 @@ export default async function FotoProyekPage({
                   {photo.project.name}
                 </p>
                 <p className="text-xs text-[var(--ink-faint)]">
-                  {format(photo.createdAt, "d MMM yyyy · HH:mm", {
-                    locale: localeId,
-                  })}
+                  {format(photo.takenAt, "d MMM yyyy", { locale: localeId })}
+                  {photo.caption ? ` · ${photo.caption}` : ""}
                 </p>
                 {owner ? (
                   <DeleteSitePhotoButton

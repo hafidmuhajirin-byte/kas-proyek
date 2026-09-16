@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Body tidak valid." }, { status: 400 });
   }
 
-  // Fast path: unit consistency from form
+  // Fast path: unit consistency from form (jangan auto-buka chat)
   if (checkUnit?.description && checkUnit?.unit) {
     const result = await checkDraftUnitAgainstMemory({
       projectId: checkUnit.projectId,
@@ -72,8 +72,8 @@ export async function POST(request: Request) {
     if (result && !result.ok) {
       return NextResponse.json({
         reply: replyUnitInconsistency(result.message),
-        openChat: true,
-        reminderCount: 1,
+        openChat: false,
+        reminderCount: 0,
         suggestions: suggestionsForRole(role),
         welcome: welcomeForRole(role),
       });
@@ -83,6 +83,16 @@ export async function POST(request: Request) {
       openChat: false,
       ok: true,
       suggestions: suggestionsForRole(role),
+    });
+  }
+
+  // Muat ringan saat login — tanpa scan guard penuh
+  if (bootstrap) {
+    return NextResponse.json({
+      welcome: welcomeForRole(role),
+      suggestions: suggestionsForRole(role),
+      reminderCount: 0,
+      openChat: false,
     });
   }
 
@@ -120,15 +130,25 @@ export async function POST(request: Request) {
     guards,
   });
 
-  const warnCount = guards.filter((g) => g.severity === "warn").length;
+  const criticalCount = guards.filter(
+    (g) =>
+      g.severity === "warn" &&
+      g.code !== "NOTA_READY_APPROVE" &&
+      g.code !== "FASTER_WORKFLOW",
+  ).length;
   const reminderCount = financeOk
-    ? Math.max(ctx.reminders.length, warnCount)
-    : warnCount;
+    ? Math.max(
+        ctx.reminders.length > 0 ? 1 : 0,
+        criticalCount > 0 ? Math.min(criticalCount, 9) : 0,
+      )
+    : criticalCount > 0
+      ? Math.min(criticalCount, 9)
+      : 0;
 
   return NextResponse.json({
     reply,
     reminderCount,
-    openChat: Boolean(bootstrap && warnCount > 0),
+    openChat: false,
     suggestions: suggestionsForRole(role),
     welcome: welcomeForRole(role),
     guardCount: guards.length,

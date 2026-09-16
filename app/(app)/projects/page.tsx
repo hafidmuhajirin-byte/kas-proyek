@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth";
 import { formatRupiah } from "@/lib/money";
 import { billingModeLabels, projectStatusLabels } from "@/lib/labels";
+import { formatMapPoint } from "@/lib/maps-link";
 import { tidyCase } from "@/lib/text";
 import { ActionForm, Field, inputClass } from "@/components/ActionForm";
 import { DeleteProjectButton } from "@/components/DeleteProjectButton";
@@ -300,6 +301,20 @@ export default async function ProjectsPage({
                               required
                             />
                           </Field>
+                          <Field
+                            label="Titik map"
+                            hint="Buka Google Maps, tekan lama di lokasi sampai muncul pin, Bagikan, lalu tempel link-nya. Dipakai sebagai koordinat cadangan foto bila GPS HP Mandor gagal."
+                          >
+                            <input
+                              name="mapPoint"
+                              className={inputClass}
+                              defaultValue={formatMapPoint(
+                                project.latitude,
+                                project.longitude,
+                              )}
+                              placeholder="Tempel link Google Maps"
+                            />
+                          </Field>
                           <Field label="Status">
                             <select
                               name="status"
@@ -366,6 +381,16 @@ export default async function ProjectsPage({
                     className={inputClass}
                     placeholder="Contoh: Bandung, Jakarta Barat"
                     required
+                  />
+                </Field>
+                <Field
+                  label="Titik map"
+                  hint="Buka Google Maps, tekan lama di lokasi sampai muncul pin, Bagikan, lalu tempel link-nya. Dipakai sebagai koordinat cadangan foto bila GPS HP Mandor gagal."
+                >
+                  <input
+                    name="mapPoint"
+                    className={inputClass}
+                    placeholder="Tempel link Google Maps (opsional)"
                   />
                 </Field>
                 <Field label="Status">

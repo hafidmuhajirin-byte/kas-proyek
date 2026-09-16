@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import {
   splitMandorNotaAction,
   undoSplitMandorNotaAction,
 } from "@/lib/actions/mandor-nota-split";
-import { MAX_BKK_PARTS, TAX_THRESHOLD } from "@/lib/lpj/tax-compliance";
+import { MAX_BKK_PARTS } from "@/lib/lpj/tax-compliance";
 import { formatRupiah } from "@/lib/money";
 import { Alert } from "@/components/ui";
 
@@ -24,8 +24,7 @@ export function MandorNotaSplitButton({
   remainingAfterCurrent: number;
   partCount: number;
 }) {
-  const [state, action] = useActionState(splitMandorNotaAction, {});
-  const [pending, startTransition] = useTransition();
+  const [state, action, pending] = useActionState(splitMandorNotaAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   const scrollYRef = useRef(0);
 
@@ -38,9 +37,7 @@ export function MandorNotaSplitButton({
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     scrollYRef.current = window.scrollY;
-    startTransition(async () => {
-      await action(fd);
-    });
+    void action(fd);
   }
 
   useEffect(() => {
@@ -77,8 +74,7 @@ export function MandorNotaSplitButton({
 }
 
 export function MandorNotaUndoSplitButton({ parentId }: { parentId: string }) {
-  const [state, action] = useActionState(undoSplitMandorNotaAction, {});
-  const [pending, startTransition] = useTransition();
+  const [state, action, pending] = useActionState(undoSplitMandorNotaAction, {});
   const scrollYRef = useRef(0);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -89,9 +85,7 @@ export function MandorNotaUndoSplitButton({ parentId }: { parentId: string }) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     scrollYRef.current = window.scrollY;
-    startTransition(async () => {
-      await action(fd);
-    });
+    void action(fd);
   }
 
   useEffect(() => {

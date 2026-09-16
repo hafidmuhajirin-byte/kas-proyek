@@ -120,9 +120,16 @@ async function savePhotosFromForm(
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { id: true },
+    select: { id: true, latitude: true, longitude: true },
   });
   if (!project) return { error: "Proyek tidak ditemukan." };
+
+  // GPS HP gagal / izin lokasi ditolak — pakai titik map proyek sebagai
+  // cadangan supaya foto tetap punya koordinat.
+  if (latitude == null || longitude == null) {
+    latitude = project.latitude ?? null;
+    longitude = project.longitude ?? null;
+  }
 
   const sourceNames = collectSourceNames(formData, photos.length);
   if (sourceNames.length !== photos.length) {

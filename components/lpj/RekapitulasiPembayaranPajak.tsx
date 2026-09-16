@@ -270,6 +270,37 @@ export function RekapitulasiPembayaranPajak({
                 Rp {rekap.pajakTertanggung.toLocaleString("id-ID")}
               </td>
             </tr>
+            {rekap.terhutangTotal != null && rekap.terhutangTotal > 0 ? (
+              <tr className="font-semibold text-rose-950">
+                <td
+                  colSpan={2}
+                  className="border border-black px-1 py-1 text-center uppercase"
+                >
+                  Belum dibayar (terhutang)
+                </td>
+                <td
+                  colSpan={2}
+                  className="border border-black px-0.5 py-1 text-right tabular-nums"
+                >
+                  {formatRp(t.terhutangPpn ?? 0)}
+                </td>
+                <td
+                  colSpan={2}
+                  className="border border-black px-0.5 py-1 text-right tabular-nums"
+                >
+                  {formatRp(t.terhutangPph22 ?? 0)}
+                </td>
+                <td
+                  colSpan={2}
+                  className="border border-black px-0.5 py-1 text-right tabular-nums"
+                >
+                  {formatRp(t.terhutangPphFinal ?? 0)}
+                </td>
+                <td className="border border-black px-1 py-1 text-right tabular-nums">
+                  Rp {rekap.terhutangTotal.toLocaleString("id-ID")}
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

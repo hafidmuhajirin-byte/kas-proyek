@@ -25,7 +25,11 @@ import {
 } from "@/lib/project-schedule";
 import { tidyCase } from "@/lib/text";
 import { isAdmin, isOwner, requireSession } from "@/lib/auth";
-import { getOverspendAlarms } from "@/lib/mandor-fund";
+import {
+  getMandorFundMonitorRows,
+  getOverspendAlarms,
+} from "@/lib/mandor-fund";
+import { MandorFundMonitor } from "@/components/MandorFundMonitor";
 
 export default async function DashboardPage() {
   const user = await requireSession();
@@ -37,8 +41,15 @@ export default async function DashboardPage() {
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
 
-  const [period, recent, kasBesar, profitOverview, activeProjects, overspendAlarms] =
-    await Promise.all([
+  const [
+    period,
+    recent,
+    kasBesar,
+    profitOverview,
+    activeProjects,
+    overspendAlarms,
+    mandorFundRows,
+  ] = await Promise.all([
       owner
         ? getPeriodSummary(monthStart, monthEnd)
         : Promise.resolve({
@@ -85,6 +96,7 @@ export default async function DashboardPage() {
         },
       }),
       owner ? getOverspendAlarms() : Promise.resolve([]),
+      owner ? getMandorFundMonitorRows() : Promise.resolve([]),
     ]);
 
   const kasBesarHabis = owner && kasBesar.total <= 0;
@@ -210,6 +222,8 @@ export default async function DashboardPage() {
           onTrackCount={onTrackSchedule.length}
         />
       </div>
+
+      {owner ? <div className="mt-6"><MandorFundMonitor rows={mandorFundRows} /></div> : null}
 
       <div className="mt-6">
         <ProjectSchedule

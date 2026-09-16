@@ -749,6 +749,60 @@ function assert(cond: boolean, msg: string) {
     "terbilang 1.25jt",
   );
   assert(terbilangRupiah(0) === "Nol rupiah", "terbilang 0");
+
+  // Split Mandor material: 3 BKK ≤ 2 jt → BKT tanpa baris pajak
+  {
+    const bktSplit = buildBktMonthBlocks([
+      {
+        date: new Date(2025, 10, 5),
+        description: "Semen (BKK.1)",
+        type: "EXPENSE",
+        amount: 1_500_000,
+        isMandorExpense: true,
+        breakdownStatus: "APPROVED",
+        categoryName: "Belanja Mandor",
+        cashSourceType: "CASH",
+        expenseLines: [
+          { amount: 1_500_000, description: "Semen", kind: "MATERIAL" },
+        ],
+      },
+      {
+        date: new Date(2025, 10, 6),
+        description: "Keramik (BKK.2)",
+        type: "EXPENSE",
+        amount: 1_500_000,
+        isMandorExpense: true,
+        breakdownStatus: "APPROVED",
+        categoryName: "Belanja Mandor",
+        cashSourceType: "CASH",
+        expenseLines: [
+          { amount: 1_500_000, description: "Keramik", kind: "MATERIAL" },
+        ],
+      },
+      {
+        date: new Date(2025, 10, 7),
+        description: "Pasir (BKK.3)",
+        type: "EXPENSE",
+        amount: 2_000_000,
+        isMandorExpense: true,
+        breakdownStatus: "APPROVED",
+        categoryName: "Belanja Mandor",
+        cashSourceType: "CASH",
+        expenseLines: [
+          { amount: 2_000_000, description: "Pasir", kind: "MATERIAL" },
+        ],
+      },
+    ]);
+    assert(bktSplit.length === 1, "bkt split satu bulan");
+    assert(
+      !bktSplit[0]!.rows.some((r) => /Bayar Pajak/i.test(r.description)),
+      "bkt split ≤ 2 jt → tanpa baris bayar pajak",
+    );
+    assert(
+      bktSplit[0]!.totalExpense === 5_000_000,
+      "bkt split total belanja tanpa pajak",
+    );
+  }
 }
 
 if (failed > 0) {

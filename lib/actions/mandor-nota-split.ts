@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { canBreakDownMandorExpense, requireSession } from "@/lib/auth";
 import { MAX_BKK_PARTS } from "@/lib/lpj/tax-compliance";
 import { prisma } from "@/lib/prisma";
+import {
+  clearUnpaidTaxObligationsForTransaction,
+  syncProjectTaxObligations,
+} from "@/lib/tax-obligations";
 import type { FormState } from "@/lib/actions/projects";
 
 function revalidateSplit(projectId: string | null | undefined) {
@@ -18,6 +22,14 @@ function revalidateSplit(projectId: string | null | undefined) {
     revalidatePath(`/admin/lpj/${projectId}/export`);
   }
   revalidatePath("/admin/lpj");
+}
+
+function dbErrorMessage(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes("45028") || msg.includes("pool timeout") || msg.includes("P2039")) {
+    return "Koneksi database sibuk. Tunggu beberapa detik lalu coba lagi.";
+  }
+  return `Gagal memproses: ${msg.split("\n")[0]?.slice(0, 200) ?? "error tidak diketahui"}`;
 }
 
 /**
@@ -167,6 +179,7 @@ export async function splitMandorNotaAction(
     return { error: `Maksimal ${MAX_BKK_PARTS} BKK per nota Mandor.` };
   }
 
+  try {
   await prisma.$transaction(async (db) => {
     if (!alreadySplit) {
       // Materialisasi: parent → shell; pindahkan lines ke BKK1; buat BKK2
@@ -262,8 +275,18 @@ export async function splitMandorNotaAction(
       });
     }
   });
+  } catch (err) {
+    console.error("[splitMandorNota]", err);
+    return { error: dbErrorMessage(err) };
+  }
 
-  revalidateSplit(parent.projectId ?? current.projectId);
+  await clearUnpaidTaxObligationsForTransaction(parentId);
+  const projectIdForSync = parent.projectId ?? current.projectId;
+  if (projectIdForSync) {
+    await syncProjectTaxObligations(projectIdForSync);
+  }
+
+  revalidateSplit(projectIdForSync);
   return {
     success: `Split Nota: BKK terkunci ${lockedAmount.toLocaleString("id-ID")}, BKK berikutnya ${nextAmount.toLocaleString("id-ID")}. Lanjut pecah isi.`,
   };
@@ -311,6 +334,12 @@ export async function undoSplitMandorNotaAction(
   }
 
   // Kembalikan semua lines ke parent (urut BKK)
+  for (const child of children) {
+    await clearUnpaidTaxObligationsForTransaction(child.id);
+  }
+  await clearUnpaidTaxObligationsForTransaction(parentId);
+
+  try {
   await prisma.$transaction(async (db) => {
     for (const child of children) {
       for (const line of child.expenseLines) {
@@ -330,6 +359,15 @@ export async function undoSplitMandorNotaAction(
       },
     });
   });
+  } catch (err) {
+    console.error("[undoSplitMandorNota]", err);
+    return { error: dbErrorMessage(err) };
+  }
+
+  const projectIdForSync = parent.projectId;
+  if (projectIdForSync) {
+    await syncProjectTaxObligations(projectIdForSync);
+  }
 
   revalidateSplit(parent.projectId);
   return { success: "Split dibatalkan — pecah isi kembali ke satu nota." };

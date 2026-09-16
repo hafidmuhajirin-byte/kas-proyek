@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getProjectCashBalance } from "@/lib/balance";
+import { resolveMapPointInput } from "@/lib/maps-link";
 import { formatRupiah, parseRupiahInput } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import {
@@ -115,10 +116,17 @@ export async function createProjectAction(
     contractValue = 0;
   }
 
+  const mapPoint = await resolveMapPointInput(
+    String(formData.get("mapPoint") ?? ""),
+  );
+  if (!mapPoint.ok) return { error: mapPoint.error };
+
   await prisma.project.create({
     data: {
       name,
       location,
+      latitude: mapPoint.point?.latitude ?? null,
+      longitude: mapPoint.point?.longitude ?? null,
       notes,
       status,
       billingMode,
@@ -208,12 +216,19 @@ export async function updateProjectAction(
     if (block) return { error: block };
   }
 
+  const mapPoint = await resolveMapPointInput(
+    String(formData.get("mapPoint") ?? ""),
+  );
+  if (!mapPoint.ok) return { error: mapPoint.error };
+
   // standaloneBookkeeping tidak bisa diubah setelah dibuat
   await prisma.project.update({
     where: { id },
     data: {
       name,
       location,
+      latitude: mapPoint.point?.latitude ?? null,
+      longitude: mapPoint.point?.longitude ?? null,
       notes,
       status,
       billingMode,

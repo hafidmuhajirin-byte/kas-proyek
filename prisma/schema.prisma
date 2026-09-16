@@ -67,6 +67,9 @@ model Project {
   id             String         @id @default(cuid())
   name           String
   location       String
+  /// Titik map proyek — cadangan koordinat foto bila GPS HP gagal
+  latitude       Float?
+  longitude      Float?
   status         ProjectStatus  @default(ACTIVE)
   billingMode    BillingMode    @default(ON_REQUEST)
   openingBalance Int            @default(0)

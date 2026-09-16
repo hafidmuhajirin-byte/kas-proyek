@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions/auth";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import { ProofReviewHost } from "@/components/ProofReviewLink";
+import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import type { SessionUser } from "@/lib/session";
 import { primaryMenusForRole } from "@/lib/nav/app-menus";
 
@@ -99,6 +100,7 @@ export function MandorShell({
       {user.role === "MANDOR" || user.role === "PELAKSANA" ? (
         <AssistantKas />
       ) : null}
+      <ScrollToTopButton />
       <ProofReviewHost />
     </div>
   );

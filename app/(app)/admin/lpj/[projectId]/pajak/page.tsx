@@ -6,12 +6,15 @@ import { formatRupiah } from "@/lib/money";
 import { Card, PageHeader } from "@/components/ui";
 import { getTaxCeilingStatus } from "@/lib/lpj/tax-compliance";
 import {
-  buildTaxRekap,
-  suggestTaxYears,
-} from "@/lib/lpj/build-tax-rekap";
+  buildTaxRekapFromObligations,
+  suggestTaxYearsFromObligations,
+} from "@/lib/lpj/build-tax-rekap-from-obligations";
+import { buildPajakBkkRincian } from "@/lib/lpj/build-pajak-bkk-rincian";
 import { TaxCeilingBar } from "@/components/lpj/TaxCeilingBar";
 import { RekapitulasiPembayaranPajak } from "@/components/lpj/RekapitulasiPembayaranPajak";
+import { PajakBkkRincian } from "@/components/lpj/PajakBkkRincian";
 import { PajakRekapToolbar } from "@/components/lpj/PajakRekapToolbar";
+import { ForcePrintLandscape } from "@/components/lpj/ForcePrintLandscape";
 import type { LpjHeaderMeta } from "@/components/lpj/LpjBookPreviews";
 import {
   LpjSignatureProvider,
@@ -25,6 +28,10 @@ import {
   listTaxObligations,
   syncProjectTaxObligations,
 } from "@/lib/tax-obligations";
+
+function inTaxYear(monthKey: string, year: number) {
+  return monthKey.startsWith(`${year}-`);
+}
 
 export default async function AdminLpjPajakPage({
   params,
@@ -65,43 +72,34 @@ export default async function AdminLpjPajakPage({
 
   await syncProjectTaxObligations(projectId);
 
-  const [expenses, unpaidTax, paidTax] = await Promise.all([
-    prisma.transaction.findMany({
-      where: {
-        projectId,
-        type: "EXPENSE",
-        isOwnerPersonal: false,
-        isFeeTransfer: false,
-        isMandorDisbursement: false,
-        isSplitParent: false,
-        isTaxPayment: false,
-      },
+  const [allLines, unpaidTax, paidTax, obligationDetail] = await Promise.all([
+    prisma.taxWithholdingLine.findMany({
+      where: { projectId },
       select: {
-        id: true,
-        amount: true,
-        description: true,
-        isMaterialAlam: true,
-        isMandorExpense: true,
-        breakdownStatus: true,
-        date: true,
-        category: { select: { name: true } },
-        expenseLines: {
-          select: {
-            amount: true,
-            description: true,
-            kind: true,
-            isMaterialAlam: true,
-          },
-        },
+        kind: true,
+        taxAmount: true,
+        monthKey: true,
+        status: true,
+        label: true,
       },
-      orderBy: { date: "asc" },
-      take: 500,
     }),
     listTaxObligations(projectId, "UNPAID"),
     listTaxObligations(projectId, "PAID"),
+    prisma.taxWithholdingLine.findMany({
+      where: { projectId, transactionId: { not: null } },
+      select: {
+        kind: true,
+        taxAmount: true,
+        monthKey: true,
+        status: true,
+        label: true,
+        transactionId: true,
+        transaction: { select: { description: true } },
+      },
+    }),
   ]);
 
-  const years = suggestTaxYears(expenses);
+  const years = suggestTaxYearsFromObligations(allLines);
   const yearParam = sp.year ? Number(sp.year) : NaN;
   const year =
     Number.isFinite(yearParam) && years.includes(yearParam)
@@ -117,23 +115,10 @@ export default async function AdminLpjPajakPage({
     if (n.keterangan) notesByMonth[n.month] = n.keterangan;
   }
 
-  const rekap = buildTaxRekap(
-    expenses.map((e) => ({
-      date: e.date,
-      amount: e.amount,
-      description: e.description,
-      categoryName: e.category.name,
-      isMaterialAlam: e.isMaterialAlam,
-      isMandorExpense: e.isMandorExpense,
-      breakdownStatus: e.breakdownStatus,
-      lines: e.expenseLines,
-    })),
-    year,
-    notesByMonth,
-  );
-
-  const unpaidSum = unpaidTax.reduce((s, u) => s + u.taxAmount, 0);
-  const paidSum = paidTax.reduce((s, u) => s + u.taxAmount, 0);
+  const rekap = buildTaxRekapFromObligations(allLines, year, notesByMonth);
+  const bkkRincian = buildPajakBkkRincian(obligationDetail, year);
+  const unpaidYear = unpaidTax.filter((u) => inTaxYear(u.monthKey, year));
+  const paidYear = paidTax.filter((p) => inTaxYear(p.monthKey, year));
 
   const ceiling = getTaxCeilingStatus(
     rekap.pajakTertanggung,
@@ -162,6 +147,7 @@ export default async function AdminLpjPajakPage({
   return (
     <LpjSignatureProvider projectId={project.id}>
     <div className="absen-print-landscape">
+      <ForcePrintLandscape />
       <div className="print:hidden">
         <PageHeader
           title="Pajak"
@@ -179,7 +165,7 @@ export default async function AdminLpjPajakPage({
         <TaxCeilingBar status={ceiling} />
 
         <TaxObligationPayPanel
-          unpaid={unpaidTax.map((u) => ({
+          unpaid={unpaidYear.map((u) => ({
             id: u.id,
             kindLabel: u.kindLabel,
             taxAmount: u.taxAmount,
@@ -187,52 +173,54 @@ export default async function AdminLpjPajakPage({
             monthKey: u.monthKey,
             sourceDescription: u.sourceDescription,
             sourceDate: u.sourceDate ? u.sourceDate.toISOString() : null,
+            bkkProofNo: u.bkkProofNo,
           }))}
-          title="Notifikasi: pajak terhutang menunggu pembayaran"
+          title={`Notifikasi: pajak terhutang ${year} — menunggu pembayaran`}
         />
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Card className="!p-3">
-            <p className="text-xs text-[var(--ink-muted)]">PPN (pengeluaran)</p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Pajak tertanggung {year}
+            </p>
+            <p className="font-medium">
+              {formatRupiah(rekap.pajakTertanggung)}
+            </p>
+          </Card>
+          <Card className="!p-3">
+            <p className="text-xs text-[var(--ink-muted)]">
+              PPN (pengeluaran) {year}
+            </p>
             <p className="font-medium">
               {formatRupiah(rekap.totals.ppnPengeluaran)}
             </p>
           </Card>
           <Card className="!p-3">
             <p className="text-xs text-[var(--ink-muted)]">
-              PPh 22 + Final (pengeluaran)
+              Terhutang {year}
             </p>
-            <p className="font-medium">
-              {formatRupiah(
-                rekap.totals.pph22Pengeluaran +
-                  rekap.totals.pphFinalPengeluaran,
-              )}
-            </p>
-          </Card>
-          <Card className="!p-3">
-            <p className="text-xs text-[var(--ink-muted)]">Terhutang</p>
             <p className="font-medium text-rose-800">
-              {formatRupiah(unpaidSum)}
+              {formatRupiah(rekap.terhutangTotal ?? 0)}
             </p>
           </Card>
           <Card className="!p-3">
-            <p className="text-xs text-[var(--ink-muted)]">Sudah dibayar</p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Sudah dibayar {year}
+            </p>
             <p className="font-medium text-emerald-800">
-              {formatRupiah(paidSum)}
+              {formatRupiah(rekap.paidTotal ?? 0)}
             </p>
           </Card>
         </div>
 
         <Card className="mt-4 text-sm text-[var(--ink-muted)]">
-          Rekapitulasi diisi otomatis dari nota (PPN 11% + PPh 22 untuk belanja
-          manufaktur &gt; Rp 2 jt; PPh Final 3,5% Bayar jasa
-          perencana/Pengawas). BKU/BKT memotong kas pajak saat nota. Di Kas
-          Proyek, pajak belum dilunasi muncul sebagai pengeluaran terhutang —
-          bayar dengan bukti + ID billing di notifikasi di atas.
+          Rekapitulasi dan notifikasi memakai sumber yang sama (kewajiban pajak
+          per nota). Angka di atas untuk tahun {year}. Pajak tertanggung = terhutang
+          + sudah dibayar. Nota Mandor masuk setelah disetujui AdminOK.
         </Card>
 
         <TaxObligationPaidList
-          paid={paidTax.map((p) => ({
+          paid={paidYear.map((p) => ({
             id: p.id,
             kindLabel: p.kindLabel,
             taxAmount: p.taxAmount,
@@ -260,6 +248,7 @@ export default async function AdminLpjPajakPage({
           meta={meta}
           projectTitle={projectTitle}
         />
+        <PajakBkkRincian rows={bkkRincian} year={year} />
       </div>
     </div>
     </LpjSignatureProvider>

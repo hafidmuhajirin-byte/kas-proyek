@@ -22,7 +22,7 @@ export async function reshuffleWeekAttendanceAction(formData: FormData) {
   const weekIndex = Number(formData.get("weekIndex") ?? 0);
   if (!projectId || !(weekIndex > 0)) return;
 
-  const tx = await prisma.transaction.findFirst({
+  const txs = await prisma.transaction.findMany({
     where: {
       projectId,
       isMandorExpense: true,
@@ -46,7 +46,22 @@ export async function reshuffleWeekAttendanceAction(formData: FormData) {
       },
     },
   });
+  const tx = txs[0];
   if (!tx?.laborPeriodStart || !tx.laborPeriodEnd) return;
+
+  const allExpenseLines = txs.flatMap((t) => t.expenseLines);
+  const periodStart = txs.reduce(
+    (min, t) =>
+      t.laborPeriodStart!.getTime() < min.getTime()
+        ? t.laborPeriodStart!
+        : min,
+    tx.laborPeriodStart,
+  );
+  const periodEnd = txs.reduce(
+    (max, t) =>
+      t.laborPeriodEnd!.getTime() > max.getTime() ? t.laborPeriodEnd! : max,
+    tx.laborPeriodEnd,
+  );
 
   const week = sundayThroughSaturdayWeek(tx.laborPeriodStart);
   const weekStart = week[0]!.date;
@@ -71,7 +86,7 @@ export async function reshuffleWeekAttendanceAction(formData: FormData) {
   await prisma.$transaction(async (db) => {
     // Hapus absensi minggu ini untuk pekerja yang punya pecah/payroll
     for (const w of workers) {
-      const line = tx.expenseLines.find(
+      const line = allExpenseLines.find(
         (l) =>
           l.description.trim().toLowerCase() === w.name.trim().toLowerCase(),
       );
@@ -96,11 +111,7 @@ export async function reshuffleWeekAttendanceAction(formData: FormData) {
         },
       });
 
-      const attendDates = pickAttendanceDays(
-        tx.laborPeriodStart!,
-        tx.laborPeriodEnd!,
-        days,
-      );
+      const attendDates = pickAttendanceDays(periodStart, periodEnd, days);
       for (const d of attendDates) {
         await db.workerAttendance.create({
           data: {

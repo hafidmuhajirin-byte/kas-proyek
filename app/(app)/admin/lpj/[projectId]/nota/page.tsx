@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isAdmin, requireLpjAccess } from "@/lib/auth";
+import { canAddAdminLpjNota, requireLpjAccess } from "@/lib/auth";
+import { getExpenseCategories } from "@/lib/cached-categories";
 import { prisma } from "@/lib/prisma";
 import { computeVoucherTax } from "@/lib/lpj/tax-compliance";
+import { renumberLaborWeeksByDate } from "@/lib/lpj/compact-labor-weeks";
 import {
   AdminMandorNotaReview,
   type AdminNotaGroup,
@@ -17,7 +19,7 @@ export default async function AdminLpjNotaPage({
 }) {
   const { projectId } = await params;
   const user = await requireLpjAccess(projectId);
-  const canAddLpjNota = isAdmin(user);
+  const canAddLpjNota = canAddAdminLpjNota(user);
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },
@@ -25,94 +27,72 @@ export default async function AdminLpjNotaPage({
   });
   if (!project || project.status !== "ACTIVE") notFound();
 
+  await renumberLaborWeeksByDate(projectId);
+
+  const expenseLineSelect = {
+    amount: true,
+    description: true,
+    kind: true,
+    isMaterialAlam: true,
+  } as const;
+
+  const childSelect = {
+    id: true,
+    date: true,
+    amount: true,
+    description: true,
+    splitIndex: true,
+    breakdownStatus: true,
+    breakdownNote: true,
+    breakdownVendor: true,
+    isMaterialAlam: true,
+    laborPeriodStart: true,
+    laborPeriodEnd: true,
+    laborWeekIndex: true,
+    _count: { select: { expenseLines: true } },
+    expenseLines: { select: expenseLineSelect },
+  } as const;
+
   const [notas, workers, categories] = await Promise.all([
     prisma.transaction.findMany({
-    where: {
-      projectId,
-      isMandorExpense: true,
-      type: "EXPENSE",
-      splitParentId: null,
-    },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    take: 100,
-    select: {
-      id: true,
-      date: true,
-      amount: true,
-      description: true,
-      proofUrl: true,
-      breakdownStatus: true,
-      breakdownNote: true,
-      breakdownVendor: true,
-      isMaterialAlam: true,
-      isAdminLpjNota: true,
-      isSplitParent: true,
-      laborPeriodStart: true,
-      laborPeriodEnd: true,
-      laborWeekIndex: true,
-      createdBy: { select: { name: true } },
-      category: { select: { name: true } },
-      expenseLines: {
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          kind: true,
-          description: true,
-          laborRole: true,
-          quantity: true,
-          unit: true,
-          unitPrice: true,
-          workDays: true,
-          dailyRate: true,
-          amount: true,
-          isMaterialAlam: true,
+      where: {
+        projectId,
+        isMandorExpense: true,
+        type: "EXPENSE",
+        splitParentId: null,
+      },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        date: true,
+        amount: true,
+        description: true,
+        proofUrl: true,
+        breakdownStatus: true,
+        breakdownNote: true,
+        breakdownVendor: true,
+        isMaterialAlam: true,
+        isAdminLpjNota: true,
+        isSplitParent: true,
+        laborPeriodStart: true,
+        laborPeriodEnd: true,
+        laborWeekIndex: true,
+        _count: { select: { expenseLines: true } },
+        expenseLines: { select: expenseLineSelect },
+        createdBy: { select: { name: true } },
+        category: { select: { name: true } },
+        splitChildren: {
+          orderBy: { splitIndex: "asc" },
+          select: childSelect,
         },
       },
-      splitChildren: {
-        orderBy: { splitIndex: "asc" },
-        select: {
-          id: true,
-          date: true,
-          amount: true,
-          description: true,
-          splitIndex: true,
-          breakdownStatus: true,
-          breakdownNote: true,
-          breakdownVendor: true,
-          isMaterialAlam: true,
-          laborPeriodStart: true,
-          laborPeriodEnd: true,
-          laborWeekIndex: true,
-          expenseLines: {
-            orderBy: { createdAt: "asc" },
-            select: {
-              id: true,
-              kind: true,
-              description: true,
-              laborRole: true,
-              quantity: true,
-              unit: true,
-              unitPrice: true,
-              workDays: true,
-              dailyRate: true,
-              amount: true,
-              isMaterialAlam: true,
-            },
-          },
-        },
-      },
-    },
-  }),
+    }),
     prisma.worker.findMany({
       where: { projectId, active: true },
       orderBy: { name: "asc" },
       select: { name: true, role: true, dailyWage: true },
     }),
-    prisma.category.findMany({
-      where: { type: "EXPENSE" },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
+    getExpenseCategories(),
   ]);
 
   const knownWorkers = workers.map((w) => ({
@@ -122,35 +102,24 @@ export default async function AdminLpjNotaPage({
   }));
 
   const groups: AdminNotaGroup[] = notas.map((n) => {
-    type LineIn = {
-      id: string;
-      kind: string;
-      description: string;
-      laborRole: string | null;
-      quantity: number | null;
-      unit: string | null;
-      unitPrice: number | null;
-      workDays: number | null;
-      dailyRate: number | null;
-      amount: number;
-      isMaterialAlam?: boolean | null;
-    };
-    const mapLine = (l: LineIn) => ({
-      id: l.id,
-      kind: l.kind as "MATERIAL" | "LABOR",
-      description: l.description,
-      laborRole: l.laborRole,
-      quantity: l.quantity,
-      unit: l.unit,
-      unitPrice: l.unitPrice,
-      workDays: l.workDays,
-      dailyRate: l.dailyRate,
-      amount: l.amount,
-      isMaterialAlam: Boolean(l.isMaterialAlam),
-    });
-
     const isSplit = n.isSplitParent && n.splitChildren.length > 0;
-    type ChildTx = (typeof n.splitChildren)[number];
+    type ExpenseLine = {
+      amount: number;
+      description: string;
+      kind: string;
+      isMaterialAlam: boolean | null;
+    };
+    type ChildTx = (typeof n.splitChildren)[number] & {
+      expenseLines?: ExpenseLine[];
+    };
+    const mapLines = (lines: ExpenseLine[]) =>
+      lines.map((l) => ({
+        amount: l.amount,
+        description: l.description,
+        kind: l.kind,
+        isMaterialAlam: Boolean(l.isMaterialAlam),
+      }));
+
     const bkks = isSplit
       ? n.splitChildren.map((c: ChildTx) => ({
           id: c.id,
@@ -161,11 +130,12 @@ export default async function AdminLpjNotaPage({
           vendor: c.breakdownVendor,
           breakdownStatus: c.breakdownStatus,
           breakdownNote: c.breakdownNote,
-          isMaterialAlam: Boolean((c as { isMaterialAlam?: boolean | null }).isMaterialAlam),
+          isMaterialAlam: Boolean(c.isMaterialAlam),
           laborPeriodStart: c.laborPeriodStart,
           laborPeriodEnd: c.laborPeriodEnd,
           laborWeekIndex: c.laborWeekIndex,
-          lines: c.expenseLines.map(mapLine),
+          lineCount: c._count.expenseLines,
+          expenseLines: mapLines(c.expenseLines ?? []),
         }))
       : [
           {
@@ -181,16 +151,16 @@ export default async function AdminLpjNotaPage({
             laborPeriodStart: n.laborPeriodStart,
             laborPeriodEnd: n.laborPeriodEnd,
             laborWeekIndex: n.laborWeekIndex,
-            lines: n.expenseLines.map(mapLine),
+            lineCount: n._count.expenseLines,
+            expenseLines: mapLines(n.expenseLines ?? []),
           },
         ];
 
-    // Pajak: agregat dari BKK yang tampil di LPJ
     let taxAmount = 0;
     let taxLabel = "Belum dihitung";
-    let overThreshold = n.amount > 2_000_000 && !n.isMaterialAlam;
+    let overThreshold = false;
     for (const b of bkks) {
-      const bkkMatAlam = (b as { isMaterialAlam?: boolean }).isMaterialAlam ?? false;
+      const bkkMatAlam = b.isMaterialAlam ?? false;
       const tax = computeVoucherTax({
         amount: b.amount,
         description: b.description,
@@ -198,21 +168,34 @@ export default async function AdminLpjNotaPage({
         isMaterialAlam: bkkMatAlam,
         isMandorExpense: true,
         breakdownStatus: b.breakdownStatus,
-        lines: b.lines.map((l) => ({
-          amount: l.amount,
-          description: l.description,
-          kind: l.kind,
-          isMaterialAlam: (l as { isMaterialAlam?: boolean }).isMaterialAlam,
-        })),
+        lines: b.expenseLines,
       });
       taxAmount += tax.totalTax;
       taxLabel = tax.label;
       if (tax.overThreshold) overThreshold = true;
     }
 
+    const laborBkk = bkks.find(
+      (b) => b.laborWeekIndex != null && b.laborWeekIndex > 0,
+    );
+    const minBkkDate =
+      isSplit && bkks.length > 0
+        ? bkks.reduce((min, b) => {
+            const bt =
+              typeof b.date === "string"
+                ? new Date(b.date).getTime()
+                : b.date.getTime();
+            const mt =
+              typeof min === "string"
+                ? new Date(min).getTime()
+                : min.getTime();
+            return bt < mt ? b.date : min;
+          }, bkks[0]!.date)
+        : n.date;
+
     return {
       parentId: n.id,
-      date: n.date,
+      date: laborBkk?.date ?? minBkkDate,
       mandorTotal: n.amount,
       description: n.description,
       proofUrl: n.proofUrl,
@@ -232,7 +215,7 @@ export default async function AdminLpjNotaPage({
     <div>
       <PageHeader
         title="Review Nota Mandor"
-        description={`${project.name.trim().toUpperCase()} · Pecah isi dulu, Split Nota opsional jika > Rp 2 jt`}
+        description={`${project.name.trim().toUpperCase()} · Pecah isi nota Mandor`}
         actions={
           <Link
             href={`/admin/lpj/${project.id}`}

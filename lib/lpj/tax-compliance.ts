@@ -323,6 +323,63 @@ export function computeVoucherTax(input: {
     });
   }
 
+  // Nota Mandor split: nominal BKK ≤ ambang → tidak kena PPN/PPh material
+  if (input.isMandorExpense && voucherAmount <= TAX_THRESHOLD) {
+    const earlyLines = input.lines ?? [];
+    if (earlyLines.length > 0) {
+      const allMatAlam = earlyLines.every(
+        (l) => l.isMaterialAlam && l.amount > 0,
+      );
+      if (allMatAlam) {
+        return {
+          ppn: 0,
+          pph: 0,
+          totalTax: 0,
+          kind: "EXEMPT_ALAM",
+          label: "Bebas pajak — material alam",
+          overThreshold: false,
+        };
+      }
+      let onlyLabor = true;
+      for (const line of earlyLines) {
+        const labor =
+          line.kind === "LABOR" ||
+          isLaborWageExempt({
+            amount: line.amount,
+            description: line.description,
+            categoryName: input.categoryName,
+            lineKind: line.kind,
+          });
+        if (!labor) onlyLabor = false;
+      }
+      if (onlyLabor) {
+        return computeLineTax({
+          amount: voucherAmount,
+          description: input.description,
+          categoryName: input.categoryName,
+          lineKind: "LABOR",
+        });
+      }
+    } else if (input.isMaterialAlam) {
+      return {
+        ppn: 0,
+        pph: 0,
+        totalTax: 0,
+        kind: "EXEMPT_ALAM",
+        label: "Bebas pajak — material alam",
+        overThreshold: false,
+      };
+    }
+    return {
+      ppn: 0,
+      pph: 0,
+      totalTax: 0,
+      kind: "NONE",
+      label: "Tidak kena pajak — nominal BKK ≤ Rp 2 jt",
+      overThreshold: false,
+    };
+  }
+
   const lines = input.lines;
   if (lines && lines.length > 0) {
     let taxableMaterial = 0;

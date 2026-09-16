@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLpjViewer, requireLpjAccess } from "@/lib/auth";
+import { renumberLaborWeeksByDate } from "@/lib/lpj/compact-labor-weeks";
 import {
   loadAbsenProject,
   loadAbsenWeekDetail,
 } from "@/lib/lpj/load-absen-weeks";
 import { AbsenWeekToolbar } from "@/components/lpj/AbsenWeekToolbar";
+import { MergeLaborWeeksPanel } from "@/components/lpj/MergeLaborWeeksPanel";
 import { DaftarHadirMingguan } from "@/components/lpj/DaftarHadirMingguan";
 import { RekapitulasiPembayaranPekerja } from "@/components/lpj/RekapitulasiPembayaranPekerja";
 import type { LpjHeaderMeta } from "@/components/lpj/LpjBookPreviews";
@@ -27,10 +29,12 @@ export default async function AdminLpjAbsenPage({
   const sp = await searchParams;
   const canEdit = !isLpjViewer(user);
 
+  await renumberLaborWeeksByDate(projectId);
+
   const loaded = await loadAbsenProject(projectId);
   if (!loaded || loaded.project.status !== "ACTIVE") notFound();
 
-  const { project, weeks } = loaded;
+  const { project, weeks, mergeCandidates } = loaded;
   const view = sp.view === "rekap" ? "rekap" : "hadir";
   const weekParam = sp.week ? Number(sp.week) : NaN;
   const selectedWeek =
@@ -96,6 +100,14 @@ export default async function AdminLpjAbsenPage({
         </Card>
 
         <LpjSignatureToolbar className="mb-4" />
+
+        {canEdit ? (
+          <MergeLaborWeeksPanel
+            projectId={project.id}
+            candidates={mergeCandidates}
+            weekCount={weeks.length}
+          />
+        ) : null}
 
         <AbsenWeekToolbar
           projectId={project.id}

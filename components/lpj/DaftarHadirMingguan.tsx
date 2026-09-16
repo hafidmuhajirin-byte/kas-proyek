@@ -7,6 +7,7 @@ import { LABOR_GOL_LABELS } from "@/lib/labor-golongan";
 import type { AbsenWeekDetail } from "@/lib/lpj/load-absen-weeks";
 import type { LpjHeaderMeta } from "@/components/lpj/LpjBookPreviews";
 import { AttendanceMarkButton } from "@/components/lpj/AttendanceMarkButton";
+import { WorkerNameEdit } from "@/components/lpj/WorkerNameEdit";
 import { LpjSignatureMark } from "@/components/lpj/LpjSignatureControls";
 
 function utcKey(d: Date): string {
@@ -232,7 +233,13 @@ export function DaftarHadirMingguan({
                 <tr key={w.workerId} className="text-center">
                   <td className="border border-black px-0.5 py-1">{idx + 1}</td>
                   <td className="border border-black px-1 py-1 text-left">
-                    {tidyCase(w.name)}
+                    <WorkerNameEdit
+                      workerId={w.workerId}
+                      projectId={projectId}
+                      weekIndex={detail.weekIndex}
+                      initialName={w.name}
+                      canEdit={canEdit}
+                    />
                   </td>
                   <td className="border border-black px-0.5 py-1">{w.gol}</td>
                   {dayCols.map((d, i) => {

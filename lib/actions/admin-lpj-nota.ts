@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
-import { requireRoleAdmin } from "@/lib/auth";
+import { canAddAdminLpjNota, requireLpjAccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { parseRupiahInput } from "@/lib/money";
 import type { FormState } from "@/lib/actions/projects";
@@ -46,9 +46,12 @@ export async function createAdminLpjNotaAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const user = await requireRoleAdmin();
-
   const projectId = String(formData.get("projectId") ?? "");
+  const user = await requireLpjAccess(projectId);
+  if (!canAddAdminLpjNota(user)) {
+    return { error: "Hanya Owner atau AdminOK yang dapat menambah nota LPJ." };
+  }
+
   const descriptionRaw = String(formData.get("description") ?? "").trim();
   const dateRaw = String(formData.get("date") ?? "");
   const amount = parseRupiahInput(String(formData.get("amount") ?? "0"));

@@ -12,9 +12,6 @@ import { LABOR_ROLES, isLaborRole, normalizeWorkerName } from "@/lib/labor-roles
 import { toDateInputValue } from "@/lib/labor-period";
 import { formatNumberId, formatRupiah, parseRupiahInput } from "@/lib/money";
 import { tidyCase } from "@/lib/text";
-import { openAssistantChat } from "@/components/AssistantKas";
-import type { AssistantReply } from "@/lib/assistant/engine";
-
 export type ExpenseLineRow = {
   id: string;
   kind: "MATERIAL" | "LABOR";
@@ -109,6 +106,7 @@ export function MandorExpenseBreakdownForm({
   laborPeriodStart = null,
   laborPeriodEnd = null,
   laborWeekIndex = null,
+  onSaved,
 }: {
   transactionId: string;
   /** Untuk memory satuan bahan (Asisten) */
@@ -130,6 +128,7 @@ export function MandorExpenseBreakdownForm({
   laborPeriodStart?: Date | string | null;
   laborPeriodEnd?: Date | string | null;
   laborWeekIndex?: number | null;
+  onSaved?: () => void;
 }) {
   const initialKind =
     lines[0]?.kind ?? ("MATERIAL" as "MATERIAL" | "LABOR");
@@ -153,23 +152,17 @@ export function MandorExpenseBreakdownForm({
   );
   const [rejectOpen, setRejectOpen] = useState(false);
   const [open, setOpen] = useState(defaultOpen);
-  const mismatchNotified = useRef<string>("");
-
-  const [saveState, saveActionRaw, savePendingNative] = useActionState(
+  const [saveState, saveAction, savePending] = useActionState(
     saveMandorExpenseBreakdownAction,
     {},
   );
-  const [saveTransition, startSaveTransition] = useTransition();
-  const savePending = savePendingNative || saveTransition;
   const saveScrollYRef = useRef(0);
 
   function handleSaveSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     saveScrollYRef.current = window.scrollY;
-    startSaveTransition(async () => {
-      await saveActionRaw(fd);
-    });
+    void saveAction(fd);
   }
 
   useEffect(() => {
@@ -178,20 +171,20 @@ export function MandorExpenseBreakdownForm({
       saveScrollYRef.current = 0;
     }
   }, [savePending, saveState]);
-  const [rejectState, rejectActionRaw, rejectPendingNative] = useActionState(
+
+  useEffect(() => {
+    if (saveState.success) onSaved?.();
+  }, [saveState.success, onSaved]);
+  const [rejectState, rejectAction, rejectPending] = useActionState(
     rejectMandorExpenseBreakdownAction,
     {},
   );
-  const [rejectTransition, startRejectTransition] = useTransition();
-  const rejectPending = rejectPendingNative || rejectTransition;
   const rejectScrollYRef = useRef(0);
   function handleRejectSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     rejectScrollYRef.current = window.scrollY;
-    startRejectTransition(async () => {
-      await rejectActionRaw(fd);
-    });
+    void rejectAction(fd);
   }
   useEffect(() => {
     if (!rejectPending && rejectScrollYRef.current > 0) {
@@ -255,52 +248,6 @@ export function MandorExpenseBreakdownForm({
   const matches = draftTotal === proofAmount && draftTotal > 0;
   const savedTotal = lines.reduce((s, l) => s + l.amount, 0);
   const savedMatches = savedTotal === proofAmount && lines.length > 0;
-
-  useEffect(() => {
-    if (!canEdit || !open || kind !== "MATERIAL") return;
-    if (matches || draftTotal <= 0) return;
-    const key = `${transactionId}:${draftTotal}:${proofAmount}`;
-    if (mismatchNotified.current === key) return;
-    mismatchNotified.current = key;
-    const selisih = Math.abs(proofAmount - draftTotal);
-    const reply: AssistantReply = {
-      text: `Total pecah isi ${formatRupiah(draftTotal)} belum sama dengan nominal BKK/nota ${formatRupiah(proofAmount)} (selisih ${formatRupiah(selisih)}).`,
-      blocks: [
-        {
-          type: "list",
-          items: [
-            "→ Koreksi qty/harga baris sampai total = nominal.",
-            "→ Atau Split Nota lalu isi BKK tambahan untuk sisa.",
-            "→ Jangan Setujui sebelum selisih nol.",
-          ],
-        },
-      ],
-      urgent: true,
-    };
-    openAssistantChat({ preset: true, reply });
-  }, [canEdit, open, kind, matches, draftTotal, proofAmount, transactionId]);
-
-  async function checkMaterialUnit(description: string, unit: string) {
-    if (kind !== "MATERIAL" || !description.trim() || !unit.trim()) return;
-    try {
-      const res = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          checkUnit: { projectId, description, unit },
-        }),
-      });
-      const data = (await res.json()) as {
-        reply?: AssistantReply;
-        openChat?: boolean;
-      };
-      if (data.openChat && data.reply) {
-        openAssistantChat({ preset: true, reply: data.reply });
-      }
-    } catch {
-      /* ignore */
-    }
-  }
 
   function updateRow(
     key: string,
@@ -675,9 +622,6 @@ export function MandorExpenseBreakdownForm({
                         onChange={(e) =>
                           updateRow(r.key, { unit: e.target.value }, "other")
                         }
-                        onBlur={() =>
-                          void checkMaterialUnit(r.description, r.unit)
-                        }
                       />
                     </td>
                     <td className="px-1 py-1 align-top">
@@ -690,9 +634,6 @@ export function MandorExpenseBreakdownForm({
                         }
                         onChange={(e) =>
                           pickKnownWorker(r.key, e.target.value)
-                        }
-                        onBlur={() =>
-                          void checkMaterialUnit(r.description, r.unit)
                         }
                       />
                       {dup ? (

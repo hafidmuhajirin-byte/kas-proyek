@@ -28,6 +28,10 @@ export type TaxRekapMonthRow = {
   pph22Pengeluaran: number;
   pphFinalMasukan: number;
   pphFinalPengeluaran: number;
+  /** UNPAID per jenis — hanya diisi dari buildTaxRekapFromObligations */
+  terhutangPpn?: number;
+  terhutangPph22?: number;
+  terhutangPphFinal?: number;
   keterangan: string;
 };
 
@@ -41,9 +45,16 @@ export type TaxRekapResult = {
     pph22Pengeluaran: number;
     pphFinalMasukan: number;
     pphFinalPengeluaran: number;
+    terhutangPpn?: number;
+    terhutangPph22?: number;
+    terhutangPphFinal?: number;
   };
   /** Pajak tertanggung = semua kolom Pengeluaran */
   pajakTertanggung: number;
+  /** UNPAID untuk tahun ini — selaras dengan notifikasi terhutang */
+  terhutangTotal?: number;
+  /** PAID untuk tahun ini */
+  paidTotal?: number;
 };
 
 const MONTH_NAMES = [

@@ -32,6 +32,7 @@ function createPrismaClient() {
     socketTimeout: 30000,
     compress: false,
     ssl: false,
+    allowPublicKeyRetrieval: true,
   });
   const opts: any = {
     adapter,
@@ -45,6 +46,4 @@ function createPrismaClient() {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;

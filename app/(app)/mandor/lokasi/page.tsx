@@ -15,6 +15,7 @@ import {
 import { MandorSitePhotoForm } from "@/components/MandorSitePhotoForm";
 import { MandorSiteVideoForm } from "@/components/MandorSiteVideoForm";
 import { AdmFotoVideoReminder } from "@/components/AdmFotoVideoReminder";
+import { SiteVideoPlayer } from "@/components/SiteVideoPlayer";
 import { Card } from "@/components/ui";
 import { jakartaDayOfMonth, jakartaMonthRange } from "@/lib/jakarta-time";
 
@@ -39,7 +40,7 @@ export default async function MandorLokasiPage({
   const projects = await prisma.project.findMany({
     where: { id: { in: ids } },
     orderBy: { name: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, latitude: true, longitude: true },
   });
 
   const projectId =
@@ -144,6 +145,8 @@ export default async function MandorLokasiPage({
         <MandorSitePhotoForm
           projectId={project.id}
           projectName={project.name}
+          projectLat={project.latitude}
+          projectLng={project.longitude}
         />
       </Card>
 
@@ -169,13 +172,7 @@ export default async function MandorLokasiPage({
                 key={video.id}
                 className="overflow-hidden rounded border border-[var(--line-soft)] bg-[#fffcf7]"
               >
-                <video
-                  src={video.videoUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="aspect-video w-full bg-black"
-                />
+                <SiteVideoPlayer src={video.videoUrl} />
                 <p className="truncate px-2 py-1 text-[11px] text-[var(--ink-faint)]">
                   {format(video.takenAt, "d/M", { locale: localeId })}
                   {` · ${video.durationSec} dtk`}

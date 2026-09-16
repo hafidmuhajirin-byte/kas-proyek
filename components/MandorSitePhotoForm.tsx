@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   revalidateSitePhotosAction,
@@ -14,6 +14,7 @@ import {
 import {
   Alert,
   btnPrimaryClass,
+  btnSecondaryClass,
   Field,
   inputClass,
 } from "@/components/ui";
@@ -28,9 +29,14 @@ function todayYmd() {
 export function MandorSitePhotoForm({
   projectId,
   projectName,
+  projectLat,
+  projectLng,
 }: {
   projectId: string;
   projectName: string;
+  /** Titik map proyek — cadangan koordinat bila GPS HP gagal. */
+  projectLat?: number | null;
+  projectLng?: number | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -46,29 +52,64 @@ export function MandorSitePhotoForm({
     "idle" | "loading" | "ok" | "denied" | "unavailable"
   >("idle");
 
-  useEffect(() => {
+  const fallbackLat = projectLat != null ? String(projectLat) : "";
+  const fallbackLng = projectLng != null ? String(projectLng) : "";
+  const hasFallback = fallbackLat !== "" && fallbackLng !== "";
+  // Dipakai untuk stempel di foto: GPS kalau ada, kalau tidak titik proyek.
+  const stampLat = latitude || fallbackLat;
+  const stampLng = longitude || fallbackLng;
+
+  // State dipakai untuk tampilan; ref dipakai saat submit karena nilai state
+  // di dalam closure onSubmit tidak ikut berubah setelah await.
+  const coordsRef = useRef<{ lat: string; lng: string } | null>(null);
+
+  /** Satu permintaan GPS; resolve setelah berhasil atau gagal. */
+  const requestGps = useCallback(() => {
     if (!navigator.geolocation) {
       setGpsStatus("unavailable");
-      return;
+      return Promise.resolve();
     }
-    const timer = window.setTimeout(() => {
-      setGpsStatus("loading");
+    setGpsStatus("loading");
+    return new Promise<void>((resolve) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          setLatitude(String(pos.coords.latitude));
-          setLongitude(String(pos.coords.longitude));
+          const lat = String(pos.coords.latitude);
+          const lng = String(pos.coords.longitude);
+          coordsRef.current = { lat, lng };
+          setLatitude(lat);
+          setLongitude(lng);
           setGpsStatus("ok");
+          resolve();
         },
         () => {
+          coordsRef.current = null;
           setLatitude("");
           setLongitude("");
           setGpsStatus("denied");
+          resolve();
         },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
+        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 300_000 },
       );
+    });
+  }, []);
+
+  // Simpan promise yang sedang jalan supaya submit bisa menunggunya.
+  const gpsPromiseRef = useRef<Promise<void> | null>(null);
+
+  const startGps = useCallback(() => {
+    const p = requestGps().finally(() => {
+      gpsPromiseRef.current = null;
+    });
+    gpsPromiseRef.current = p;
+    return p;
+  }, [requestGps]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void startGps();
     }, 400);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [startGps]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -80,6 +121,15 @@ export function MandorSitePhotoForm({
     setPending(true);
     setError(null);
     setSuccess(null);
+
+    // Jangan kirim dengan koordinat kosong hanya karena GPS belum selesai.
+    if (gpsPromiseRef.current) {
+      setUploadProgress("Mencari lokasi…");
+      await gpsPromiseRef.current;
+    }
+    // GPS gagal -> pakai titik map proyek (server juga punya cadangan sama).
+    const lat = coordsRef.current?.lat || fallbackLat;
+    const lng = coordsRef.current?.lng || fallbackLng;
 
     let uploaded = 0;
     const total = toUpload.length;
@@ -97,8 +147,8 @@ export function MandorSitePhotoForm({
         fd.set("projectId", projectId);
         fd.set("date", photoDate);
         fd.set("caption", caption);
-        fd.set("latitude", latitude);
-        fd.set("longitude", longitude);
+        fd.set("latitude", lat);
+        fd.set("longitude", lng);
         fd.set("skipRevalidate", "1");
         for (const item of slice) {
           fd.append("photos", item.file);
@@ -189,14 +239,31 @@ export function MandorSitePhotoForm({
         <SitePhotoMultiCapture
           items={photos}
           onChange={setPhotos}
-          latitude={latitude}
-          longitude={longitude}
+          latitude={stampLat}
+          longitude={stampLng}
           photoDate={photoDate}
         />
       </Field>
 
       {gpsStatus === "denied" || gpsStatus === "unavailable" ? (
-        <p className="text-xs text-[var(--ink-faint)]">Tanpa GPS</p>
+        <div className="space-y-2 rounded-lg border border-amber-200/80 bg-amber-50/70 px-3 py-2">
+          <p className="text-xs text-amber-950">
+            {gpsStatus === "unavailable"
+              ? "HP ini tidak mendukung GPS."
+              : "Lokasi GPS tidak didapat — izin lokasi mungkin ditolak."}{" "}
+            {hasFallback
+              ? "Koordinat foto akan memakai titik map proyek."
+              : "Foto akan tersimpan tanpa koordinat."}
+          </p>
+          <button
+            type="button"
+            className={`${btnSecondaryClass} min-h-10 text-xs`}
+            disabled={pending}
+            onClick={() => void startGps()}
+          >
+            Coba ambil lokasi lagi
+          </button>
+        </div>
       ) : null}
 
       {uploadProgress ? (

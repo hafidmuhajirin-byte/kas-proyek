@@ -78,7 +78,7 @@ function replyFromGuards(
 ): AssistantReply {
   let list = guards;
   if (opts?.code) list = list.filter((g) => g.code === opts.code);
-  list = list.slice(0, opts?.limit ?? 8);
+  list = list.slice(0, opts?.limit ?? 5);
   if (list.length === 0) {
     return {
       text:
@@ -400,10 +400,10 @@ export function suggestionsForRole(role: SessionRole): string[] {
 
 export function welcomeForRole(role: SessionRole): string {
   if (role === "ADMIN") {
-    return "Saya Asisten AdminOK — memantau nota, split, pajak, dan foto dari data yang sudah ada. Kalau ada yang salah, saya buka chat dengan penyebab + langkah perbaikan.";
+    return "Saya Asisten AdminOK — bantu menu, nota, split, dan pajak. Tanya saja kalau perlu; saya tidak membuka chat otomatis.";
   }
   if (role === "OWNER") {
-    return "Saya Asisten Kas — pengingat kas/fee dan pantauan LPJ. Tanya menu, pengingat, atau prioritas kerja.";
+    return "Saya Asisten Kas — pengingat kas/fee dan panduan LPJ. Tanya menu atau pengingat kapan saja.";
   }
   return `Saya Asisten Kas untuk ${roleLabels[role] ?? role}. Tanya “menu saya” atau “cara …” untuk panduan fitur.`;
 }
@@ -444,7 +444,7 @@ export function localReplyEngine(input: EngineInput): AssistantReply {
     if (lpjOk || role === "MANDOR" || role === "PELAKSANA") {
       return replyFromGuards(guards, {
         title: "Prioritas dari data Anda. Ketuk item untuk membuka:",
-        limit: 10,
+        limit: 6,
       });
     }
     return replyHelp(role);

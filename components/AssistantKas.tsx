@@ -150,7 +150,7 @@ export function AssistantKas() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Saya Asisten Kas — memuat data Anda…",
+      text: "Halo — ketik pertanyaan atau pilih saran di bawah.",
     },
   ]);
   const [pending, startTransition] = useTransition();
@@ -219,18 +219,6 @@ export function AssistantKas() {
           }
           if (typeof data.reminderCount === "number") {
             setBadge(data.reminderCount);
-          }
-          if (data.openChat && data.reply) {
-            setOpen(true);
-            setItems((prev) => [
-              ...prev,
-              {
-                id: `boot-${Date.now()}`,
-                role: "assistant",
-                text: data.reply!.text,
-                blocks: data.reply!.blocks,
-              },
-            ]);
           }
         },
       )

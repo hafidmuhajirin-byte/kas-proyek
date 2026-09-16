@@ -8,6 +8,7 @@ import {
   requireSession,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { clearUnpaidTaxObligationsForTransaction } from "@/lib/tax-obligations";
 import { parseRupiahInput, formatRupiah } from "@/lib/money";
 import {
   getChannelCashBalance,
@@ -47,6 +48,7 @@ async function saveProof(file: File | null): Promise<string | null> {
 
 function revalidateDisbursement(projectId: string) {
   revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/admin-proyek");
   revalidatePath("/dashboard");
   revalidatePath("/mandor");
   revalidatePath("/transactions");
@@ -254,6 +256,7 @@ export async function deleteMandorDisbursementAction(formData: FormData) {
   await prisma.$transaction(async (db) => {
     await db.mandorDisbursement.delete({ where: { id: row.id } });
     if (row.transactionId) {
+      await clearUnpaidTaxObligationsForTransaction(row.transactionId);
       await db.transaction.delete({ where: { id: row.transactionId } });
     }
   });

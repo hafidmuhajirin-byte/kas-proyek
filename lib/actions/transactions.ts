@@ -10,6 +10,7 @@ import {
   requireSession,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { clearUnpaidTaxObligationsForTransaction } from "@/lib/tax-obligations";
 import { parseRupiahInput, formatRupiah } from "@/lib/money";
 import {
   getChannelCashBalance,
@@ -412,6 +413,9 @@ export async function deleteTransactionAction(formData: FormData) {
   if (!id) return;
 
   const existing = await prisma.transaction.findUnique({ where: { id } });
+  if (existing) {
+    await clearUnpaidTaxObligationsForTransaction(id);
+  }
   await prisma.transaction.delete({ where: { id } });
   if (existing) revalidateTransactionPaths(existing.projectId);
 }

@@ -192,6 +192,11 @@ export function canBreakDownMandorExpense(user: SessionUser): boolean {
   );
 }
 
+/** Owner & AdminOK boleh menambah nota khusus LPJ. */
+export function canAddAdminLpjNota(user: SessionUser): boolean {
+  return isOwner(user) || isAdmin(user);
+}
+
 export async function requireBreakdownAccess(): Promise<SessionUser> {
   const session = await requireSession();
   if (!canBreakDownMandorExpense(session)) {

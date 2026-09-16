@@ -257,15 +257,31 @@ select,
 
   .daftar-hadir-doc,
   .rekap-pekerja-doc,
-  .rekap-pajak-doc {
+  .rekap-pajak-doc,
+  .pajak-bkk-rincian-doc {
     width: 100% !important;
     max-width: none !important;
   }
 
   .daftar-hadir-doc table,
-  .rekap-pajak-doc table {
+  .rekap-pajak-doc table,
+  .pajak-bkk-rincian-doc table {
     width: 100% !important;
     table-layout: fixed;
+  }
+
+  .pajak-bkk-rincian-doc {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .pajak-bkk-rincian-doc thead {
+    display: table-header-group;
+  }
+
+  .pajak-bkk-rincian-doc tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   /* Frame preview = lebar area cetak A4 landscape */

@@ -8,6 +8,7 @@ import { logoutAction } from "@/lib/actions/auth";
 import type { SessionUser } from "@/lib/auth";
 import { roleLabels } from "@/lib/labels";
 import { ProofReviewHost } from "@/components/ProofReviewLink";
+import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import {
   ownerMobileMenus,
@@ -311,6 +312,7 @@ export function AppShell({
       ) : null}
 
       {nav.showAssistant ? <AssistantKas /> : null}
+      <ScrollToTopButton />
       <ProofReviewHost />
     </div>
   );

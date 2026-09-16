@@ -15,8 +15,97 @@ import {
   pickAttendanceDays,
 } from "@/lib/labor-period";
 import { prisma } from "@/lib/prisma";
+import { renumberLaborWeeksByDate } from "@/lib/lpj/compact-labor-weeks";
 import type { FormState } from "@/lib/actions/projects";
 import { syncTaxObligationsForExpense } from "@/lib/tax-obligations";
+
+type ExpenseLineDto = {
+  id: string;
+  kind: "MATERIAL" | "LABOR";
+  description: string;
+  laborRole?: string | null;
+  quantity: number | null;
+  unit: string | null;
+  unitPrice: number | null;
+  workDays: number | null;
+  dailyRate: number | null;
+  amount: number;
+  isMaterialAlam?: boolean;
+};
+
+function mapExpenseLineRow(l: {
+  id: string;
+  kind: string;
+  description: string;
+  laborRole: string | null;
+  quantity: number | null;
+  unit: string | null;
+  unitPrice: number | null;
+  workDays: number | null;
+  dailyRate: number | null;
+  amount: number;
+  isMaterialAlam: boolean | null;
+}): ExpenseLineDto {
+  return {
+    id: l.id,
+    kind: l.kind as "MATERIAL" | "LABOR",
+    description: l.description,
+    laborRole: l.laborRole,
+    quantity: l.quantity,
+    unit: l.unit,
+    unitPrice: l.unitPrice,
+    workDays: l.workDays,
+    dailyRate: l.dailyRate,
+    amount: l.amount,
+    isMaterialAlam: Boolean(l.isMaterialAlam),
+  };
+}
+
+/** Muat baris pecahan satu BKK saat form dibuka (lazy — halaman nota lebih ringan). */
+export async function getMandorExpenseLinesAction(
+  transactionId: string,
+): Promise<{ lines: ExpenseLineDto[] } | { error: string }> {
+  const user = await requireSession();
+  if (!canBreakDownMandorExpense(user)) {
+    return { error: "Tidak diizinkan." };
+  }
+  if (!transactionId) return { error: "Nota tidak valid." };
+
+  const tx = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    select: {
+      id: true,
+      isMandorExpense: true,
+      isSplitParent: true,
+      projectId: true,
+      expenseLines: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          kind: true,
+          description: true,
+          laborRole: true,
+          quantity: true,
+          unit: true,
+          unitPrice: true,
+          workDays: true,
+          dailyRate: true,
+          amount: true,
+          isMaterialAlam: true,
+        },
+      },
+    },
+  });
+  if (!tx || !tx.isMandorExpense || tx.isSplitParent) {
+    return { error: "Bukti tidak ditemukan." };
+  }
+  if (tx.projectId) {
+    const { requireLpjAccess } = await import("@/lib/auth");
+    await requireLpjAccess(tx.projectId);
+  }
+
+  return { lines: tx.expenseLines.map(mapExpenseLineRow) };
+}
 
 function revalidateExpense(projectId: string | null | undefined, txId: string) {
   revalidatePath("/transactions");
@@ -160,16 +249,6 @@ export async function saveMandorExpenseBreakdownAction(
         };
       }
     }
-    const seen = new Set<string>();
-    for (const l of lines) {
-      const key = normalizeWorkerName(l.description);
-      if (seen.has(key)) {
-        return {
-          error: `Nama "${l.description}" sudah ada di pecah nota ini — tidak boleh dobel.`,
-        };
-      }
-      seen.add(key);
-    }
     laborStart = parseDateInput(periodStartRaw);
     laborEnd = parseDateInput(periodEndRaw);
     if (!laborStart || !laborEnd) {
@@ -193,6 +272,7 @@ export async function saveMandorExpenseBreakdownAction(
       breakdownStatus: true,
       laborWeekIndex: true,
       description: true,
+      splitParentId: true,
     },
   });
   if (!tx || !tx.isMandorExpense) {
@@ -223,6 +303,7 @@ export async function saveMandorExpenseBreakdownAction(
         : await nextLaborWeekIndex(tx.projectId, transactionId);
   }
 
+  try {
   await prisma.$transaction(async (db) => {
     await db.mandorExpenseLine.deleteMany({ where: { transactionId } });
     const effectiveMatAlam = kindRaw === "MATERIAL" && formMatAlam;
@@ -266,7 +347,25 @@ export async function saveMandorExpenseBreakdownAction(
       },
     });
 
+    if (notaDate && tx.splitParentId) {
+      await db.transaction.update({
+        where: { id: tx.splitParentId },
+        data: { date: notaDate },
+      });
+    }
+
     const audit = attendanceAuditNote(transactionId);
+    const oldLaborWorkerIds =
+      kindRaw === "LABOR"
+        ? (
+            await db.workerAttendance.findMany({
+              where: { auditNote: audit },
+              select: { workerId: true },
+              distinct: ["workerId"],
+            })
+          ).map((a) => a.workerId)
+        : [];
+
     await db.workerAttendance.deleteMany({
       where: { auditNote: audit },
     });
@@ -289,39 +388,33 @@ export async function saveMandorExpenseBreakdownAction(
     ) {
       const periodKey = laborPayrollPeriodKey(weekIndex);
 
+      if (oldLaborWorkerIds.length > 0) {
+        await db.payrollHokLine.deleteMany({
+          where: {
+            projectId: tx.projectId,
+            workerId: { in: oldLaborWorkerIds },
+            periodMonth: periodKey,
+          },
+        });
+      }
+
       for (const l of lines) {
         const name = l.description.trim();
         const role = l.laborRole ?? "Pekerja";
         const days = l.quantity ?? 0;
         const wage = l.unitPrice ?? 0;
 
-        const all = await db.worker.findMany({
-          where: { projectId: tx.projectId },
-          select: { id: true, name: true },
+        const created = await db.worker.create({
+          data: {
+            projectId: tx.projectId,
+            name,
+            role,
+            dailyWage: wage,
+            active: true,
+          },
+          select: { id: true },
         });
-        let workerId =
-          all.find(
-            (w) => normalizeWorkerName(w.name) === normalizeWorkerName(name),
-          )?.id ?? null;
-
-        if (workerId) {
-          await db.worker.update({
-            where: { id: workerId },
-            data: { role, dailyWage: wage, active: true },
-          });
-        } else {
-          const created = await db.worker.create({
-            data: {
-              projectId: tx.projectId,
-              name,
-              role,
-              dailyWage: wage,
-              active: true,
-            },
-            select: { id: true },
-          });
-          workerId = created.id;
-        }
+        const workerId = created.id;
 
         const attendDates = pickAttendanceDays(laborStart, laborEnd, days);
         for (const d of attendDates) {
@@ -369,6 +462,23 @@ export async function saveMandorExpenseBreakdownAction(
       }
     }
   });
+  } catch (err) {
+    console.error("[saveMandorExpenseBreakdown]", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("45028") || msg.includes("pool timeout") || msg.includes("P2039")) {
+      return {
+        error:
+          "Koneksi database sibuk. Tunggu beberapa detik lalu coba simpan lagi.",
+      };
+    }
+    return {
+      error: `Gagal menyimpan pecahan: ${msg.split("\n")[0]?.slice(0, 200) ?? "error tidak diketahui"}`,
+    };
+  }
+
+  if (kindRaw === "LABOR" && tx.projectId) {
+    await renumberLaborWeeksByDate(tx.projectId);
+  }
 
   revalidateExpense(tx.projectId, transactionId);
   const match = total === tx.amount;

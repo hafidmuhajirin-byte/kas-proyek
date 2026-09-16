@@ -8,6 +8,7 @@ import {
 import { ensureRequiredCategories } from "@/lib/ensure-categories";
 import { parseRupiahInput } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
+import { clearUnpaidTaxObligationsForTransaction } from "@/lib/tax-obligations";
 import { projectFundCategoryNames } from "@/lib/project-funds";
 
 export type FormState = { error?: string; success?: string };
@@ -148,6 +149,7 @@ export async function deleteManagementFundExpenseAction(formData: FormData) {
   });
   if (!tx) return;
 
+  await clearUnpaidTaxObligationsForTransaction(tx.id);
   await prisma.transaction.delete({ where: { id: tx.id } });
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/transactions/project");

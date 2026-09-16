@@ -17,6 +17,7 @@ import {
 import { formatRupiah } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
+import { kasBesarTransactionWhere } from "@/lib/standalone-project";
 import { tidyCase } from "@/lib/text";
 import {
   billingModeLabels,
@@ -61,21 +62,27 @@ export default async function ReportsPage({
   const hasCategoryFilter = Boolean(params.categoryId);
 
   const where = {
-    ...(params.projectId ? { projectId: params.projectId } : {}),
-    ...(params.cashSourceId ? { cashSourceId: params.cashSourceId } : {}),
-    ...(params.categoryId ? { categoryId: params.categoryId } : {}),
-    ...(hasTypeFilter ? { type: params.type as "INCOME" | "EXPENSE" } : {}),
-    ...(params.location
-      ? { project: { location: { contains: params.location } } }
-      : {}),
-    ...(from || to
-      ? {
-          date: {
-            ...(from ? { gte: from } : {}),
-            ...(to ? { lte: to } : {}),
-          },
-        }
-      : {}),
+    AND: [
+      params.projectId
+        ? { projectId: params.projectId }
+        : kasBesarTransactionWhere,
+      {
+        ...(params.cashSourceId ? { cashSourceId: params.cashSourceId } : {}),
+        ...(params.categoryId ? { categoryId: params.categoryId } : {}),
+        ...(hasTypeFilter ? { type: params.type as "INCOME" | "EXPENSE" } : {}),
+        ...(params.location
+          ? { project: { location: { contains: params.location } } }
+          : {}),
+        ...(from || to
+          ? {
+              date: {
+                ...(from ? { gte: from } : {}),
+                ...(to ? { lte: to } : {}),
+              },
+            }
+          : {}),
+      },
+    ],
   };
 
   const advanceWhere = {
@@ -157,6 +164,8 @@ export default async function ReportsPage({
   let projectsInScope = allProjects;
   if (params.projectId) {
     projectsInScope = projectsInScope.filter((p) => p.id === params.projectId);
+  } else {
+    projectsInScope = projectsInScope.filter((p) => !p.standaloneBookkeeping);
   }
   if (params.location) {
     const loc = params.location.toLowerCase();

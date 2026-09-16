@@ -8,6 +8,7 @@ import {
   computeVoucherTax,
   type TaxLineResult,
 } from "@/lib/lpj/tax-compliance";
+import { buildBkkProofMap, parseBkkProofNo } from "@/lib/lpj/bkk-proof-map";
 import type { TaxKind, TaxObligationStatus } from "@/lib/generated/prisma/enums";
 
 export type TaxObligationKind = TaxKind;
@@ -28,7 +29,10 @@ function kindLabel(kind: TaxKind): string {
 export function taxResultToObligationLines(
   tax: TaxLineResult,
   baseAmount: number,
+  options?: { bkkProofNo?: string | null },
 ): Array<{ kind: TaxKind; taxAmount: number; baseAmount: number; label: string }> {
+  const bkk = options?.bkkProofNo?.trim();
+  const bkkSuffix = bkk ? ` ${bkk}` : "";
   const lines: Array<{
     kind: TaxKind;
     taxAmount: number;
@@ -41,7 +45,7 @@ export function taxResultToObligationLines(
         kind: "PPN_11",
         taxAmount: tax.ppn,
         baseAmount,
-        label: `Bayar Pajak PPN (11%) — ${tax.label}`,
+        label: `Bayar Pajak PPN (11%)${bkkSuffix}`,
       });
     }
     if (tax.pph > 0) {
@@ -49,7 +53,7 @@ export function taxResultToObligationLines(
         kind: "PPH_15",
         taxAmount: tax.pph,
         baseAmount,
-        label: `Bayar Pajak PPH (1,5%) — ${tax.label}`,
+        label: `Bayar Pajak PPH (1,5%)${bkkSuffix}`,
       });
     }
   } else if (tax.kind === "PPH_FINAL" && tax.pph > 0) {
@@ -57,7 +61,7 @@ export function taxResultToObligationLines(
       kind: "PPH_FINAL_35",
       taxAmount: tax.pph,
       baseAmount,
-      label: `Bayar PPh Pasal 4 ayat 2 (3,5%) — ${tax.label}`,
+      label: `Bayar PPh Pasal 4 ayat 2 (3,5%)${bkkSuffix}`,
     });
   }
   return lines;
@@ -84,7 +88,86 @@ export type SyncExpenseInput = {
     kind?: string | null;
     isMaterialAlam?: boolean;
   }> | null;
+  bkkProofNo?: string | null;
 };
+
+/** Hapus kewajiban UNPAID tanpa nota sumber (yatim). */
+export async function purgeOrphanUnpaidTaxObligations(
+  projectId: string,
+): Promise<number> {
+  const result = await prisma.taxWithholdingLine.deleteMany({
+    where: {
+      projectId,
+      status: "UNPAID",
+      transactionId: null,
+    },
+  });
+  return result.count;
+}
+
+/** Hapus kewajiban UNPAID untuk satu transaksi (mis. parent shell setelah split). */
+export async function clearUnpaidTaxObligationsForTransaction(
+  transactionId: string,
+): Promise<void> {
+  await prisma.taxWithholdingLine.deleteMany({
+    where: { transactionId, status: "UNPAID" },
+  });
+}
+
+const syncExpenseSelect = {
+  id: true,
+  projectId: true,
+  date: true,
+  amount: true,
+  description: true,
+  isMaterialAlam: true,
+  isMandorExpense: true,
+  breakdownStatus: true,
+  isSplitParent: true,
+  isTaxPayment: true,
+  isMandorDisbursement: true,
+  isFeeTransfer: true,
+  isOwnerPersonal: true,
+  category: { select: { name: true } },
+  expenseLines: {
+    select: {
+      amount: true,
+      description: true,
+      kind: true,
+      isMaterialAlam: true,
+    },
+  },
+} as const;
+
+/** Muat transaksi dari DB lalu sinkron kewajiban pajaknya. */
+export async function syncTaxObligationsForTransactionById(
+  transactionId: string,
+  bkkProofNo?: string | null,
+): Promise<void> {
+  const tx = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    select: syncExpenseSelect,
+  });
+  if (!tx?.projectId) return;
+  await syncTaxObligationsForExpense({
+    id: tx.id,
+    projectId: tx.projectId,
+    date: tx.date,
+    amount: tx.amount,
+    description: tx.description,
+    categoryName: tx.category.name,
+    isMaterialAlam: tx.isMaterialAlam,
+    isMandorExpense: tx.isMandorExpense,
+    breakdownStatus: tx.breakdownStatus,
+    isSplitParent: tx.isSplitParent,
+    isTaxPayment: tx.isTaxPayment,
+    isMandorDisbursement: tx.isMandorDisbursement,
+    isFeeTransfer: tx.isFeeTransfer,
+    isOwnerPersonal: tx.isOwnerPersonal,
+    lines: tx.expenseLines,
+    bkkProofNo,
+  });
+}
 
 /** Sinkron kewajiban untuk satu nota/pengeluaran. */
 export async function syncTaxObligationsForExpense(
@@ -111,7 +194,9 @@ export async function syncTaxObligationsForExpense(
     lines: tx.lines,
   });
 
-  const desired = taxResultToObligationLines(tax, Math.round(tx.amount));
+  const desired = taxResultToObligationLines(tax, Math.round(tx.amount), {
+    bkkProofNo: tx.bkkProofNo,
+  });
   const desiredKinds = new Set(desired.map((d) => d.kind));
   const monthKey = monthKeyFromDate(
     tx.date instanceof Date ? tx.date : new Date(tx.date),
@@ -161,7 +246,36 @@ export async function syncTaxObligationsForExpense(
 /** Sinkron semua nota aktif di proyek (idempotent). */
 export async function syncProjectTaxObligations(
   projectId: string,
-): Promise<{ synced: number }> {
+): Promise<{ synced: number; purgedOrphans: number }> {
+  const purgedOrphans = await purgeOrphanUnpaidTaxObligations(projectId);
+
+  const ledgerForBkk = await prisma.transaction.findMany({
+    where: {
+      projectId,
+      isOwnerPersonal: false,
+      isFeeTransfer: false,
+      isSplitParent: false,
+    },
+    select: {
+      id: true,
+      date: true,
+      type: true,
+      isMandorDisbursement: true,
+      isTaxPayment: true,
+    },
+    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+  });
+
+  const bkkMap = buildBkkProofMap(
+    ledgerForBkk.map((tx) => ({
+      id: tx.id,
+      date: tx.date,
+      type: tx.type,
+      isMandorDisbursement: tx.isMandorDisbursement,
+      isTaxPayment: tx.isTaxPayment,
+    })),
+  );
+
   const expenses = await prisma.transaction.findMany({
     where: {
       projectId,
@@ -216,10 +330,11 @@ export async function syncProjectTaxObligations(
       isFeeTransfer: e.isFeeTransfer,
       isOwnerPersonal: e.isOwnerPersonal,
       lines: e.expenseLines,
+      bkkProofNo: bkkMap.get(e.id) ?? null,
     });
   }
 
-  return { synced: expenses.length };
+  return { synced: expenses.length, purgedOrphans };
 }
 
 export type TaxObligationListItem = {
@@ -237,6 +352,7 @@ export type TaxObligationListItem = {
   sourceTransactionId: string | null;
   sourceDescription: string | null;
   sourceDate: Date | null;
+  bkkProofNo: string | null;
 };
 
 export async function listTaxObligations(
@@ -271,6 +387,7 @@ export async function listTaxObligations(
     sourceTransactionId: r.transactionId,
     sourceDescription: r.transaction?.description ?? null,
     sourceDate: r.transaction?.date ?? null,
+    bkkProofNo: parseBkkProofNo(r.label),
   }));
 }
 

@@ -103,6 +103,7 @@ export function RekapitulasiPembayaranPekerja({
       totalAmount: 0,
       workerCount: 0,
       transactionId: `pad-${rows.length}`,
+      transactionIds: [],
     });
   }
 

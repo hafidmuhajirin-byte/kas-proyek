@@ -14,6 +14,7 @@ export type TaxObligationPayItem = {
   monthKey: string;
   sourceDescription: string | null;
   sourceDate: string | null;
+  bkkProofNo?: string | null;
 };
 
 /**
@@ -65,6 +66,11 @@ export function TaxTerhutangNotice({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm text-teal-950">
+                      {item.bkkProofNo ? (
+                        <span className="mr-1.5 rounded bg-teal-900/10 px-1.5 py-0.5 font-mono text-xs font-semibold">
+                          {item.bkkProofNo}
+                        </span>
+                      ) : null}
                       <span className="font-medium">{item.kindLabel}</span>
                       {" · "}
                       {formatRupiah(item.taxAmount)}
@@ -136,6 +142,11 @@ export function TaxObligationPayPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm text-teal-950">
+                    {item.bkkProofNo ? (
+                      <span className="mr-1.5 rounded bg-teal-900/10 px-1.5 py-0.5 font-mono text-xs font-semibold">
+                        {item.bkkProofNo}
+                      </span>
+                    ) : null}
                     <span className="font-medium">{item.kindLabel}</span>
                     {" · "}
                     {formatRupiah(item.taxAmount)}

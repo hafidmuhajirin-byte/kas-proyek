@@ -156,20 +156,6 @@ export async function buildAssistantGuards(opts: {
         bkk.breakdownStatus === "PENDING"
       ) {
         readyApproveCount += 1;
-        guards.push({
-          id: `ready-approve-${bkk.id}`,
-          code: "NOTA_READY_APPROVE",
-          severity: "warn",
-          title: "Nota siap — wajib Setujui",
-          detail: `${project.name}: pecah isi sudah pas (${formatRupiah(bkk.amount)}) tetapi masih PENDING.`,
-          solutions: [
-            "Buka Review Nota → Setujui (Approve) BKK ini sekarang.",
-            "Batch: setujui semua BKK yang sudah pas agar tidak menumpuk.",
-          ],
-          href: notaHref,
-          projectId: project.id,
-          projectName: project.name,
-        });
       }
 
       if (
@@ -303,7 +289,23 @@ export async function buildAssistantGuards(opts: {
 
   // Faster workflow tips (AdminOK)
   if (role === "ADMIN" || role === "OWNER") {
-    if (readyApproveCount >= 3) {
+    if (readyApproveCount > 0) {
+      guards.push({
+        id: "ready-approve-batch",
+        code: "NOTA_READY_APPROVE",
+        severity: "info",
+        title: "Nota siap disetujui",
+        detail:
+          readyApproveCount === 1
+            ? "Ada 1 BKK yang pecahannya sudah pas tetapi masih PENDING."
+            : `Ada ${readyApproveCount} BKK yang pecahannya sudah pas tetapi masih PENDING.`,
+        solutions: [
+          "Buka Review Nota → Setujui BKK yang sudah pas.",
+        ],
+        href: "/admin/lpj",
+      });
+    }
+    if (readyApproveCount >= 5) {
       guards.push({
         id: "faster-approve-batch",
         code: "FASTER_WORKFLOW",
@@ -361,7 +363,7 @@ export async function buildAssistantGuards(opts: {
     const w = (g: AssistantGuard) => (g.severity === "warn" ? 0 : 1);
     return w(a) - w(b);
   });
-  return scoped.slice(0, 40);
+  return scoped.slice(0, 12);
 }
 
 export async function checkDraftUnitAgainstMemory(opts: {

@@ -34,6 +34,7 @@ export function MandorDisbursementPanel({
   sources,
   rows,
   canEdit,
+  canDelete = canEdit,
   overspend,
   compact = false,
   allowFromGlobalCash = true,
@@ -43,6 +44,8 @@ export function MandorDisbursementPanel({
   sources: SourceOption[];
   rows: DisbursementRow[];
   canEdit: boolean;
+  /** Hapus pencairan — default sama dengan canEdit (Owner saja di praktik). */
+  canDelete?: boolean;
   overspend?: { mandorName: string; amount: number }[];
   /** true = tanpa judul besar (sudah di dalam panel pemborong) */
   compact?: boolean;
@@ -120,7 +123,7 @@ export function MandorDisbursementPanel({
                     Bukti
                   </ProofReviewLink>
                 ) : null}
-                {canEdit ? (
+                {canDelete ? (
                   <form action={deleteMandorDisbursementAction}>
                     <input type="hidden" name="id" value={r.id} />
                     <button

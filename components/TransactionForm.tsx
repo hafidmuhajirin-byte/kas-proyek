@@ -176,11 +176,7 @@ export function TransactionForm({
           </select>
         </Field>
         <Field
-          label={
-            type === "EXPENSE" && isOwnerPersonal
-              ? "Proyek (opsional)"
-              : "Proyek"
-          }
+          label={isOwnerPersonal ? "Proyek (opsional)" : "Proyek"}
           htmlFor="projectId"
         >
           <select
@@ -189,11 +185,13 @@ export function TransactionForm({
             className={inputClass}
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            required={!(type === "EXPENSE" && isOwnerPersonal)}
+            required={!isOwnerPersonal}
           >
             <option value="">
-              {type === "EXPENSE" && isOwnerPersonal
-                ? "Tanpa proyek — pembukuan pribadi"
+              {isOwnerPersonal
+                ? type === "INCOME"
+                  ? "Tanpa proyek — langsung ke kas besar"
+                  : "Tanpa proyek — pembukuan pribadi"
                 : "Pilih proyek"}
             </option>
             {projects.map((p) => (
@@ -301,6 +299,7 @@ export function TransactionForm({
                 checked={isOwnerPersonal}
                 onChange={() => {
                   setIsOwnerPersonal(true);
+                  setProjectId("");
                   setIncomeMode("REQUEST");
                 }}
               />

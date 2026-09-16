@@ -558,6 +558,7 @@ export default async function KasProyekPage({
                 sourceDate: u.sourceDate
                   ? u.sourceDate.toISOString()
                   : null,
+                bkkProofNo: u.bkkProofNo,
               }))}
             />
           ) : null}

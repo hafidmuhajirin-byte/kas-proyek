@@ -7,9 +7,18 @@ function todayYmd() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function FotoProyekDownload({ projectId }: { projectId: string }) {
-  const [from, setFrom] = useState(todayYmd);
-  const [to, setTo] = useState(todayYmd);
+export function FotoProyekDownload({
+  projectId,
+  defaultFrom,
+  defaultTo,
+}: {
+  projectId: string;
+  /** Prefill dari filter tanggal halaman. */
+  defaultFrom?: string;
+  defaultTo?: string;
+}) {
+  const [from, setFrom] = useState(defaultFrom || todayYmd());
+  const [to, setTo] = useState(defaultTo || todayYmd());
   const [error, setError] = useState<string | null>(null);
 
   const href = useMemo(() => {

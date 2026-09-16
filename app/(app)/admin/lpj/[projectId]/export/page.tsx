@@ -7,15 +7,18 @@ import { prisma } from "@/lib/prisma";
 import { Card, PageHeader } from "@/components/ui";
 import { loadLpjBooks } from "@/lib/lpj/load-lpj-books";
 import {
-  buildTaxRekap,
-  suggestTaxYears,
-} from "@/lib/lpj/build-tax-rekap";
+  buildTaxRekapFromObligations,
+  suggestTaxYearsFromObligations,
+} from "@/lib/lpj/build-tax-rekap-from-obligations";
+import { buildPajakBkkRincian } from "@/lib/lpj/build-pajak-bkk-rincian";
+import { syncProjectTaxObligations } from "@/lib/tax-obligations";
 import {
   BankBookPreview,
   BkuPreview,
   BktPreview,
 } from "@/components/lpj/LpjBookPreviews";
 import { RekapitulasiPembayaranPajak } from "@/components/lpj/RekapitulasiPembayaranPajak";
+import { PajakBkkRincian } from "@/components/lpj/PajakBkkRincian";
 import { LpjExcelDownloadButton } from "@/components/lpj/LpjExcelDownloadButton";
 import {
   LpjSignatureProvider,
@@ -63,7 +66,34 @@ export default async function AdminLpjExportPage({
     select: { notes: true, lpjNpwp: true },
   });
 
-  const years = suggestTaxYears(books.taxRows.map((r) => ({ date: r.date })));
+  await syncProjectTaxObligations(projectId);
+
+  const [allLines, obligationDetail] = await Promise.all([
+    prisma.taxWithholdingLine.findMany({
+      where: { projectId },
+      select: {
+        kind: true,
+        taxAmount: true,
+        monthKey: true,
+        status: true,
+        label: true,
+      },
+    }),
+    prisma.taxWithholdingLine.findMany({
+      where: { projectId, transactionId: { not: null } },
+      select: {
+        kind: true,
+        taxAmount: true,
+        monthKey: true,
+        status: true,
+        label: true,
+        transactionId: true,
+        transaction: { select: { description: true } },
+      },
+    }),
+  ]);
+
+  const years = suggestTaxYearsFromObligations(allLines);
   const year = years[0]!;
   const notes = await prisma.taxMonthNote.findMany({
     where: { projectId, year },
@@ -74,47 +104,8 @@ export default async function AdminLpjExportPage({
     if (n.keterangan) notesByMonth[n.month] = n.keterangan;
   }
 
-  const expensesForRekap = await prisma.transaction.findMany({
-    where: {
-      projectId,
-      type: "EXPENSE",
-      isOwnerPersonal: false,
-      isFeeTransfer: false,
-      isMandorDisbursement: false,
-      isSplitParent: false,
-    },
-    select: {
-      date: true,
-      amount: true,
-      description: true,
-      isMaterialAlam: true,
-      isMandorExpense: true,
-      breakdownStatus: true,
-      category: { select: { name: true } },
-      expenseLines: {
-        select: {
-          amount: true,
-          description: true,
-          kind: true,
-          isMaterialAlam: true,
-        },
-      },
-    },
-  });
-  const taxRekap = buildTaxRekap(
-    expensesForRekap.map((e) => ({
-      date: e.date,
-      amount: e.amount,
-      description: e.description,
-      categoryName: e.category.name,
-      isMaterialAlam: e.isMaterialAlam,
-      isMandorExpense: e.isMandorExpense,
-      breakdownStatus: e.breakdownStatus,
-      lines: e.expenseLines,
-    })),
-    year,
-    notesByMonth,
-  );
+  const taxRekap = buildTaxRekapFromObligations(allLines, year, notesByMonth);
+  const bkkRincian = buildPajakBkkRincian(obligationDetail, year);
   const projectTitle =
     (projectExtra?.notes ?? "").trim() || project.name;
   const meta = {
@@ -265,6 +256,7 @@ export default async function AdminLpjExportPage({
               npwp: projectExtra?.lpjNpwp,
             }}
           />
+          <PajakBkkRincian rows={bkkRincian} year={year} />
         </Card>
       </section>
     </div>

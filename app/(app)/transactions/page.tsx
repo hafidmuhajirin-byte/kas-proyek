@@ -15,6 +15,7 @@ import {
 } from "@/lib/mandor-pencairan";
 import { formatRupiah } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
+import { kasBesarTransactionWhere } from "@/lib/standalone-project";
 import { tidyCase } from "@/lib/text";
 import {
   BookLedgerTable,
@@ -62,19 +63,24 @@ export default async function KasBesarPage({
 
   const where = {
     isMandorExpense: false,
-    ...(params.projectId ? { projectId: params.projectId } : {}),
-    ...(hasTypeFilter ? { type: params.type as "INCOME" | "EXPENSE" } : {}),
-    ...(params.q
-      ? {
-          OR: [
-            { description: { contains: params.q } },
-            { project: { name: { contains: params.q } } },
-            { project: { location: { contains: params.q } } },
-            { cashSource: { name: { contains: params.q } } },
-            { category: { name: { contains: params.q } } },
-          ],
-        }
-      : {}),
+    AND: [
+      kasBesarTransactionWhere,
+      {
+        ...(params.projectId ? { projectId: params.projectId } : {}),
+        ...(hasTypeFilter ? { type: params.type as "INCOME" | "EXPENSE" } : {}),
+        ...(params.q
+          ? {
+              OR: [
+                { description: { contains: params.q } },
+                { project: { name: { contains: params.q } } },
+                { project: { location: { contains: params.q } } },
+                { cashSource: { name: { contains: params.q } } },
+                { category: { name: { contains: params.q } } },
+              ],
+            }
+          : {}),
+      },
+    ],
   };
 
   const advanceWhere = {
@@ -148,6 +154,7 @@ export default async function KasBesarPage({
         })
       : Promise.resolve([]),
     prisma.project.findMany({
+      where: { standaloneBookkeeping: false },
       orderBy: { name: "asc" },
       select: {
         id: true,

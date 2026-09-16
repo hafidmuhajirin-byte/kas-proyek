@@ -113,6 +113,25 @@ export function attendanceAuditNote(transactionId: string): string {
   return `pecah:${transactionId}`;
 }
 
+/** Kunci minggu kalender (Minggu UTC) untuk mengelompokkan periode gaji. */
+export function calendarWeekAnchorKey(anchor: Date): string {
+  const week = sundayThroughSaturdayWeek(anchor);
+  return week[0]!.date.toISOString().slice(0, 10);
+}
+
+export function calendarWeekLabel(anchor: Date): string {
+  const week = sundayThroughSaturdayWeek(anchor);
+  const start = week[0]!.date;
+  const end = week[6]!.date;
+  const fmt = (d: Date) =>
+    d.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
+  return `${fmt(start)} – ${fmt(end)}`;
+}
+
 /** Apakah semua baris pecahan adalah LABOR (untuk ringkas di BKU/BKT). */
 export function isAllLaborLines(
   lines: Array<{ kind?: string | null }> | null | undefined,

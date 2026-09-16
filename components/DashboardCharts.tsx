@@ -23,6 +23,7 @@ export function DashboardCharts({
   onTrackRemaining = 0,
   onTrackCount = 0,
   variant = "full",
+  showOnTrackInline = true,
 }: {
   cash: number;
   bank: number;
@@ -33,6 +34,8 @@ export function DashboardCharts({
   onTrackCount?: number;
   /** Admin: hanya ringkasan pelaksanaan on track */
   variant?: "full" | "onTrackOnly";
+  /** false = jangan tampilkan blok on track di bawah donut (sudah di atas halaman) */
+  showOnTrackInline?: boolean;
 }) {
   const slices: CashSlice[] = [
     { label: "Tunai", value: Math.max(0, cash), color: "var(--accent)" },
@@ -166,7 +169,9 @@ export function DashboardCharts({
           </ul>
         </div>
 
-        <div className="mt-4">{onTrackBlock}</div>
+        {showOnTrackInline ? (
+          <div className="mt-4">{onTrackBlock}</div>
+        ) : null}
       </div>
 
       <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--surface)] p-4 sm:p-5">
