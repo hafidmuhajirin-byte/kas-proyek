@@ -44,9 +44,12 @@ export async function assignMandorToProjectAction(
     !user ||
     (user.role !== "MANDOR" &&
       user.role !== "PELAKSANA" &&
-      user.role !== "ADM_FOTO")
+      user.role !== "ADM_FOTO" &&
+      user.role !== "PENGAWAS")
   ) {
-    return { error: "Akun yang dipilih bukan Mandor / Pelaksana / ADM Foto." };
+    return {
+      error: "Akun yang dipilih bukan Mandor / Pelaksana / ADM Foto / Pengawas.",
+    };
   }
 
   await prisma.projectAssignment.upsert({

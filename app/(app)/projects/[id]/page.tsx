@@ -205,14 +205,14 @@ export default async function ProjectDetailPage({
     prisma.projectAssignment.findMany({
       where: {
         projectId: id,
-        user: { role: { in: ["MANDOR", "PELAKSANA", "ADM_FOTO"] } },
+        user: { role: { in: ["MANDOR", "PELAKSANA", "ADM_FOTO", "PENGAWAS"] } },
       },
       include: {
         user: { select: { id: true, name: true, username: true, role: true } },
       },
     }),
     prisma.user.findMany({
-      where: { role: { in: ["MANDOR", "PELAKSANA", "ADM_FOTO"] } },
+      where: { role: { in: ["MANDOR", "PELAKSANA", "ADM_FOTO", "PENGAWAS"] } },
       orderBy: { name: "asc" },
       select: { id: true, name: true, username: true, role: true },
     }),

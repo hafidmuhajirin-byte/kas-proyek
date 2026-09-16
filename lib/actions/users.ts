@@ -15,7 +15,8 @@ function parseRole(raw: string): SessionRole | null {
     raw === "LPJ_VIEWER" ||
     raw === "MANDOR" ||
     raw === "PELAKSANA" ||
-    raw === "ADM_FOTO"
+    raw === "ADM_FOTO" ||
+    raw === "PENGAWAS"
   ) {
     return raw;
   }
@@ -27,6 +28,7 @@ function needsProjectAssignment(role: SessionRole): boolean {
     role === "MANDOR" ||
     role === "PELAKSANA" ||
     role === "ADM_FOTO" ||
+    role === "PENGAWAS" ||
     role === "ADMIN_PROYEK" ||
     role === "LPJ_VIEWER"
   );
@@ -35,6 +37,9 @@ function needsProjectAssignment(role: SessionRole): boolean {
 function assignmentError(role: SessionRole): string {
   if (role === "ADM_FOTO") {
     return "ADM Foto wajib ditugaskan ke minimal 1 proyek.";
+  }
+  if (role === "PENGAWAS") {
+    return "Pengawas wajib ditugaskan ke minimal 1 proyek.";
   }
   if (role === "ADMIN_PROYEK") {
     return "Admin Proyek wajib ditugaskan ke tepat 1 proyek mandiri.";
@@ -53,6 +58,7 @@ function revalidateUsersAndMandor() {
   revalidatePath("/mandor");
   revalidatePath("/mandor/upload");
   revalidatePath("/mandor/lokasi");
+  revalidatePath("/pengawas");
   revalidatePath("/projects");
   revalidatePath("/admin-proyek");
 }

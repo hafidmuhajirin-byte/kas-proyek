@@ -30,6 +30,7 @@ function needsProjects(role: string) {
     role === "MANDOR" ||
     role === "PELAKSANA" ||
     role === "ADM_FOTO" ||
+    role === "PENGAWAS" ||
     role === "ADMIN_PROYEK" ||
     role === "LPJ_VIEWER"
   );
@@ -139,6 +140,7 @@ export function UserCreateForm({ projects }: { projects: ProjectOption[] }) {
             <option value="MANDOR">Mandor</option>
             <option value="PELAKSANA">Pelaksana</option>
             <option value="ADM_FOTO">ADM Foto</option>
+            <option value="PENGAWAS">Pengawas</option>
           </select>
         </Field>
       </div>
@@ -200,6 +202,7 @@ export function UserEditForm({
             <option value="MANDOR">Mandor</option>
             <option value="PELAKSANA">Pelaksana</option>
             <option value="ADM_FOTO">ADM Foto</option>
+            <option value="PENGAWAS">Pengawas</option>
           </select>
         </Field>
         <Field

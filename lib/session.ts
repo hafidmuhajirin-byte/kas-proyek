@@ -9,7 +9,8 @@ export type SessionRole =
   | "LPJ_VIEWER"
   | "MANDOR"
   | "PELAKSANA"
-  | "ADM_FOTO";
+  | "ADM_FOTO"
+  | "PENGAWAS";
 
 export type SessionUser = {
   id: string;
@@ -34,7 +35,8 @@ function isSessionRole(role: unknown): role is SessionRole {
     role === "LPJ_VIEWER" ||
     role === "MANDOR" ||
     role === "PELAKSANA" ||
-    role === "ADM_FOTO"
+    role === "ADM_FOTO" ||
+    role === "PENGAWAS"
   );
 }
 

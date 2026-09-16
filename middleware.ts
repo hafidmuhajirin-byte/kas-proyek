@@ -5,6 +5,7 @@ import { COOKIE_NAME, verifySessionToken, type SessionUser } from "@/lib/session
 const publicPaths = ["/login"];
 
 function homeForSession(session: SessionUser) {
+  if (session.role === "PENGAWAS") return "/pengawas";
   if (session.role === "ADM_FOTO") return "/mandor/lokasi";
   if (session.role === "MANDOR" || session.role === "PELAKSANA") return "/mandor";
   if (session.role === "ADMIN") return "/admin/lpj";
@@ -68,6 +69,16 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = session ? homeForSession(session) : "/login";
     return NextResponse.redirect(url);
+  }
+
+  if (session?.role === "PENGAWAS") {
+    const allowed =
+      pathname.startsWith("/pengawas") || pathname.startsWith("/api/");
+    if (!allowed) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/pengawas";
+      return NextResponse.redirect(url);
+    }
   }
 
   if (session?.role === "ADM_FOTO") {

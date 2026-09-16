@@ -24,10 +24,17 @@ export function MandorShell({
 }) {
   const pathname = usePathname();
   const admFoto = user.role === "ADM_FOTO";
+  const pengawas = user.role === "PENGAWAS";
   const pelaksana =
     user.role === "PELAKSANA" ||
     /\bpelaksana\b/i.test(`${user.username} ${user.name}`);
-  const shellTitle = admFoto ? "ADM Foto" : pelaksana ? "Pelaksana" : "Kas Mandor";
+  const shellTitle = pengawas
+    ? "Pengawas"
+    : admFoto
+      ? "ADM Foto"
+      : pelaksana
+        ? "Pelaksana"
+        : "Kas Mandor";
 
   const nav = primaryMenusForRole(user.role).map((m) => ({
     href: m.href,

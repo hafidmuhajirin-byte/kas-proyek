@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/AppShell";
 import { MandorShell } from "@/components/MandorShell";
-import { isMandorLike, requireSession } from "@/lib/auth";
+import { isMandorLike, isPengawas, requireSession } from "@/lib/auth";
 
 export default async function AppLayout({
   children,
@@ -9,7 +9,9 @@ export default async function AppLayout({
 }) {
   const user = await requireSession();
 
-  if (isMandorLike(user)) {
+  // Pengawas memakai shell lapangan yang sama, tapi tidak masuk MANDOR_LIKE_ROLES
+  // agar tidak ikut membuka /mandor/* dan action upload lama.
+  if (isMandorLike(user) || isPengawas(user)) {
     return <MandorShell user={user}>{children}</MandorShell>;
   }
 

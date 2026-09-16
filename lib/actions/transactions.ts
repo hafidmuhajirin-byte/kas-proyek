@@ -288,7 +288,8 @@ export async function createTransactionAction(
   if (
     session.role === "MANDOR" ||
     session.role === "PELAKSANA" ||
-    session.role === "ADM_FOTO"
+    session.role === "ADM_FOTO" ||
+    session.role === "PENGAWAS"
   ) {
     return {
       error: "Mandor / Pelaksana mencatat belanja lewat menu Upload bukti.",

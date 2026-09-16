@@ -15,6 +15,7 @@
     "test:lpj": "tsx scripts/test-lpj-core.ts",
     "test:mandor-assign": "tsx scripts/test-mandor-assign.ts",
     "test:mandor-split": "tsx scripts/test-mandor-nota-split.ts",
+    "test:pengawas": "tsx scripts/test-pengawas-foto.ts",
     "repair:mandor-assign": "tsx scripts/repair-mandor-assignments.ts"
   },
   "dependencies": {

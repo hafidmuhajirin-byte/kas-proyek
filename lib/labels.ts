@@ -23,6 +23,7 @@ export const roleLabels: Record<string, string> = {
   MANDOR: "Mandor",
   PELAKSANA: "Pelaksana",
   ADM_FOTO: "ADM Foto",
+  PENGAWAS: "Pengawas",
 };
 
 export const fundingStatusLabels: Record<string, string> = {

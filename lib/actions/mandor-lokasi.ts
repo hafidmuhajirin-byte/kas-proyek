@@ -2,8 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { mkdir, unlink, writeFile } from "fs/promises";
-import path from "path";
 import {
   isMandorLike,
   isOwner,
@@ -11,39 +9,13 @@ import {
   requireSession,
 } from "@/lib/auth";
 import { normalizeSourceName } from "@/lib/site-photo-name";
+import { saveSitePhoto, unlinkUpload } from "@/lib/site-photo-store";
+import { reassignReferenceAfterDelete } from "@/lib/site-photo-reference";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/actions/projects";
 
 /** Maks per request batch (client mengirim bertahap). */
 const MAX_PHOTOS_PER_BATCH = 5;
-
-async function saveSitePhoto(file: File): Promise<string> {
-  if (file.size === 0) {
-    throw new Error("Ada foto kosong.");
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("Ukuran tiap foto maksimal 5 MB.");
-  }
-  const allowed = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowed.includes(file.type)) {
-    throw new Error("Foto harus berupa JPG, PNG, atau WEBP.");
-  }
-
-  const uploadsDir = path.join(process.cwd(), "public", "uploads", "lokasi");
-  await mkdir(uploadsDir, { recursive: true });
-  const ext =
-    file.type === "image/png"
-      ? ".png"
-      : file.type === "image/webp"
-        ? ".webp"
-        : ".jpg";
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
-  await writeFile(
-    path.join(uploadsDir, filename),
-    Buffer.from(await file.arrayBuffer()),
-  );
-  return `/uploads/lokasi/${filename}`;
-}
 
 function parseOptionalFloat(raw: FormDataEntryValue | null): number | null {
   if (raw == null || raw === "") return null;
@@ -258,32 +230,28 @@ export async function deleteSitePhotoAction(
 
   const photo = await prisma.projectSitePhoto.findUnique({
     where: { id },
-    select: { id: true, photoUrl: true, projectId: true },
+    select: {
+      id: true,
+      photoUrl: true,
+      projectId: true,
+      workUnitId: true,
+      angle: true,
+    },
   });
   if (!photo) redirect("/foto-proyek");
 
   await prisma.projectSitePhoto.delete({ where: { id: photo.id } });
   await unlinkUpload(photo.photoUrl);
+  // Foto acuan yang hilang digantikan foto tersisa paling lama di sudut itu.
+  await reassignReferenceAfterDelete(photo.workUnitId, photo.angle);
 
   revalidatePath("/foto-proyek");
   revalidatePath("/mandor/lokasi");
+  revalidatePath("/pengawas");
   revalidatePath(`/projects/${photo.projectId}`);
 
   const back = String(formData.get("returnTo") ?? "/foto-proyek");
   redirect(back.startsWith("/") ? back : "/foto-proyek");
-}
-
-async function unlinkUpload(url: string) {
-  if (!url.startsWith("/uploads/")) return;
-  const rel = url.replace(/^\//, "");
-  const abs = path.join(process.cwd(), "public", rel);
-  const uploadsRoot = path.join(process.cwd(), "public", "uploads");
-  if (!abs.startsWith(uploadsRoot + path.sep)) return;
-  try {
-    await unlink(abs);
-  } catch {
-    // file mungkin sudah tidak ada
-  }
 }
 
 /** Hapus video lokasi — hanya Owner. */

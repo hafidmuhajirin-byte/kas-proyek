@@ -35,7 +35,12 @@ function navForRole(role: SessionUser["role"]): {
     short: m.short,
   });
 
-  if (role === "MANDOR" || role === "PELAKSANA" || role === "ADM_FOTO") {
+  if (
+    role === "MANDOR" ||
+    role === "PELAKSANA" ||
+    role === "ADM_FOTO" ||
+    role === "PENGAWAS"
+  ) {
     return { primary: [], secondary: [], mobile: [], showAssistant: false };
   }
 

@@ -25,7 +25,7 @@ export function canSeeLpjOps(role: SessionRole): boolean {
 }
 
 export function assistantEnabledForRole(role: SessionRole): boolean {
-  return role !== "ADM_FOTO";
+  return role !== "ADM_FOTO" && role !== "PENGAWAS";
 }
 
 export function filterExcludedProjects<T extends { name: string }>(

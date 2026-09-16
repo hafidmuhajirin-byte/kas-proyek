@@ -12,6 +12,7 @@ import {
   requireSession,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { photoAngleLabels } from "@/lib/photo-angles";
 import { DeleteSitePhotoButton } from "@/components/DeleteSitePhotoButton";
 import { DeleteSiteVideoButton } from "@/components/DeleteSiteVideoButton";
 import { FotoProyekDownload } from "@/components/FotoProyekDownload";
@@ -40,10 +41,18 @@ function parseDateParam(
   return edge === "start" ? startOfDay(parsed) : endOfDay(parsed);
 }
 
+/** Dua jenis arsip foto yang tersimpan di tabel yang sama. */
+type FotoTab = "harian" | "pekerjaan";
+
 export default async function FotoProyekPage({
   searchParams,
 }: {
-  searchParams: Promise<{ projectId?: string; from?: string; to?: string }>;
+  searchParams: Promise<{
+    projectId?: string;
+    from?: string;
+    to?: string;
+    tab?: string;
+  }>;
 }) {
   const user = await requireSession();
   if (isMandorLike(user)) redirect(homePathForUser(user));
@@ -91,46 +100,107 @@ export default async function FotoProyekPage({
       : {}),
   };
 
+  const tab: FotoTab = params.tab === "pekerjaan" ? "pekerjaan" : "harian";
+
   const photos = await prisma.projectSitePhoto.findMany({
-    where: mediaWhere,
-    orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }],
+    where: {
+      ...mediaWhere,
+      // Foto pekerjaan Pengawas selalu terkait unit; foto harian tidak.
+      workUnitId: tab === "pekerjaan" ? { not: null } : null,
+    },
+    orderBy:
+      tab === "pekerjaan"
+        ? [{ workUnitId: "asc" }, { angle: "asc" }, { takenAt: "desc" }]
+        : [{ takenAt: "desc" }, { createdAt: "desc" }],
     take: PHOTO_LIMIT,
     select: {
       id: true,
       photoUrl: true,
       caption: true,
       takenAt: true,
+      angle: true,
+      isReference: true,
       project: { select: { id: true, name: true } },
+      workUnit: {
+        select: {
+          id: true,
+          name: true,
+          projectWork: { select: { workMenu: { select: { name: true } } } },
+        },
+      },
     },
   });
 
-  const videos = await prisma.projectSiteVideo.findMany({
-    where: mediaWhere,
-    orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }],
-    take: VIDEO_LIMIT,
-    select: {
-      id: true,
-      videoUrl: true,
-      caption: true,
-      durationSec: true,
-      takenAt: true,
-      project: { select: { id: true, name: true } },
-    },
-  });
+  // Video hanya relevan pada arsip harian ADM Foto.
+  const videos =
+    tab === "pekerjaan"
+      ? []
+      : await prisma.projectSiteVideo.findMany({
+          where: mediaWhere,
+          orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }],
+          take: VIDEO_LIMIT,
+          select: {
+            id: true,
+            videoUrl: true,
+            caption: true,
+            durationSec: true,
+            takenAt: true,
+            project: { select: { id: true, name: true } },
+          },
+        });
 
   const returnQuery = new URLSearchParams();
   if (projectId) returnQuery.set("projectId", projectId);
   if (params.from) returnQuery.set("from", params.from);
   if (params.to) returnQuery.set("to", params.to);
+  if (tab === "pekerjaan") returnQuery.set("tab", tab);
   const returnQueryString = returnQuery.toString();
   const returnTo = returnQueryString
     ? `/foto-proyek?${returnQueryString}`
     : "/foto-proyek";
 
+  /** Link tab dengan filter yang sedang aktif tetap terbawa. */
+  const tabHref = (target: FotoTab) => {
+    const q = new URLSearchParams();
+    if (projectId) q.set("projectId", projectId);
+    if (params.from) q.set("from", params.from);
+    if (params.to) q.set("to", params.to);
+    if (target === "pekerjaan") q.set("tab", target);
+    const qs = q.toString();
+    return qs ? `/foto-proyek?${qs}` : "/foto-proyek";
+  };
+
+  // Foto pekerjaan dibaca per unit agar sudutnya berdampingan.
+  const workGroups = new Map<
+    string,
+    { heading: string; sub: string; photos: typeof photos }
+  >();
+  if (tab === "pekerjaan") {
+    for (const photo of photos) {
+      const unit = photo.workUnit;
+      if (!unit) continue;
+      const group = workGroups.get(unit.id);
+      if (group) {
+        group.photos.push(photo);
+      } else {
+        workGroups.set(unit.id, {
+          heading: `${unit.projectWork.workMenu.name} · ${unit.name}`,
+          sub: photo.project.name,
+          photos: [photo],
+        });
+      }
+    }
+  }
+
   const filterActive = Boolean(params.projectId || params.from || params.to);
-  const emptyMessage = dateFilterActive
-    ? "Tidak ada foto atau video pada rentang tanggal ini."
-    : "Belum ada foto atau video.";
+  const emptyMessage =
+    tab === "pekerjaan"
+      ? dateFilterActive
+        ? "Tidak ada foto pekerjaan pada rentang tanggal ini."
+        : "Belum ada foto pekerjaan dari Pengawas."
+      : dateFilterActive
+        ? "Tidak ada foto atau video pada rentang tanggal ini."
+        : "Belum ada foto atau video.";
 
   return (
     <div className="space-y-4">
@@ -138,10 +208,34 @@ export default async function FotoProyekPage({
         Foto Proyek
       </h1>
 
+      <div className="flex gap-2 border-b border-[var(--line-soft)]">
+        {(
+          [
+            ["harian", "Foto Harian"],
+            ["pekerjaan", "Foto Pekerjaan"],
+          ] as const
+        ).map(([value, label]) => (
+          <a
+            key={value}
+            href={tabHref(value)}
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 text-sm ${
+              tab === value
+                ? "border-[var(--accent)] font-medium text-[var(--accent)]"
+                : "border-transparent text-[var(--ink-faint)]"
+            }`}
+          >
+            {label}
+          </a>
+        ))}
+      </div>
+
       <form
         action="/foto-proyek"
         className="space-y-3 rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3"
       >
+        {tab === "pekerjaan" ? (
+          <input type="hidden" name="tab" value="pekerjaan" />
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Proyek" htmlFor="filter-project">
             <select
@@ -185,7 +279,14 @@ export default async function FotoProyekPage({
             Terapkan filter
           </button>
           {filterActive ? (
-            <a href="/foto-proyek" className={btnSecondaryClass}>
+            <a
+              href={
+                tab === "pekerjaan"
+                  ? "/foto-proyek?tab=pekerjaan"
+                  : "/foto-proyek"
+              }
+              className={btnSecondaryClass}
+            >
               Reset
             </a>
           ) : null}
@@ -273,6 +374,69 @@ export default async function FotoProyekPage({
         videos.length === 0 ? (
           <EmptyState message={emptyMessage} />
         ) : null
+      ) : tab === "pekerjaan" ? (
+        <div className="space-y-6">
+          {Array.from(workGroups.entries()).map(([unitId, group]) => (
+            <section key={unitId} className="space-y-3">
+              <div>
+                <h2 className="font-serif text-xl text-[var(--ink)]">
+                  {group.heading}
+                </h2>
+                <p className="text-xs text-[var(--ink-faint)]">{group.sub}</p>
+              </div>
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                {group.photos.map((photo) => (
+                  <li
+                    key={photo.id}
+                    className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#fffcf7]"
+                  >
+                    <a
+                      href={photo.photoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block bg-[var(--paper-tint)]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.photoUrl}
+                        alt={
+                          photo.angle
+                            ? photoAngleLabels[photo.angle]
+                            : photo.project.name
+                        }
+                        className="aspect-square w-full object-cover"
+                      />
+                    </a>
+                    <div className="space-y-2 p-3">
+                      <p className="truncate text-sm font-medium text-[var(--ink)]">
+                        {photo.angle
+                          ? photoAngleLabels[photo.angle]
+                          : "Tanpa sudut"}
+                        {photo.isReference ? (
+                          <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-xs font-normal text-teal-800">
+                            acuan
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="text-xs text-[var(--ink-faint)]">
+                        {format(photo.takenAt, "d MMM yyyy", {
+                          locale: localeId,
+                        })}
+                        {photo.caption ? ` · ${photo.caption}` : ""}
+                      </p>
+                      {owner ? (
+                        <DeleteSitePhotoButton
+                          photoId={photo.id}
+                          returnTo={returnTo}
+                        />
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {photos.map((photo) => (

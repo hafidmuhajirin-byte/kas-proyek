@@ -58,9 +58,11 @@ function AssignForm({
                 {m.name}
                 {m.role === "ADM_FOTO"
                   ? " · ADM Foto"
-                  : m.role === "PELAKSANA"
-                    ? " · Pelaksana"
-                    : ""}
+                  : m.role === "PENGAWAS"
+                    ? " · Pengawas"
+                    : m.role === "PELAKSANA"
+                      ? " · Pelaksana"
+                      : ""}
                 {m.username ? ` (@${m.username})` : ""}
               </option>
             ))}
@@ -164,6 +166,8 @@ export function MandorAssignPanel({
                 {m.name}
                 {m.role === "ADM_FOTO" ? (
                   <span className="font-normal text-teal-800"> · ADM Foto</span>
+                ) : m.role === "PENGAWAS" ? (
+                  <span className="font-normal text-teal-800"> · Pengawas</span>
                 ) : m.role === "PELAKSANA" ? (
                   <span className="font-normal text-teal-800"> · Pelaksana</span>
                 ) : null}

@@ -135,6 +135,15 @@ export const APP_MENUS: AppMenuItem[] = [
     keywords: ["foto"],
     group: "primary",
   },
+  {
+    id: "admin-pekerjaan",
+    href: "/admin/pekerjaan",
+    label: "Menu Pekerjaan",
+    short: "Pekerjaan",
+    roles: ["ADMIN"],
+    keywords: ["pekerjaan", "rehab", "pembangunan", "pengawas", "sudut foto"],
+    group: "primary",
+  },
 
   // ——— ADMIN_PROYEK ———
   {
@@ -231,6 +240,17 @@ export const APP_MENUS: AppMenuItem[] = [
     short: "Home",
     roles: ["ADM_FOTO"],
     keywords: ["foto", "lokasi", "home"],
+    group: "mandor",
+  },
+
+  // ——— PENGAWAS ———
+  {
+    id: "pengawas-home",
+    href: "/pengawas",
+    label: "Foto Pekerjaan",
+    short: "Home",
+    roles: ["PENGAWAS"],
+    keywords: ["pengawas", "foto", "pekerjaan", "sudut", "acuan"],
     group: "mandor",
   },
 

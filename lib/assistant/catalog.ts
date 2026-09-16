@@ -77,6 +77,13 @@ export const MENU_HELP = {
     summary: "Foto proyek dari sisi AdminOK.",
     howTo: ["Pantau foto lokasi yang diunggah Mandor/ADM Foto."],
   },
+  "admin-pekerjaan": {
+    summary: "Master menu pekerjaan + acuan sudut foto Pengawas.",
+    howTo: [
+      "Kelola daftar pekerjaan (rehab kelas, toilet, sanitasi, dll.).",
+      "Buka satu proyek untuk memilih pekerjaan yang dipakai dan membuat unitnya (mis. Ruang Kelas 1-10).",
+    ],
+  },
   "ap-home": {
     summary: "Beranda Admin Proyek (proyek mandiri).",
     howTo: ["Lihat proyek yang di-assign, lalu buka LPJ atau Kas Proyek."],
@@ -122,6 +129,13 @@ export const MENU_HELP = {
   "admfoto-home": {
     summary: "Khusus ADM Foto: unggah/lihat foto lokasi.",
     howTo: ["Pilih proyek lalu unggah foto pekerjaan."],
+  },
+  "pengawas-home": {
+    summary: "Khusus Pengawas: foto pekerjaan per sudut dengan acuan.",
+    howTo: [
+      "Pilih proyek lalu unit yang akan difoto.",
+      "Foto pertama tiap sudut menjadi acuan; foto berikutnya memakai bayangan acuan agar sudutnya sama.",
+    ],
   },
   "lpj-spk": {
     summary: "Pecah nilai kontrak ke pagu SPK.",

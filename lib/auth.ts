@@ -79,6 +79,15 @@ export async function requireRoleAdmin(): Promise<SessionUser> {
   return session;
 }
 
+/** Owner atau AdminOK — master data lintas proyek (mis. menu pekerjaan). */
+export async function requireOwnerOrAdmin(): Promise<SessionUser> {
+  const session = await requireSession();
+  if (session.role !== "OWNER" && session.role !== "ADMIN") {
+    redirect(homePathForUser(session));
+  }
+  return session;
+}
+
 /**
  * Akses modul LPJ: Owner (pengecekan), AdminOK (semua proyek),
  * Admin Proyek, atau LPJ Proyek (penugasan proyek saja).
@@ -136,6 +145,11 @@ export function isMandorWorker(user: SessionUser): boolean {
 /** Login khusus foto proyek (tanpa status dana/bukti). */
 export function isAdmFoto(user: SessionUser): boolean {
   return user.role === "ADM_FOTO";
+}
+
+/** Login khusus Pengawas — dokumentasi foto pekerjaan per sudut. */
+export function isPengawas(user: SessionUser): boolean {
+  return user.role === "PENGAWAS";
 }
 
 /** Admin Proyek — 1 proyek mandiri (kas terpisah). */
@@ -206,6 +220,7 @@ export async function requireBreakdownAccess(): Promise<SessionUser> {
 }
 
 export function homePathForRole(role: SessionRole): string {
+  if (role === "PENGAWAS") return "/pengawas";
   if (role === "ADM_FOTO") return "/mandor/lokasi";
   if (role === "MANDOR" || role === "PELAKSANA") return "/mandor";
   if (role === "ADMIN") return "/admin/lpj";

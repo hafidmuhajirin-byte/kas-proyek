@@ -51,3 +51,6 @@ next-env.d.ts
 /prisma/migrations_sqlite_archive/
 /deploy-fix/*.zip
 
+# backup dump DB — data produksi, jangan pernah masuk repo
+/backups/
+
