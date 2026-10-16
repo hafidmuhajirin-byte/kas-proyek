@@ -55,22 +55,27 @@ function drawTimestampStamp(
   const lineH = Math.round(fontSize * 1.25);
   const barH = pad * 2 + lineH * (line2 ? 2 : 1);
 
+  const fontStack =
+    '"Arial Narrow", ArialNarrow, "Liberation Sans Narrow", sans-serif';
+
   ctx.save();
   ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
   ctx.fillRect(0, height - barH, width, barH);
 
-  ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `600 ${fontSize}px ${fontStack}`;
   ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "right";
   ctx.textBaseline = "top";
   ctx.shadowColor = "rgba(0,0,0,0.4)";
   ctx.shadowBlur = 2;
 
+  const x = width - pad;
   let y = height - barH + pad;
-  ctx.fillText(line1, pad, y, width - pad * 2);
+  ctx.fillText(line1, x, y, width - pad * 2);
   if (line2) {
     y += lineH;
-    ctx.font = `500 ${Math.round(fontSize * 0.92)}px ui-sans-serif, system-ui, sans-serif`;
-    ctx.fillText(line2, pad, y, width - pad * 2);
+    ctx.font = `500 ${Math.round(fontSize * 0.92)}px ${fontStack}`;
+    ctx.fillText(line2, x, y, width - pad * 2);
   }
   ctx.restore();
 }
