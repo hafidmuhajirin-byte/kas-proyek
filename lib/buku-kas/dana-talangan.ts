@@ -1,6 +1,7 @@
 /**
  * Dana talangan LPJ — baris virtual BKU/BKT dari ProjectCashLoan APPROVED.
- * Net nol: pengembalian setelah Pengambilan Ke-N sampai lunas.
+ * Posisi: mutasi pertama di bulan pinjaman. Pengembalian adaptif setelah
+ * Pengambilan Ke-N hanya jika sisa bulan tidak minus lagi (boleh parsial).
  */
 
 export const DANA_TALANGAN_PREFIX = "Dana talangan";
@@ -23,6 +24,10 @@ export function isPengambilanIncome(description: string | null | undefined): boo
   return /^Pengambilan Ke-\d+/i.test(String(description ?? "").trim());
 }
 
+export function isDanaTalanganIncome(description: string | null | undefined): boolean {
+  return String(description ?? "").startsWith(DANA_TALANGAN_PREFIX);
+}
+
 export function danaTalanganDescription(agreementNo: string): string {
   const no = agreementNo.trim() || "-";
   return `${DANA_TALANGAN_PREFIX} (${no})`;
@@ -31,6 +36,40 @@ export function danaTalanganDescription(agreementNo: string): string {
 export function pengembalianDescription(agreementNo: string): string {
   const no = agreementNo.trim() || "-";
   return `${PENGEMBALIAN_DANA_TALANGAN} (${no})`;
+}
+
+/** Pindahkan baris Dana talangan ke depan list bulan (tanggal tetap di objek). */
+export function prioritizeTalanganFirst<
+  T extends { type: "INCOME" | "EXPENSE"; description?: string | null },
+>(list: T[]): T[] {
+  const loans: T[] = [];
+  const rest: T[] = [];
+  for (const tx of list) {
+    if (tx.type === "INCOME" && isDanaTalanganIncome(tx.description)) {
+      loans.push(tx);
+    } else {
+      rest.push(tx);
+    }
+  }
+  return [...loans, ...rest];
+}
+
+/**
+ * Batas pengembalian aman: jika repay R sekarang, semua saldo sisa bulan turun R.
+ * Agar tidak minus lagi, R ≤ min saldo sepanjang sisa bulan (tanpa repay).
+ */
+export function maxSafeRepayBudget(
+  balanceAfterPengambilan: number,
+  remainingEvents: Array<{ type: "INCOME" | "EXPENSE"; amount: number }>,
+): number {
+  let bal = Math.round(balanceAfterPengambilan);
+  let minBal = bal;
+  for (const ev of remainingEvents) {
+    const amt = Math.round(ev.amount);
+    bal += ev.type === "INCOME" ? amt : -amt;
+    if (bal < minBal) minBal = bal;
+  }
+  return Math.max(0, Math.min(Math.round(balanceAfterPengambilan), Math.floor(minBal)));
 }
 
 /** Sisa pinjaman FIFO. */
@@ -56,6 +95,22 @@ export function repayTalanganAmount(
     outstanding.shift();
   }
   return { repayTotal, slices };
+}
+
+/**
+ * Pengembalian adaptif: hanya bayar sebesar yang aman untuk sisa bulan
+ * (jika masih akan minus / multi-defisit, budget 0 → ditunda).
+ */
+export function repayTalanganAmountSafe(
+  outstanding: TalanganOutstanding[],
+  balanceAfterPengambilan: number,
+  remainingEvents: Array<{ type: "INCOME" | "EXPENSE"; amount: number }>,
+): { repayTotal: number; slices: Array<{ loanId: string; agreementNo: string; amount: number }> } {
+  const budget = maxSafeRepayBudget(balanceAfterPengambilan, remainingEvents);
+  if (budget <= 0 || outstanding.length === 0) {
+    return { repayTotal: 0, slices: [] };
+  }
+  return repayTalanganAmount(outstanding, budget);
 }
 
 /**

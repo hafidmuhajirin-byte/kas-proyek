@@ -28,9 +28,11 @@ import {
 import {
   DANA_TALANGAN_PREFIX,
   danaTalanganDescription,
+  isDanaTalanganIncome,
   isPengambilanIncome,
   pengembalianDescription,
-  repayTalanganAmount,
+  prioritizeTalanganFirst,
+  repayTalanganAmountSafe,
   type CashLoanBookInput,
   type TalanganOutstanding,
 } from "@/lib/buku-kas/dana-talangan";
@@ -413,7 +415,8 @@ export function buildBkuMonthBlocks(
     const month = key % 100;
     const periodStart = new Date(year, month - 1, 1);
     const periodEnd = new Date(year, month, 0);
-    const list = months.get(key) ?? [];
+    // Dana talangan selalu mutasi pertama bulan (tanggal perjanjian tetap di baris).
+    const list = prioritizeTalanganFirst(months.get(key) ?? []);
 
     const incomes: BkuSideRow[] = [];
     const expenses: BkuSideRow[] = [];
@@ -432,12 +435,13 @@ export function buildBkuMonthBlocks(
       monthCashDelta: 0,
     };
 
-    for (const tx of list) {
+    for (let ti = 0; ti < list.length; ti++) {
+      const tx = list[ti];
       const amount = Math.round(tx.amount);
 
       if (tx.type === "INCOME") {
         const desc = String(tx.description ?? "");
-        const isTalangan = desc.startsWith(DANA_TALANGAN_PREFIX);
+        const isTalangan = isDanaTalanganIncome(desc);
         incomes.push({
           date: tx.date,
           description: isTalangan ? desc : uraian(tx.description, "Penerimaan"),
@@ -459,7 +463,15 @@ export function buildBkuMonthBlocks(
 
         if (isPengambilanIncome(desc) && talanganOut.length > 0) {
           const bal = cashCarry + totals.monthCashDelta;
-          const { slices } = repayTalanganAmount(talanganOut, bal);
+          const remainingEvents = list.slice(ti + 1).map((e) => ({
+            type: e.type,
+            amount: e.amount,
+          }));
+          const { slices } = repayTalanganAmountSafe(
+            talanganOut,
+            bal,
+            remainingEvents,
+          );
           for (const s of slices) {
             expenses.push({
               date: tx.date,
