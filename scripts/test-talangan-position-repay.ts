@@ -71,17 +71,22 @@ function main() {
   const one = mergePengembalianSlices([
     { loanId: "a", agreementNo: "DT/1", amount: 25_000_000 },
   ]);
+  assert(Boolean(one), "single slice exists");
   assert(
-    one?.description.includes("DT/1") && one.amount === 25_000_000,
+    Boolean(one && one.description.includes("DT/1") && one.amount === 25_000_000),
     "single slice keep no",
   );
   const two = mergePengembalianSlices([
     { loanId: "a", agreementNo: "DT/202609", amount: 30_000_000 },
     { loanId: "b", agreementNo: "DT/202610", amount: 20_000_000 },
   ]);
-  assert(two?.amount === 50_000_000, `merged amount got ${two?.amount}`);
+  assert(Boolean(two), "merged exists");
   assert(
-    two?.description === "Pengembalian dana talangan (gabungan)",
+    Boolean(two && two.amount === 50_000_000),
+    `merged amount got ${two?.amount}`,
+  );
+  assert(
+    Boolean(two && two.description === "Pengembalian dana talangan (gabungan)"),
     `merged desc got ${two?.description}`,
   );
 
