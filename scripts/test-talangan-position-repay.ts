@@ -90,6 +90,23 @@ function main() {
     `merged desc got ${two?.description}`,
   );
 
+  // Partial + safe pecahan: share 80/2=40jt (bukan 41jt)
+  const partialFloor = computeSafeRepayBudget(80_000_000, 41_064_530, []);
+  assert(
+    partialFloor === 40_000_000,
+    `partial floor expected 40jt got ${partialFloor}`,
+  );
+  // Full repay pecahan outstanding → floor jutaan
+  const fullPecahan = computeSafeRepayBudget(41_064_530, 41_064_530, []);
+  assert(
+    fullPecahan === 41_000_000,
+    `full pecahan floor expected 41jt got ${fullPecahan}`,
+  );
+  const fullRound = computeSafeRepayBudget(50_000_000, 100_000_000, []);
+  assert(fullRound === 50_000_000, `full round got ${fullRound}`);
+  const residual = computeSafeRepayBudget(645_530, 1_000_000, []);
+  assert(residual === 645_530, `residual <1jt dilunasi got ${residual}`);
+
   console.log("OK talangan by-date + adaptive repay + bulat jutaan + gabung");
 }
 

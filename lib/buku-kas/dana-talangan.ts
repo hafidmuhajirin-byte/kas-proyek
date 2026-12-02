@@ -133,8 +133,9 @@ export function repayTalanganAmount(
 }
 
 /**
- * Budget pengembalian: aman untuk sisa bulan; jika partial (masih perlu talangan),
- * bagi rata per sisa Pengambilan dan bulatkan ke jutaan (contoh 50jt → 25jt + 25jt).
+ * Budget pengembalian: aman untuk sisa bulan; partial dibagi rata per sisa
+ * Pengambilan. Semua budget di-floor ke kelipatan jutaan (termasuk gabungan).
+ * Sisa < 1 jt dilunasi penuh hanya jika safe mencukupi (hindari residual abadi).
  */
 export function computeSafeRepayBudget(
   outstandingTotal: number,
@@ -142,16 +143,28 @@ export function computeSafeRepayBudget(
   remainingEvents: TalanganCashEvent[],
 ): number {
   const safe = maxSafeRepayBudget(balanceAfterPengambilan, remainingEvents);
-  if (safe <= 0 || outstandingTotal <= 0) return 0;
-  if (safe >= outstandingTotal) return outstandingTotal;
+  const owed = Math.max(0, Math.round(outstandingTotal));
+  if (safe <= 0 || owed <= 0) return 0;
 
-  const futurePeng = remainingEvents.filter(
-    (e) => e.type === "INCOME" && isPengambilanIncome(e.description),
-  ).length;
-  const nSlots = Math.max(2, 1 + futurePeng);
-  let share = floorToJuta(outstandingTotal / nSlots);
-  if (share <= 0) share = floorToJuta(safe);
-  return Math.min(safe, share, outstandingTotal);
+  let raw: number;
+  if (safe >= owed) {
+    raw = owed;
+  } else {
+    const futurePeng = remainingEvents.filter(
+      (e) => e.type === "INCOME" && isPengambilanIncome(e.description),
+    ).length;
+    const nSlots = Math.max(2, 1 + futurePeng);
+    let share = floorToJuta(owed / nSlots);
+    if (share <= 0) share = floorToJuta(safe);
+    raw = Math.min(safe, share, owed);
+  }
+
+  const budget = floorToJuta(raw);
+  if (budget > 0) return Math.min(budget, owed);
+
+  // Sisa pecahan < 1 jt: lunasi jika aman, supaya net-nol tidak menggantung.
+  if (owed < JUTA && safe >= owed) return owed;
+  return 0;
 }
 
 /**
