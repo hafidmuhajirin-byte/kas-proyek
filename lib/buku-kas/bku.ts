@@ -31,7 +31,7 @@ import {
   danaTalanganDescription,
   isDanaTalanganIncome,
   isPengambilanIncome,
-  pengembalianDescription,
+  mergePengembalianSlices,
   repayTalanganAmountSafe,
   sameDayTalanganRank,
   type CashLoanBookInput,
@@ -470,18 +470,19 @@ export function buildBkuMonthBlocks(
             bal,
             remainingEvents,
           );
-          for (const s of slices) {
+          const merged = mergePengembalianSlices(slices);
+          if (merged) {
             expenses.push({
               date: tx.date,
-              description: pengembalianDescription(s.agreementNo),
-              amount: s.amount,
+              description: merged.description,
+              amount: merged.amount,
               proofNo: "",
               costType: "",
               status: "Bayar",
               isTaxRow: true,
             });
-            totals.totalExpense += s.amount;
-            totals.monthCashDelta -= s.amount;
+            totals.totalExpense += merged.amount;
+            totals.monthCashDelta -= merged.amount;
             padSide(incomes, expenses.length);
           }
         }

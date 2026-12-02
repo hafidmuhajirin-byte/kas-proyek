@@ -35,7 +35,7 @@ import {
   danaTalanganDescription,
   isDanaTalanganIncome,
   isPengambilanIncome,
-  pengembalianDescription,
+  mergePengembalianSlices,
   repayTalanganAmountSafe,
   sameDayTalanganRank,
   type CashLoanBookInput,
@@ -462,19 +462,20 @@ export function buildBktMonthBlocks(
             totals.balance,
             remainingEvents,
           );
-          for (const s of slices) {
-            totals.balance -= s.amount;
-            totals.totalExpense += s.amount;
+          const merged = mergePengembalianSlices(slices);
+          if (merged) {
+            totals.balance -= merged.amount;
+            totals.totalExpense += merged.amount;
             rows.push({
               date: tx.date,
               proofNo: "",
               status: "Bayar",
               quantity: null,
               unit: null,
-              description: pengembalianDescription(s.agreementNo),
+              description: merged.description,
               unitPrice: null,
               income: 0,
-              expense: s.amount,
+              expense: merged.amount,
               isTaxRow: true,
               ...pushBalance(totals.balance),
             });

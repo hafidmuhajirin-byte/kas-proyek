@@ -38,6 +38,28 @@ export function pengembalianDescription(agreementNo: string): string {
   return `${PENGEMBALIAN_DANA_TALANGAN} (${no})`;
 }
 
+/**
+ * Gabung beberapa slice pengembalian (multi pinjaman outstanding) jadi 1 baris tampilan.
+ * State outstanding tetap diubah per slice di repayTalanganAmount; ini hanya untuk uraian BKU/BKT.
+ */
+export function mergePengembalianSlices(
+  slices: Array<{ loanId: string; agreementNo: string; amount: number }>,
+): { amount: number; description: string } | null {
+  if (slices.length === 0) return null;
+  const amount = slices.reduce((s, x) => s + Math.round(x.amount), 0);
+  if (amount <= 0) return null;
+  if (slices.length === 1) {
+    return {
+      amount,
+      description: pengembalianDescription(slices[0].agreementNo),
+    };
+  }
+  return {
+    amount,
+    description: `${PENGEMBALIAN_DANA_TALANGAN} (gabungan)`,
+  };
+}
+
 /** Kunci hari kalender lokal (abaikan jam) untuk sort BKU/BKT. */
 export function calendarDayKey(d: Date): number {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
