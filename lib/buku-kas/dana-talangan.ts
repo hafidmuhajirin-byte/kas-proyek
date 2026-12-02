@@ -54,13 +54,25 @@ export function prioritizeTalanganFirst<
   return [...loans, ...rest];
 }
 
+export type TalanganCashEvent = {
+  type: "INCOME" | "EXPENSE";
+  amount: number;
+  description?: string | null;
+};
+
+const JUTA = 1_000_000;
+
+export function floorToJuta(n: number): number {
+  return Math.max(0, Math.floor(Math.round(n) / JUTA) * JUTA);
+}
+
 /**
  * Batas pengembalian aman: jika repay R sekarang, semua saldo sisa bulan turun R.
  * Agar tidak minus lagi, R ≤ min saldo sepanjang sisa bulan (tanpa repay).
  */
 export function maxSafeRepayBudget(
   balanceAfterPengambilan: number,
-  remainingEvents: Array<{ type: "INCOME" | "EXPENSE"; amount: number }>,
+  remainingEvents: TalanganCashEvent[],
 ): number {
   let bal = Math.round(balanceAfterPengambilan);
   let minBal = bal;
@@ -98,15 +110,44 @@ export function repayTalanganAmount(
 }
 
 /**
- * Pengembalian adaptif: hanya bayar sebesar yang aman untuk sisa bulan
- * (jika masih akan minus / multi-defisit, budget 0 → ditunda).
+ * Budget pengembalian: aman untuk sisa bulan; jika partial (masih perlu talangan),
+ * bagi rata per sisa Pengambilan dan bulatkan ke jutaan (contoh 50jt → 25jt + 25jt).
+ */
+export function computeSafeRepayBudget(
+  outstandingTotal: number,
+  balanceAfterPengambilan: number,
+  remainingEvents: TalanganCashEvent[],
+): number {
+  const safe = maxSafeRepayBudget(balanceAfterPengambilan, remainingEvents);
+  if (safe <= 0 || outstandingTotal <= 0) return 0;
+  if (safe >= outstandingTotal) return outstandingTotal;
+
+  const futurePeng = remainingEvents.filter(
+    (e) => e.type === "INCOME" && isPengambilanIncome(e.description),
+  ).length;
+  const nSlots = Math.max(2, 1 + futurePeng);
+  let share = floorToJuta(outstandingTotal / nSlots);
+  if (share <= 0) share = floorToJuta(safe);
+  return Math.min(safe, share, outstandingTotal);
+}
+
+/**
+ * Pengembalian adaptif + bulat jutaan saat terbagi 2+.
  */
 export function repayTalanganAmountSafe(
   outstanding: TalanganOutstanding[],
   balanceAfterPengambilan: number,
-  remainingEvents: Array<{ type: "INCOME" | "EXPENSE"; amount: number }>,
+  remainingEvents: TalanganCashEvent[],
 ): { repayTotal: number; slices: Array<{ loanId: string; agreementNo: string; amount: number }> } {
-  const budget = maxSafeRepayBudget(balanceAfterPengambilan, remainingEvents);
+  const outstandingTotal = outstanding.reduce(
+    (s, r) => s + Math.max(0, Math.round(r.remaining)),
+    0,
+  );
+  const budget = computeSafeRepayBudget(
+    outstandingTotal,
+    balanceAfterPengambilan,
+    remainingEvents,
+  );
   if (budget <= 0 || outstanding.length === 0) {
     return { repayTotal: 0, slices: [] };
   }

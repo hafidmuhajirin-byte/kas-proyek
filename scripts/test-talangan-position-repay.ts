@@ -1,7 +1,8 @@
 /**
- * Smoke: posisi pertama + pengembalian adaptif dana talangan.
+ * Smoke: posisi pertama + pengembalian adaptif + bulat jutaan.
  */
 import {
+  computeSafeRepayBudget,
   maxSafeRepayBudget,
   prioritizeTalanganFirst,
   repayTalanganAmountSafe,
@@ -38,46 +39,73 @@ function main() {
     "talangan harus pertama",
   );
 
-  // Multi-defisit: setelah pengambilan 100, masih ada belanja besar → jangan repay penuh
+  // Multi-defisit: jangan repay
   const remainingMulti = [
-    { type: "EXPENSE" as const, amount: 80 },
-    { type: "INCOME" as const, amount: 10 },
-    { type: "EXPENSE" as const, amount: 40 },
+    { type: "EXPENSE" as const, amount: 80_000_000 },
+    { type: "INCOME" as const, amount: 10_000_000 },
+    { type: "EXPENSE" as const, amount: 40_000_000 },
   ];
-  // bal after peng = 100; walk: 100-80=20, +10=30, -40=-10 → minBal=-10 → safe 0
-  assert(maxSafeRepayBudget(100, remainingMulti) === 0, "multi-defisit → budget 0");
-
+  assert(
+    maxSafeRepayBudget(100_000_000, remainingMulti) === 0,
+    "multi-defisit → budget 0",
+  );
   const out: TalanganOutstanding[] = [
-    { loanId: "1", agreementNo: "DT/1", remaining: 50 },
+    { loanId: "1", agreementNo: "DT/1", remaining: 50_000_000 },
   ];
-  const r1 = repayTalanganAmountSafe(out, 100, remainingMulti);
+  const r1 = repayTalanganAmountSafe(out, 100_000_000, remainingMulti);
   assert(r1.repayTotal === 0, "repay ditunda");
-  assert(out[0].remaining === 50, "outstanding utuh");
+  assert(out[0].remaining === 50_000_000, "outstanding utuh");
 
-  // Aman: sisa bulan tidak minus
+  // Aman penuh
   const remainingSafe = [
-    { type: "EXPENSE" as const, amount: 20 },
-    { type: "INCOME" as const, amount: 5 },
+    { type: "EXPENSE" as const, amount: 20_000_000 },
+    { type: "INCOME" as const, amount: 5_000_000 },
   ];
-  // bal 100: 80, 85 → min 80 → safe 80, outstanding 50 → repay 50
   const out2: TalanganOutstanding[] = [
-    { loanId: "1", agreementNo: "DT/1", remaining: 50 },
+    { loanId: "1", agreementNo: "DT/1", remaining: 50_000_000 },
   ];
-  const r2 = repayTalanganAmountSafe(out2, 100, remainingSafe);
-  assert(r2.repayTotal === 50, `repay aman expected 50 got ${r2.repayTotal}`);
+  const r2 = repayTalanganAmountSafe(out2, 100_000_000, remainingSafe);
+  assert(r2.repayTotal === 50_000_000, `repay aman got ${r2.repayTotal}`);
   assert(out2.length === 0, "lunas");
 
-  // Parsial: minBal 30, outstanding 50 → repay 30
-  const remainingPartial = [{ type: "EXPENSE" as const, amount: 70 }];
-  // bal 100 - 70 = 30 → safe 30
-  const out3: TalanganOutstanding[] = [
-    { loanId: "1", agreementNo: "DT/1", remaining: 50 },
+  // Wonorejo-like: 50jt, safe ~28jt, ada 1 Pengambilan lagi → 25jt
+  const remainingWonorejo = [
+    { type: "EXPENSE" as const, amount: 40_000_000 },
+    { type: "EXPENSE" as const, amount: 30_000_000 },
+    {
+      type: "INCOME" as const,
+      amount: 69_410_000,
+      description: "Pengambilan Ke-2",
+    },
+    { type: "EXPENSE" as const, amount: 5_000_000 },
   ];
-  const r3 = repayTalanganAmountSafe(out3, 100, remainingPartial);
-  assert(r3.repayTotal === 30, `partial expected 30 got ${r3.repayTotal}`);
-  assert(out3[0].remaining === 20, "sisa 20");
+  // bal 100jt: 60, 30, 99.41, 94.41 → min 30 → safe 30jt
+  const safeW = maxSafeRepayBudget(100_000_000, remainingWonorejo);
+  assert(safeW === 30_000_000, `safeW expected 30jt got ${safeW}`);
+  const budgetW = computeSafeRepayBudget(
+    50_000_000,
+    100_000_000,
+    remainingWonorejo,
+  );
+  assert(budgetW === 25_000_000, `share 25jt got ${budgetW}`);
 
-  console.log("OK talangan position + adaptive repay");
+  const out3: TalanganOutstanding[] = [
+    { loanId: "1", agreementNo: "DT/1", remaining: 50_000_000 },
+  ];
+  const r3 = repayTalanganAmountSafe(out3, 100_000_000, remainingWonorejo);
+  assert(r3.repayTotal === 25_000_000, `first repay 25jt got ${r3.repayTotal}`);
+  assert(out3[0].remaining === 25_000_000, "sisa 25jt");
+
+  // Slot terakhir: lunasi sisa 25jt
+  const out4: TalanganOutstanding[] = [
+    { loanId: "1", agreementNo: "DT/1", remaining: 25_000_000 },
+  ];
+  const r4 = repayTalanganAmountSafe(out4, 80_000_000, [
+    { type: "EXPENSE" as const, amount: 10_000_000 },
+  ]);
+  assert(r4.repayTotal === 25_000_000, `last repay 25jt got ${r4.repayTotal}`);
+
+  console.log("OK talangan position + adaptive repay + bulat jutaan");
 }
 
 main();

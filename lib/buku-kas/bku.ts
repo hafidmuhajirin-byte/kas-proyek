@@ -466,6 +466,7 @@ export function buildBkuMonthBlocks(
           const remainingEvents = list.slice(ti + 1).map((e) => ({
             type: e.type,
             amount: e.amount,
+            description: e.description,
           }));
           const { slices } = repayTalanganAmountSafe(
             talanganOut,
