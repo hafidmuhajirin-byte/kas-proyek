@@ -31,12 +31,13 @@ import {
 } from "@/lib/lpj/faktur-ppn";
 import {
   DANA_TALANGAN_PREFIX,
+  calendarDayKey,
   danaTalanganDescription,
   isDanaTalanganIncome,
   isPengambilanIncome,
   pengembalianDescription,
-  prioritizeTalanganFirst,
   repayTalanganAmountSafe,
+  sameDayTalanganRank,
   type CashLoanBookInput,
   type TalanganOutstanding,
 } from "@/lib/buku-kas/dana-talangan";
@@ -355,15 +356,12 @@ export function buildBktMonthBlocks(
       return tx.cashSourceType === "CASH";
     })
     .sort((a, b) => {
-      const dt = a.date.getTime() - b.date.getTime();
-      if (dt !== 0) return dt;
-      const rank = (tx: BktLedgerTx) => {
-        const d = String(tx.description ?? "");
-        if (tx.type === "INCOME" && d.startsWith(DANA_TALANGAN_PREFIX)) return 0;
-        if (tx.type === "INCOME") return 1;
-        return 2;
-      };
-      return rank(a) - rank(b);
+      const dk = calendarDayKey(a.date) - calendarDayKey(b.date);
+      if (dk !== 0) return dk;
+      return (
+        sameDayTalanganRank({ type: a.type, description: a.description }) -
+        sameDayTalanganRank({ type: b.type, description: b.description })
+      );
     });
 
   const months = new Map<number, BktLedgerTx[]>();
@@ -391,8 +389,7 @@ export function buildBktMonthBlocks(
     const month = key % 100;
     const periodStart = new Date(year, month - 1, 1);
     const periodEnd = new Date(year, month, 0);
-    // Dana talangan selalu mutasi pertama bulan (tanggal perjanjian tetap di baris).
-    const list = prioritizeTalanganFirst(months.get(key) ?? []);
+    const list = months.get(key) ?? [];
 
     const rows: BktRow[] = [];
     const totals: BktTotals = {

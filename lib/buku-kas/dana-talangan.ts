@@ -38,20 +38,21 @@ export function pengembalianDescription(agreementNo: string): string {
   return `${PENGEMBALIAN_DANA_TALANGAN} (${no})`;
 }
 
-/** Pindahkan baris Dana talangan ke depan list bulan (tanggal tetap di objek). */
-export function prioritizeTalanganFirst<
-  T extends { type: "INCOME" | "EXPENSE"; description?: string | null },
->(list: T[]): T[] {
-  const loans: T[] = [];
-  const rest: T[] = [];
-  for (const tx of list) {
-    if (tx.type === "INCOME" && isDanaTalanganIncome(tx.description)) {
-      loans.push(tx);
-    } else {
-      rest.push(tx);
-    }
-  }
-  return [...loans, ...rest];
+/** Kunci hari kalender lokal (abaikan jam) untuk sort BKU/BKT. */
+export function calendarDayKey(d: Date): number {
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+/**
+ * Urutan dalam hari yang sama: Dana talangan dulu, lalu penerimaan lain, lalu pengeluaran.
+ */
+export function sameDayTalanganRank(opts: {
+  type: "INCOME" | "EXPENSE";
+  description?: string | null;
+}): number {
+  if (opts.type === "INCOME" && isDanaTalanganIncome(opts.description)) return 0;
+  if (opts.type === "INCOME") return 1;
+  return 2;
 }
 
 export type TalanganCashEvent = {
