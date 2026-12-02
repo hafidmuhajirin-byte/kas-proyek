@@ -1,6 +1,7 @@
 import {
   buildBankMonthBlocks,
   buildBankMutationsFromProject,
+  normalizeBankName,
   type BankMonthBlock,
 } from "@/lib/buku-kas/bank";
 import {
@@ -21,7 +22,11 @@ import {
   type TaxCeilingStatus,
   type TaxLineResult,
 } from "@/lib/lpj/tax-compliance";
-import { collectOwnerPengambilan } from "@/lib/lpj/owner-pengambilan";
+import { getNotaGroups, lpjCategoryName } from "@/lib/lpj/nota-group-store";
+import {
+  collectOwnerPengambilan,
+  lpjIncomeAmount,
+} from "@/lib/lpj/owner-pengambilan";
 import { prisma } from "@/lib/prisma";
 
 export type LpjTaxRow = {
@@ -38,8 +43,13 @@ export type LpjBooksPayload = {
     id: string;
     name: string;
     location: string;
+    address: string | null;
+    bankName: string;
+    lpjBankAccountNo: string | null;
+    lpjBankAccountName: string | null;
     contractValue: number;
     openingBalance: number;
+    schoolOwnership: string | null;
     lpjKepalaNama: string | null;
     lpjKepalaNip: string | null;
     lpjKetuaNama: string | null;
@@ -71,12 +81,18 @@ export type LpjBooksPayload = {
     phase70Received: number;
     phase30Received: number;
     totalPengambilan: number;
+    pengambilanCount: number;
+    firstPengambilanDate: Date | null;
   };
 };
 
 /** Muat data pratinjau semua buku LPJ untuk satu proyek. */
 export async function loadLpjBooks(
   projectId: string,
+  opts?: {
+    /** Pengeluaran yang disembunyikan sementara dari cetak BKU/BKT. */
+    hideTxIds?: ReadonlySet<string>;
+  },
 ): Promise<LpjBooksPayload | null> {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
@@ -84,6 +100,7 @@ export async function loadLpjBooks(
       id: true,
       name: true,
       location: true,
+      address: true,
       contractValue: true,
       openingBalance: true,
       status: true,
@@ -99,6 +116,9 @@ export async function loadLpjBooks(
       lpjKetuaTtdUrl: true,
       lpjBendaharaTtdUrl: true,
       lpjStempelUrl: true,
+      lpjBankAccountNo: true,
+      lpjBankAccountName: true,
+      schoolOwnership: true,
       bankTranches: true,
       transactions: {
         orderBy: [{ date: "asc" }, { createdAt: "asc" }],
@@ -107,6 +127,8 @@ export async function loadLpjBooks(
           date: true,
           type: true,
           amount: true,
+          lpjAmount: true,
+          susulanOfId: true,
           description: true,
           isMandorExpense: true,
           breakdownStatus: true,
@@ -115,12 +137,19 @@ export async function loadLpjBooks(
           isMandorDisbursement: true,
           isTaxPayment: true,
           isMaterialAlam: true,
+          priceIncludesPpn: true,
+          taxBaseAmount: true,
+          fakturPpnCode: true,
+          inclusivePpnRatePct: true,
+          inclusivePphRatePct: true,
+          inclusivePphIncluded: true,
           isSplitParent: true,
           splitParentId: true,
           splitIndex: true,
           laborWeekIndex: true,
           laborPeriodStart: true,
           laborPeriodEnd: true,
+          breakdownVendor: true,
           category: { select: { name: true } },
           cashSource: { select: { name: true, type: true } },
           expenseLines: {
@@ -141,9 +170,15 @@ export async function loadLpjBooks(
     },
   });
   if (!project || project.status !== "ACTIVE") return null;
+  const notaGroups = await getNotaGroups();
 
-  // Shell upload (isSplitParent) tidak masuk buku — pakai BKK anak
-  const bookTx = project.transactions.filter((tx) => !tx.isSplitParent);
+  // Shell upload (isSplitParent) tidak masuk buku — pakai BKK anak.
+  // Penyerahan susulan sudah terhitung di pengambilan asal (nilai penuh bank).
+  const bookTx = project.transactions
+    .filter((tx) => !tx.isSplitParent && !tx.susulanOfId)
+    .map((tx) =>
+      tx.type === "INCOME" ? { ...tx, amount: lpjIncomeAmount(tx) } : tx,
+    );
 
   const t70 = project.bankTranches.find((t) => t.phase === "PHASE_70");
   const t30 = project.bankTranches.find((t) => t.phase === "PHASE_30");
@@ -161,6 +196,8 @@ export async function loadLpjBooks(
       phase: t.phase,
       receivedAmount: t.receivedAmount,
       receivedAt: t.receivedAt,
+      percent: t.percent,
+      bankName: t.bankName,
     })),
     ownerReceipts: ownerPengambilan.map((tx) => ({
       date: tx.date,
@@ -174,9 +211,30 @@ export async function loadLpjBooks(
     ownerPengambilan.map((tx) => [tx.id, tx] as const),
   );
 
+  const hideTxIds = opts?.hideTxIds;
   const ledgerTx = bookTx.filter(
-    (tx) => !tx.isOwnerPersonal && !tx.isFeeTransfer,
+    (tx) =>
+      !tx.isOwnerPersonal &&
+      !tx.isFeeTransfer &&
+      !(tx.type === "EXPENSE" && hideTxIds?.has(tx.id)),
   );
+
+  const approvedLoans = await prisma.projectCashLoan.findMany({
+    where: { projectId, status: "APPROVED" },
+    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      date: true,
+      amount: true,
+      agreementNo: true,
+    },
+  });
+  const cashLoans = approvedLoans.map((l) => ({
+    id: l.id,
+    date: l.date,
+    amount: l.amount,
+    agreementNo: l.agreementNo,
+  }));
 
   const bkuRows = buildCashBookRows(
     ledgerTx.map((tx) => {
@@ -187,7 +245,7 @@ export async function loadLpjBooks(
         type: tx.type,
         amount: tx.amount,
         isMandorExpense: tx.isMandorExpense,
-        categoryName: tx.category.name,
+        categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
         cashSourceName: tx.cashSource.name,
       };
     }),
@@ -208,8 +266,29 @@ export async function loadLpjBooks(
         isMandorDisbursement: tx.isMandorDisbursement,
         isTaxPayment: tx.isTaxPayment,
         isMaterialAlam: tx.isMaterialAlam,
-        categoryName: tx.category.name,
+        priceIncludesPpn: tx.priceIncludesPpn,
+        taxBaseAmount: tx.taxBaseAmount,
+        fakturPpnCode: tx.fakturPpnCode,
+        inclusivePpnRatePct:
+          tx.inclusivePpnRatePct != null
+            ? Number(tx.inclusivePpnRatePct)
+            : null,
+        inclusivePphRatePct:
+          tx.inclusivePphRatePct != null
+            ? Number(tx.inclusivePphRatePct)
+            : null,
+        inclusivePphIncluded: tx.inclusivePphIncluded,
+        schoolOwnership: project.schoolOwnership,
+        categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
+        // Sama BKT: Mandor/tax/income = CASH; pengeluaran Bank tidak potong sisa BKU
+        cashSourceType:
+          tx.type === "INCOME" || tx.isMandorExpense || tx.isTaxPayment
+            ? "CASH"
+            : tx.cashSource.type,
         laborWeekIndex: tx.laborWeekIndex,
+        laborPeriodStart: tx.laborPeriodStart,
+        laborPeriodEnd: tx.laborPeriodEnd,
+        breakdownVendor: tx.breakdownVendor,
         expenseLines: tx.expenseLines.map((l) => ({
           description: l.description,
           quantity: l.quantity ?? l.workDays,
@@ -223,6 +302,7 @@ export async function loadLpjBooks(
     {
       openingCashBalance: project.openingBalance,
       bankBlocks,
+      cashLoans,
     },
   );
 
@@ -236,7 +316,7 @@ export async function loadLpjBooks(
         type: tx.type,
         amount: tx.amount,
         isMandorExpense: tx.isMandorExpense,
-        categoryName: tx.category.name,
+        categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
         cashSourceName: tx.cashSource.name,
       };
     }),
@@ -258,7 +338,20 @@ export async function loadLpjBooks(
         isMandorDisbursement: tx.isMandorDisbursement,
         isTaxPayment: tx.isTaxPayment,
         isMaterialAlam: tx.isMaterialAlam,
-        categoryName: tx.category.name,
+        priceIncludesPpn: tx.priceIncludesPpn,
+        taxBaseAmount: tx.taxBaseAmount,
+        fakturPpnCode: tx.fakturPpnCode,
+        inclusivePpnRatePct:
+          tx.inclusivePpnRatePct != null
+            ? Number(tx.inclusivePpnRatePct)
+            : null,
+        inclusivePphRatePct:
+          tx.inclusivePphRatePct != null
+            ? Number(tx.inclusivePphRatePct)
+            : null,
+        inclusivePphIncluded: tx.inclusivePphIncluded,
+        schoolOwnership: project.schoolOwnership,
+        categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
         cashSourceType:
           tx.type === "INCOME" || tx.isMandorExpense || tx.isTaxPayment
             ? "CASH"
@@ -274,7 +367,7 @@ export async function loadLpjBooks(
         })),
       };
     }),
-    { openingCashBalance: 0 },
+    { openingCashBalance: 0, cashLoans },
   );
 
   const expenseForTax = ledgerTx.filter(
@@ -292,10 +385,13 @@ export async function loadLpjBooks(
     tax: computeVoucherTax({
       amount: tx.amount,
       description: tx.description,
-      categoryName: tx.category.name,
+      categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
       isMaterialAlam: tx.isMaterialAlam,
       isMandorExpense: tx.isMandorExpense,
       breakdownStatus: tx.breakdownStatus,
+      schoolOwnership: project.schoolOwnership,
+      priceIncludesPpn: tx.priceIncludesPpn,
+      taxBaseAmount: tx.taxBaseAmount,
       lines: tx.expenseLines.map((l) => ({
         amount: l.amount,
         description: l.description,
@@ -319,8 +415,13 @@ export async function loadLpjBooks(
       id: project.id,
       name: project.name,
       location: project.location,
+      address: project.address,
+      bankName: normalizeBankName(t70?.bankName),
+      lpjBankAccountNo: project.lpjBankAccountNo,
+      lpjBankAccountName: project.lpjBankAccountName,
       contractValue: project.contractValue,
       openingBalance: project.openingBalance,
+      schoolOwnership: project.schoolOwnership,
       lpjKepalaNama: project.lpjKepalaNama,
       lpjKepalaNip: project.lpjKepalaNip,
       lpjKetuaNama: project.lpjKetuaNama,
@@ -346,6 +447,8 @@ export async function loadLpjBooks(
       phase70Received: t70?.receivedAmount ?? 0,
       phase30Received: t30?.receivedAmount ?? 0,
       totalPengambilan,
+      pengambilanCount: ownerPengambilan.length,
+      firstPengambilanDate: ownerPengambilan[0]?.date ?? null,
     },
   };
 }

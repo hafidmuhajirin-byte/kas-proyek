@@ -33,6 +33,20 @@ enum ProjectStatus {
   COMPLETED
 }
 
+/// Jenjang sekolah untuk pengelompokan daftar proyek (AdminOK, dll.)
+enum ProjectJenjang {
+  TK
+  SD
+  SMP
+  LAIN
+}
+
+/// Negeri vs swasta — PPh material hanya untuk negeri.
+enum SchoolOwnership {
+  NEGERI
+  SWASTA
+}
+
 enum BillingMode {
   ON_REQUEST
   TERMIN_PLAN
@@ -44,6 +58,7 @@ enum CashSourceType {
   CASH
   CLIENT_TRANSFER
   OTHER
+  CONSULTANT
 }
 
 enum CategoryType {
@@ -72,16 +87,28 @@ model User {
   sitePhotos ProjectSitePhoto[]
   siteVideos ProjectSiteVideo[]
   taxObligationsPaid TaxWithholdingLine[] @relation("TaxObligationPaidBy")
+  blankNotaTemplates BlankNotaTemplate[]
+  kodeBillingRecords KodeBillingRecord[]
+  cashLoansApproved  ProjectCashLoan[]
 }
 
 model Project {
   id             String         @id @default(cuid())
   name           String
   location       String
+  /// Alamat lengkap (jalan & desa) untuk baris Alamat di LPJ/BKK
+  address        String?        @db.VarChar(255)
+  /// Rekening bank proyek (sumber dana LPJ) — bank mengikuti Pencairan Tahap 1
+  lpjBankAccountNo   String?    @db.VarChar(50)
+  lpjBankAccountName String?    @db.VarChar(150)
   /// Titik map proyek — cadangan koordinat foto bila GPS HP gagal
   latitude       Float?
   longitude      Float?
   status         ProjectStatus  @default(ACTIVE)
+  /// Kelompok daftar: TK / SD / SMP / Lainnya (auto dari nama, bisa diubah)
+  jenjang        ProjectJenjang @default(LAIN)
+  /// Negeri = kena PPh material; Swasta = tanpa PPh material (auto dari nama)
+  schoolOwnership SchoolOwnership @default(SWASTA)
   billingMode    BillingMode    @default(ON_REQUEST)
   openingBalance Int            @default(0)
   contractValue  Int            @default(0)
@@ -106,10 +133,14 @@ model Project {
   lpjProvinsi       String?
   /// NPWP sekolah / bendahara untuk rekap pajak
   lpjNpwp           String?
+  /// NPSN sekolah (untuk header Laporan Harian, opsional)
+  npsn              String?         @db.VarChar(20)
   lpjKepalaTtdUrl   String? @db.Text
   lpjKetuaTtdUrl    String? @db.Text
   lpjBendaharaTtdUrl String? @db.Text
   lpjStempelUrl     String? @db.Text
+  /// Warna kwitansi jasa (kunci palet); null = otomatis dari id proyek.
+  kwitansiColor     String?
   /// Folder Google Drive per proyek (dibuat sekali, di-reuse)
   driveProjectFolderId String?
   createdAt      DateTime       @default(now())
@@ -131,6 +162,63 @@ model Project {
   sitePhotos          ProjectSitePhoto[]
   siteVideos          ProjectSiteVideo[]
   works               ProjectWork[]
+  consultants         ProjectConsultant[]
+  blankNotaExtraKecamatan ProjectBlankNotaKecamatan[]
+  dailyReports        DailyReport[]
+  cashLoans           ProjectCashLoan[]
+}
+
+/// Laporan harian revitalisasi — satu baris per proyek per tanggal.
+model DailyReport {
+  id             String   @id @default(cuid())
+  /// Tanggal laporan (disimpan jam 00:00 lokal DB).
+  date           DateTime
+  weekIndex      Int?
+  monthIndex     Int?
+  /// { kepalaTukang, tukang, pekerja } — angka orang/HOK
+  labor          Json
+  /// string[] nama alat yang dipakai
+  tools          Json
+  /// { name, qty, unit }[] material belanja hari itu (bisa dikoreksi)
+  materials      Json
+  /// { slot, weather }[] cuaca per jam
+  weather        Json
+  /// string[] kegiatan pelaksanaan
+  activities     Json
+  constraints    String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, date])
+  @@index([projectId])
+  @@index([date])
+}
+
+enum ConsultantKind {
+  PERENCANAAN
+  PENGAWASAN
+}
+
+/// Konsultan perencana / pengawas per proyek — penerima di kwitansi jasa.
+model ProjectConsultant {
+  id          String         @id @default(cuid())
+  kind        ConsultantKind
+  personName  String
+  companyName String?
+  position    String?
+  /// NIK penerima (wajib untuk perencanaan & pengawasan bila nama diisi)
+  nik         String?
+  npwp        String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, kind])
 }
 
 /// Master global menu pekerjaan — dikelola AdminOK, dipakai lintas proyek
@@ -498,6 +586,9 @@ model Transaction {
   date        DateTime
   type        TransactionType
   amount      Int
+  /// Nominal asli upload Mandor bila `amount` dikoreksi Admin untuk LPJ.
+  /// Dana Mandor & kas proyek mandiri memakai `mandorAmount ?? amount`.
+  mandorAmount Int?
   description String          @db.Text
   proofUrl    String?         @db.Text
   isOwnerPersonal Boolean     @default(false)
@@ -510,6 +601,18 @@ model Transaction {
   /// Nota dibuat Admin untuk LPJ (nilai penuh di BKU/BKT); di Owner tampil Rp 0.
   isAdminLpjNota       Boolean @default(false)
   isMaterialAlam       Boolean @default(false)
+  /// Harga nota sudah termasuk PPN — DPP di taxBaseAmount.
+  priceIncludesPpn     Boolean @default(false)
+  /// DPP (dasar pengenaan) bila priceIncludesPpn; dipakai hitung PPN selisih + PPh.
+  taxBaseAmount        Int?
+  /// Kode faktur e-Faktur PPN: "010" | "020". null + inklusif = legacy (Terima+Bayar netto 0).
+  fakturPpnCode        String? @db.VarChar(3)
+  /// Tarif PPN (%) untuk mode 010 inklusif — total = DPP + PPN (+ PPh bila exclude).
+  inclusivePpnRatePct  Decimal? @db.Decimal(6, 3)
+  /// Tarif PPh material (%) untuk mode 010 inklusif.
+  inclusivePphRatePct  Decimal? @db.Decimal(6, 3)
+  /// Mode 010: true = PPh tercatat tidak menambah total; false/null = PPh menambah total.
+  inclusivePphIncluded Boolean?
   taxExemptReason      String?
   spkCategory          SpkCategory?
   breakdownVendor      String?
@@ -528,6 +631,19 @@ model Transaction {
   splitChildren        Transaction[] @relation("MandorNotaSplit")
   /// Urutan BKK dalam satu upload (1..3).
   splitIndex           Int?
+  /// Pengambilan bank penuh (LPJ) bila Owner baru menerima sebagian (`amount`).
+  lpjAmount            Int?
+  /// Penyerahan susulan dari sekolah — menunjuk ke pengambilan asal; tidak masuk LPJ.
+  susulanOfId          String?
+  susulanOf            Transaction?  @relation("PengambilanSusulan", fields: [susulanOfId], references: [id], onDelete: Restrict)
+  susulans             Transaction[] @relation("PengambilanSusulan")
+  /// Jenis pengeluaran AdminOK yang butuh persetujuan Owner (tetap tersimpan setelah diputuskan).
+  ownerApproval        OwnerApprovalKind?
+  /// Masih menunggu Owner: masuk LPJ, belum memotong Kas Besar / dana Mandor.
+  ownerApprovalPending Boolean @default(false)
+  ownerApprovedById    String?
+  ownerApprovedAt      DateTime?
+  ownerApprovedVia     OwnerApprovalVia?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 
@@ -572,6 +688,40 @@ model Transaction {
   @@index([materialMasterId])
   @@index([splitParentId])
   @@index([isSplitParent])
+  @@index([susulanOfId])
+  @@index([ownerApprovalPending])
+}
+
+enum OwnerApprovalKind {
+  JASA
+  NOTA_OWNER
+}
+
+enum OwnerApprovalVia {
+  KAS_BESAR
+  MANDOR
+}
+
+/// Jejak pengeluaran AdminOK yang ditolak Owner (transaksinya dihapus).
+model OwnerApprovalRejection {
+  id            String            @id @default(cuid())
+  projectId     String
+  projectName   String
+  kind          OwnerApprovalKind
+  date          DateTime
+  amount        Int
+  description   String            @db.Text
+  categoryName  String
+  createdById   String
+  createdByName String
+  rejectedById  String
+  rejectedByName String
+  rejectedAt    DateTime          @default(now())
+  reason        String            @db.Text
+  dismissedAt   DateTime?
+
+  @@index([projectId])
+  @@index([createdById])
 }
 
 /// Kategori pagu SPK (Admin LPJ Swakelola)
@@ -601,7 +751,7 @@ enum AttendanceSource {
 enum TaxKind {
   PPN_11
   PPH_15
-  PPH_FINAL_35
+  PPH_21
 }
 
 enum TaxObligationStatus {
@@ -637,6 +787,7 @@ model BankTranche {
   receivedAmount Int              @default(0)
   receivedAt     DateTime?
   notes          String?          @db.Text
+  bankName       String           @default("Bank Mandiri") @db.VarChar(100)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -775,6 +926,54 @@ model TaxWithholdingLine {
   @@index([status])
 }
 
+enum BlankNotaPrintKind {
+  /// Blanko digital / file siap cetak — cetak 4x foto upload
+  PHOTO
+  /// Scan nota asli — saran cetak blanko web kosong
+  WEB_BLANK
+}
+
+/// Contoh nota kosong per kecamatan — cetak foto ATAU blanko web (lihat printKind).
+model BlankNotaTemplate {
+  id          String             @id @default(cuid())
+  label       String
+  fileUrl     String             @db.Text
+  mimeType    String
+  contentHash String
+  printKind   BlankNotaPrintKind @default(PHOTO)
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  kecamatanLinks BlankNotaTemplateKecamatan[]
+
+  @@index([contentHash])
+  @@index([sortOrder])
+}
+
+model BlankNotaTemplateKecamatan {
+  id         String @id @default(cuid())
+  kecamatan  String
+  templateId String
+  template   BlankNotaTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, kecamatan])
+  @@index([kecamatan])
+}
+
+/// Kecamatan tambahan yang dipilih di Review Nota Mandor (selain kecamatan Lokasi proyek).
+model ProjectBlankNotaKecamatan {
+  id        String @id @default(cuid())
+  kecamatan String
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, kecamatan])
+  @@index([projectId])
+}
+
 /// Snapshot hasil generate LPJ (cache)
 model LpjSnapshot {
   id          String   @id @default(cuid())
@@ -787,4 +986,69 @@ model LpjSnapshot {
 
   @@index([projectId])
   @@index([periodMonth])
+}
+
+/// Status pinjaman dana talangan LPJ (opsional; hanya APPROVED masuk BKU/BKT).
+enum ProjectCashLoanStatus {
+  DRAFT
+  APPROVED
+}
+
+/// Dana talangan per proyek per bulan — perjanjian Ketua P2SP ↔ Kepala Sekolah.
+/// Tidak membuat Transaction kas (Owner/Buku Bank tidak berubah).
+model ProjectCashLoan {
+  id           String                 @id @default(cuid())
+  /// Tahun-bulan pembukuan (unik per proyek).
+  year         Int
+  month        Int
+  /// Tanggal perjanjian / baris Dana talangan di BKU-BKT.
+  date         DateTime
+  amount       Int
+  agreementNo  String                 @db.VarChar(64)
+  /// Penalang = Ketua P2SP
+  lenderName   String                 @db.VarChar(150)
+  lenderNip    String?                @db.VarChar(64)
+  /// Pihak sekolah = Kepala Sekolah
+  borrowerName String                 @db.VarChar(150)
+  borrowerNip  String?                @db.VarChar(64)
+  status       ProjectCashLoanStatus  @default(DRAFT)
+  approvedAt   DateTime?
+  notes        String?                @db.Text
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  approvedById String?
+  approvedBy   User?   @relation(fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, year, month])
+  @@index([projectId])
+  @@index([status])
+  @@index([approvedById])
+}
+
+/// Lembar Kode Billing Owner (simpan untuk cetak ulang)
+model KodeBillingRecord {
+  id         String   @id @default(cuid())
+  billingId  String   @db.VarChar(32)
+  npwp       String   @db.VarChar(32)
+  nama       String   @db.VarChar(255)
+  alamat     String   @db.Text
+  nominal    Int
+  kapKjs     String   @db.VarChar(32)
+  masaPajak  String   @db.VarChar(16)
+  uraian     String   @db.Text
+  issuedAt   DateTime
+  masaAktif  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  createdById String?
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([billingId])
+  @@index([createdAt])
+  @@index([createdById])
 }

@@ -3,16 +3,41 @@
  * Kolom: Tanggal | No. Bukti | Uraian (Status/Qty/Sat/Keterangan/Harga) |
  * Jenis Transaksi (Penerimaan/Pengeluaran) | Saldo (Debet/Kredit)
  *
- * Pajak (sama aturan BKU): terima/bayar PPh Final & bayar PPN/PPH
+ * Pajak (sama aturan BKU): terima/bayar PPh Pasal 21 & bayar PPN/PPH
  * langsung setelah nota terkait.
  */
 
-import { cashBookLineStatus, formatBkuQty } from "@/lib/buku-kas/bku";
+import {
+  cashBookKindHint,
+  cashBookLineStatus,
+  formatBkuQty,
+} from "@/lib/buku-kas/bku";
 import type { BkuExpenseLineInput } from "@/lib/buku-kas/bku";
 import { resolveExpenseLinesForCashBook } from "@/lib/buku-kas/labor-summary";
 import { rewriteCashBookUraian } from "@/lib/lpj/jasa-labels";
 import { computeVoucherTax } from "@/lib/lpj/tax-compliance";
 import type { TaxLineResult } from "@/lib/lpj/tax-compliance";
+import {
+  bookExpenseAmount,
+  formatRatePctLabel,
+  parseRatePct,
+  ppnBookMode,
+  scaleLineAmountToBook,
+  shouldWriteBayarPpn,
+  shouldWriteTerimaPph010,
+  shouldWriteTerimaPpn,
+  DEFAULT_INCLUSIVE_PPN_RATE_PCT,
+  DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+} from "@/lib/lpj/faktur-ppn";
+import {
+  DANA_TALANGAN_PREFIX,
+  danaTalanganDescription,
+  isPengambilanIncome,
+  pengembalianDescription,
+  repayTalanganAmount,
+  type CashLoanBookInput,
+  type TalanganOutstanding,
+} from "@/lib/buku-kas/dana-talangan";
 
 function uraian(text: string | null | undefined, fallback: string) {
   return rewriteCashBookUraian(text?.trim() || fallback);
@@ -27,6 +52,16 @@ export type BktLedgerTx = {
   isMandorExpense?: boolean;
   /** PENDING/REJECTED → belanja tampil, tanpa baris PPN/PPh. */
   breakdownStatus?: "PENDING" | "APPROVED" | "REJECTED" | null;
+  /** Harga struk sudah termasuk PPN — DPP di taxBaseAmount. */
+  priceIncludesPpn?: boolean;
+  taxBaseAmount?: number | null;
+  /** Kode e-Faktur PPN: "010" | "020". null + inklusif = legacy. */
+  fakturPpnCode?: string | null;
+  inclusivePpnRatePct?: number | null;
+  inclusivePphRatePct?: number | null;
+  inclusivePphIncluded?: boolean | null;
+  /** NEGERI | SWASTA — swasta tanpa PPh material di BKT. */
+  schoolOwnership?: string | null;
   isMandorDisbursement?: boolean;
   /** Pembayaran pajak — baris isTaxRow tanpa No. BKK. */
   isTaxPayment?: boolean;
@@ -53,6 +88,14 @@ export type BktRow = {
   saldoKredit: number;
   /** Baris pajak — bukan item belanja. */
   isTaxRow?: boolean;
+  /** ID transaksi pada baris pembuka BKK.n */
+  txId?: string;
+  /** Meta keterangan kuitansi (hanya baris pembuka BKK). */
+  categoryName?: string;
+  isMaterialAlam?: boolean;
+  laborWeekIndex?: number | null;
+  hasLaborLines?: boolean;
+  hasMaterialLines?: boolean;
 };
 
 export type BktMonthBlock = {
@@ -95,32 +138,103 @@ type BktTotals = {
 function pushTaxReceiveRow(
   rows: BktRow[],
   totals: BktTotals,
-  p: { date: Date; buktiNo: string; tax: TaxLineResult },
+  p: {
+    date: Date;
+    buktiNo: string;
+    tax: TaxLineResult;
+    priceIncludesPpn?: boolean;
+    fakturPpnCode?: string | null;
+    inclusivePphRatePct?: number | null;
+    inclusivePphIncluded?: boolean | null;
+  },
 ) {
-  if (p.tax.kind !== "PPH_FINAL" || p.tax.pph <= 0) return;
-  totals.balance += p.tax.pph;
-  totals.totalIncome += p.tax.pph;
-  rows.push({
-    date: p.date,
-    proofNo: "",
-    status: "",
-    quantity: null,
-    unit: null,
-    description: `Terima PPh Pasal 4 ayat 2 (3,5 %) ${p.buktiNo}`,
-    unitPrice: null,
-    income: p.tax.pph,
-    expense: 0,
-    isTaxRow: true,
-    ...pushBalance(totals.balance),
-  });
+  if (p.tax.kind === "PPH_21" && p.tax.pph > 0) {
+    totals.balance += p.tax.pph;
+    totals.totalIncome += p.tax.pph;
+    rows.push({
+      date: p.date,
+      proofNo: "",
+      status: "",
+      quantity: null,
+      unit: null,
+      description: `Terima PPh Pasal 21 (5 %) ${p.buktiNo}`,
+      unitPrice: null,
+      income: p.tax.pph,
+      expense: 0,
+      isTaxRow: true,
+      ...pushBalance(totals.balance),
+    });
+    return;
+  }
+
+  // Legacy inklusif saja: Terima PPN. Mode 020/010: tanpa Terima.
+  if (
+    p.tax.kind === "PPN_PPH" &&
+    p.tax.ppn > 0 &&
+    shouldWriteTerimaPpn({
+      priceIncludesPpn: p.priceIncludesPpn,
+      fakturPpnCode: p.fakturPpnCode,
+    })
+  ) {
+    totals.balance += p.tax.ppn;
+    totals.totalIncome += p.tax.ppn;
+    rows.push({
+      date: p.date,
+      proofNo: "",
+      status: "",
+      quantity: null,
+      unit: null,
+      description: `Terima PPN ${p.buktiNo}`,
+      unitPrice: null,
+      income: p.tax.ppn,
+      expense: 0,
+      isTaxRow: true,
+      ...pushBalance(totals.balance),
+    });
+  }
+
+  // 010 include: Terima PPh mengimbangi Bayar (tercatat, tidak menambah kas).
+  if (
+    p.tax.kind === "PPN_PPH" &&
+    p.tax.pph > 0 &&
+    shouldWriteTerimaPph010(p)
+  ) {
+    const pct = formatRatePctLabel(
+      parseRatePct(p.inclusivePphRatePct, DEFAULT_INCLUSIVE_PPH_RATE_PCT),
+    );
+    totals.balance += p.tax.pph;
+    totals.totalIncome += p.tax.pph;
+    rows.push({
+      date: p.date,
+      proofNo: "",
+      status: "",
+      quantity: null,
+      unit: null,
+      description: `Terima PPh (${pct}, include) ${p.buktiNo}`,
+      unitPrice: null,
+      income: p.tax.pph,
+      expense: 0,
+      isTaxRow: true,
+      ...pushBalance(totals.balance),
+    });
+  }
 }
 
 function pushTaxPayRows(
   rows: BktRow[],
   totals: BktTotals,
-  p: { date: Date; buktiNo: string; tax: TaxLineResult },
+  p: {
+    date: Date;
+    buktiNo: string;
+    tax: TaxLineResult;
+    priceIncludesPpn?: boolean;
+    fakturPpnCode?: string | null;
+    inclusivePpnRatePct?: number | null;
+    inclusivePphRatePct?: number | null;
+    inclusivePphIncluded?: boolean | null;
+  },
 ) {
-  if (p.tax.kind === "PPH_FINAL" && p.tax.pph > 0) {
+  if (p.tax.kind === "PPH_21" && p.tax.pph > 0) {
     totals.balance -= p.tax.pph;
     totals.totalExpense += p.tax.pph;
     rows.push({
@@ -129,7 +243,7 @@ function pushTaxPayRows(
       status: "Bayar",
       quantity: null,
       unit: null,
-      description: `Bayar PPh Pasal 4 ayat 2 (3,5%) ${p.buktiNo}`,
+      description: `Bayar PPh Pasal 21 (5%) ${p.buktiNo}`,
       unitPrice: null,
       income: 0,
       expense: p.tax.pph,
@@ -141,7 +255,25 @@ function pushTaxPayRows(
 
   if (p.tax.kind !== "PPN_PPH") return;
 
-  if (p.tax.ppn > 0) {
+  const mode010 = ppnBookMode(p) === "010";
+  const ppnLabel = mode010
+    ? `Bayar Pajak PPN (${formatRatePctLabel(parseRatePct(p.inclusivePpnRatePct, DEFAULT_INCLUSIVE_PPN_RATE_PCT))}) ${p.buktiNo}`
+    : `Bayar Pajak PPN (11%) ${p.buktiNo}`;
+  const pphPct = formatRatePctLabel(
+    parseRatePct(p.inclusivePphRatePct, DEFAULT_INCLUSIVE_PPH_RATE_PCT),
+  );
+  const pphTag = p.inclusivePphIncluded === true ? ", include" : "";
+  const pphLabel = mode010
+    ? `Bayar Pajak PPH (${pphPct}${pphTag}) ${p.buktiNo}`
+    : `Bayar Pajak PPH (1,5%) ${p.buktiNo}`;
+
+  if (
+    p.tax.ppn > 0 &&
+    shouldWriteBayarPpn({
+      priceIncludesPpn: p.priceIncludesPpn,
+      fakturPpnCode: p.fakturPpnCode,
+    })
+  ) {
     totals.balance -= p.tax.ppn;
     totals.totalExpense += p.tax.ppn;
     rows.push({
@@ -150,7 +282,7 @@ function pushTaxPayRows(
       status: "Bayar",
       quantity: null,
       unit: null,
-      description: `Bayar Pajak PPN (11%) ${p.buktiNo}`,
+      description: ppnLabel,
       unitPrice: null,
       income: 0,
       expense: p.tax.ppn,
@@ -167,7 +299,7 @@ function pushTaxPayRows(
       status: "Bayar",
       quantity: null,
       unit: null,
-      description: `Bayar Pajak PPH (1,5%) ${p.buktiNo}`,
+      description: pphLabel,
       unitPrice: null,
       income: 0,
       expense: p.tax.pph,
@@ -187,20 +319,50 @@ export function buildBktMonthBlocks(
   options?: {
     openingCashBalance?: number;
     immediateTaxCash?: boolean;
+    cashLoans?: CashLoanBookInput[];
   },
 ): BktMonthBlock[] {
   const opening = options?.openingCashBalance ?? 0;
   const immediateTaxCash = options?.immediateTaxCash !== false;
+  const cashLoans = options?.cashLoans ?? [];
 
-  const sorted = [...txs]
+  const loanTxs: BktLedgerTx[] = cashLoans
+    .filter((l) => l.amount > 0)
+    .map((l) => ({
+      id: l.id,
+      date: l.date,
+      description: danaTalanganDescription(l.agreementNo),
+      type: "INCOME" as const,
+      amount: Math.round(l.amount),
+      categoryName: "Dana talangan",
+      cashSourceType: "CASH",
+      isTaxPayment: true,
+    }));
+
+  const sorted = [...txs, ...loanTxs]
     .filter((tx) => !tx.isMandorDisbursement)
-    .filter((tx) => !(immediateTaxCash && tx.isTaxPayment))
+    .filter((tx) => {
+      if (immediateTaxCash && tx.isTaxPayment) {
+        return String(tx.description ?? "").startsWith(DANA_TALANGAN_PREFIX);
+      }
+      return true;
+    })
     .filter((tx) => {
       // Prefer sumber CASH; jika flag tidak ada, ikutkan (data LPJ)
       if (!tx.cashSourceType) return true;
       return tx.cashSourceType === "CASH";
     })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+    .sort((a, b) => {
+      const dt = a.date.getTime() - b.date.getTime();
+      if (dt !== 0) return dt;
+      const rank = (tx: BktLedgerTx) => {
+        const d = String(tx.description ?? "");
+        if (tx.type === "INCOME" && d.startsWith(DANA_TALANGAN_PREFIX)) return 0;
+        if (tx.type === "INCOME") return 1;
+        return 2;
+      };
+      return rank(a) - rank(b);
+    });
 
   const months = new Map<number, BktLedgerTx[]>();
   for (const tx of sorted) {
@@ -220,6 +382,7 @@ export function buildBktMonthBlocks(
   let cashCarry = opening;
   let bkkSeq = 0;
   const blocks: BktMonthBlock[] = [];
+  const talanganOut: TalanganOutstanding[] = [];
 
   for (const key of keys) {
     const year = Math.floor(key / 100);
@@ -260,6 +423,8 @@ export function buildBktMonthBlocks(
       const amount = Math.round(tx.amount);
 
       if (tx.type === "INCOME") {
+        const desc = String(tx.description ?? "");
+        const isTalangan = desc.startsWith(DANA_TALANGAN_PREFIX);
         totals.balance += amount;
         totals.totalIncome += amount;
         rows.push({
@@ -268,13 +433,43 @@ export function buildBktMonthBlocks(
           status: "",
           quantity: null,
           unit: null,
-          description: uraian(tx.description, "Penerimaan"),
+          description: isTalangan ? desc : uraian(tx.description, "Penerimaan"),
           unitPrice: null,
           income: amount,
           expense: 0,
-          isTaxRow: Boolean(tx.isTaxPayment),
+          isTaxRow: Boolean(tx.isTaxPayment) || isTalangan,
           ...pushBalance(totals.balance),
         });
+
+        if (isTalangan) {
+          const m = /\(([^)]+)\)\s*$/.exec(desc);
+          talanganOut.push({
+            loanId: tx.id ?? desc,
+            agreementNo: m?.[1]?.trim() || "-",
+            remaining: amount,
+          });
+        }
+
+        if (isPengambilanIncome(desc) && talanganOut.length > 0) {
+          const { slices } = repayTalanganAmount(talanganOut, totals.balance);
+          for (const s of slices) {
+            totals.balance -= s.amount;
+            totals.totalExpense += s.amount;
+            rows.push({
+              date: tx.date,
+              proofNo: "",
+              status: "Bayar",
+              quantity: null,
+              unit: null,
+              description: pengembalianDescription(s.agreementNo),
+              unitPrice: null,
+              income: 0,
+              expense: s.amount,
+              isTaxRow: true,
+              ...pushBalance(totals.balance),
+            });
+          }
+        }
         continue;
       }
 
@@ -312,12 +507,49 @@ export function buildBktMonthBlocks(
         isMaterialAlam: tx.isMaterialAlam,
         isMandorExpense: tx.isMandorExpense,
         breakdownStatus: tx.breakdownStatus,
+        priceIncludesPpn: tx.priceIncludesPpn,
+        taxBaseAmount: tx.taxBaseAmount,
+        fakturPpnCode: tx.fakturPpnCode,
+        inclusivePpnRatePct: tx.inclusivePpnRatePct,
+        inclusivePphRatePct: tx.inclusivePphRatePct,
+        schoolOwnership: tx.schoolOwnership,
         lines: tx.expenseLines,
       });
 
+      const hasLaborLines = Boolean(
+        lines?.some((l) => l.kind === "LABOR") || tx.laborWeekIndex != null,
+      );
+      const hasMaterialLines = Boolean(
+        lines?.some((l) => l.kind === "MATERIAL") ||
+          (!hasLaborLines && !lines),
+      );
+      const purposeMeta =
+        {
+          categoryName: tx.categoryName,
+          isMaterialAlam: Boolean(tx.isMaterialAlam),
+          laborWeekIndex: tx.laborWeekIndex ?? null,
+          hasLaborLines,
+          hasMaterialLines,
+        } as const;
+
+      const bookTx = {
+        amount,
+        priceIncludesPpn: tx.priceIncludesPpn,
+        taxBaseAmount: tx.taxBaseAmount,
+        fakturPpnCode: tx.fakturPpnCode,
+      };
+
       if (lines) {
+        const lineTotal = lines.reduce(
+          (s, l) => s + Math.max(0, Math.round(l.amount || 0)),
+          0,
+        );
         lines.forEach((line, idx) => {
-          const lineAmt = Math.round(line.amount);
+          const lineAmt = scaleLineAmountToBook(
+            Math.round(line.amount),
+            bookTx,
+            lineTotal,
+          );
           totals.balance -= lineAmt;
           totals.totalExpense += lineAmt;
           const qty = line.quantity ?? null;
@@ -326,6 +558,7 @@ export function buildBktMonthBlocks(
           rows.push({
             date: idx === 0 ? tx.date : null,
             proofNo: idx === 0 ? buktiNo : "",
+            txId: idx === 0 ? tx.id : undefined,
             status: cashBookLineStatus(
               line.kind,
               line.description || tx.description,
@@ -337,34 +570,51 @@ export function buildBktMonthBlocks(
             unitPrice,
             income: 0,
             expense: lineAmt,
+            ...(idx === 0 ? purposeMeta : {}),
             ...pushBalance(totals.balance),
           });
         });
       } else {
-        totals.balance -= amount;
-        totals.totalExpense += amount;
-        const kindHint = /upah|pekerja|gaji/i.test(
-          `${tx.categoryName} ${tx.description}`,
-        )
-          ? "LABOR"
-          : undefined;
+        const bookAmt = bookExpenseAmount(bookTx);
+        totals.balance -= bookAmt;
+        totals.totalExpense += bookAmt;
+        const kindHint = cashBookKindHint(tx.categoryName, tx.description);
         rows.push({
           date: tx.date,
           proofNo: buktiNo,
+          txId: tx.id,
           status: cashBookLineStatus(kindHint, tx.description, tx.categoryName),
           quantity: null,
           unit: null,
           description: uraian(tx.description, "Pengeluaran"),
           unitPrice: null,
           income: 0,
-          expense: amount,
+          expense: bookAmt,
+          ...purposeMeta,
           ...pushBalance(totals.balance),
         });
       }
 
       if (immediateTaxCash && tax.totalTax > 0) {
-        pushTaxReceiveRow(rows, totals, { date: tx.date, buktiNo, tax });
-        pushTaxPayRows(rows, totals, { date: tx.date, buktiNo, tax });
+        pushTaxReceiveRow(rows, totals, {
+          date: tx.date,
+          buktiNo,
+          tax,
+          priceIncludesPpn: tx.priceIncludesPpn,
+          fakturPpnCode: tx.fakturPpnCode,
+          inclusivePphRatePct: tx.inclusivePphRatePct,
+          inclusivePphIncluded: tx.inclusivePphIncluded,
+        });
+        pushTaxPayRows(rows, totals, {
+          date: tx.date,
+          buktiNo,
+          tax,
+          priceIncludesPpn: tx.priceIncludesPpn,
+          fakturPpnCode: tx.fakturPpnCode,
+          inclusivePpnRatePct: tx.inclusivePpnRatePct,
+          inclusivePphRatePct: tx.inclusivePphRatePct,
+          inclusivePphIncluded: tx.inclusivePphIncluded,
+        });
       }
     }
 

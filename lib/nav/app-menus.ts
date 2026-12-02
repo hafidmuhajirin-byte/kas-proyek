@@ -9,6 +9,8 @@ export type AppMenuItem = {
   roles: SessionRole[];
   /** Parent menu id for LPJ submenu etc. */
   parentId?: string;
+  /** Extra path prefixes (pages reached via tabs) that keep this menu highlighted */
+  activePrefixes?: string[];
   keywords: string[];
   /** Secondary/settings nav (Owner) */
   group?: "primary" | "secondary" | "mobile" | "lpj" | "mandor";
@@ -39,6 +41,15 @@ export const APP_MENUS: AppMenuItem[] = [
     group: "primary",
   },
   {
+    id: "owner-nota-kosong",
+    href: "/admin/nota-kosong",
+    label: "Nota kosong",
+    short: "Blanko",
+    roles: ["OWNER"],
+    keywords: ["nota kosong", "blanko", "kecamatan", "cetak nota"],
+    group: "secondary",
+  },
+  {
     id: "owner-projects",
     href: "/projects",
     label: "Proyek",
@@ -48,30 +59,79 @@ export const APP_MENUS: AppMenuItem[] = [
     group: "primary",
   },
   {
-    id: "owner-foto",
-    href: "/foto-proyek",
-    label: "Foto Proyek",
-    short: "Foto",
-    roles: ["OWNER"],
-    keywords: ["foto", "lokasi"],
-    group: "primary",
-  },
-  {
     id: "owner-kas-besar",
     href: "/transactions",
-    label: "Kas Besar",
-    short: "Besar",
+    label: "Kas",
+    short: "Kas",
     roles: ["OWNER"],
-    keywords: ["kas besar", "transaksi", "tunai", "bank"],
+    activePrefixes: ["/transactions/project"],
+    keywords: ["kas besar", "kas proyek", "transaksi", "tunai", "bank"],
     group: "primary",
   },
   {
-    id: "owner-kas-proyek",
-    href: "/transactions/project",
-    label: "Kas Proyek",
-    short: "Proyek",
+    id: "owner-pembayaran",
+    href: "/pembayaran",
+    label: "Pembayaran",
+    short: "Bayar",
+    roles: ["OWNER", "ADMIN"],
+    activePrefixes: ["/pajak", "/pembayaran/tokped", "/pembayaran/shopee"],
+    keywords: ["pembayaran", "bayar", "pajak", "billing", "setor", "tokped", "shopee"],
+    group: "primary",
+  },
+  {
+    id: "owner-pajak",
+    href: "/pajak",
+    label: "Pajak",
+    short: "Pajak",
+    roles: ["OWNER", "ADMIN"],
+    parentId: "owner-pembayaran",
+    keywords: [
+      "pajak",
+      "kode billing",
+      "id billing",
+      "billing",
+      "ntpn",
+      "ppn",
+      "pph",
+    ],
+    group: "primary",
+  },
+  {
+    id: "owner-tokped",
+    href: "/pembayaran/tokped",
+    label: "Tokped",
+    short: "Tokped",
+    roles: ["OWNER", "ADMIN"],
+    parentId: "owner-pembayaran",
+    keywords: ["tokped", "tokopedia", "marketplace"],
+    group: "primary",
+  },
+  {
+    id: "owner-shopee",
+    href: "/pembayaran/shopee",
+    label: "Shopee",
+    short: "Shopee",
+    roles: ["OWNER", "ADMIN"],
+    parentId: "owner-pembayaran",
+    keywords: ["shopee", "spopy", "marketplace"],
+    group: "primary",
+  },
+  {
+    id: "owner-foto",
+    href: "/foto-proyek",
+    label: "Foto",
+    short: "Foto",
     roles: ["OWNER"],
-    keywords: ["kas proyek"],
+    activePrefixes: ["/pengawas"],
+    keywords: [
+      "foto",
+      "lokasi",
+      "foto pekerjaan",
+      "pengawas",
+      "acuan",
+      "sudut",
+      "unit",
+    ],
     group: "primary",
   },
   {
@@ -81,7 +141,7 @@ export const APP_MENUS: AppMenuItem[] = [
     short: "Lapor",
     roles: ["OWNER"],
     keywords: ["laporan", "export"],
-    group: "primary",
+    group: "secondary",
   },
   {
     id: "owner-users",
@@ -115,6 +175,14 @@ export const APP_MENUS: AppMenuItem[] = [
     keywords: ["kategori"],
     group: "secondary",
   },
+  {
+    id: "owner-materials",
+    href: "/materials",
+    label: "Referensi Material",
+    roles: ["OWNER"],
+    keywords: ["material", "referensi", "bahan", "satuan", "harga", "csv", "alam"],
+    group: "secondary",
+  },
 
   // ——— ADMIN (AdminOK) ———
   {
@@ -127,21 +195,31 @@ export const APP_MENUS: AppMenuItem[] = [
     group: "primary",
   },
   {
-    id: "admin-foto",
-    href: "/foto-proyek",
-    label: "Foto Proyek",
-    short: "Foto",
+    id: "admin-nota-kosong",
+    href: "/admin/nota-kosong",
+    label: "Nota kosong",
+    short: "Blanko",
     roles: ["ADMIN"],
-    keywords: ["foto"],
+    keywords: ["nota kosong", "blanko", "kecamatan", "cetak nota"],
     group: "primary",
   },
   {
-    id: "admin-pekerjaan",
-    href: "/admin/pekerjaan",
-    label: "Menu Pekerjaan",
-    short: "Pekerjaan",
+    id: "admin-foto",
+    href: "/foto-proyek",
+    label: "Foto",
+    short: "Foto",
     roles: ["ADMIN"],
-    keywords: ["pekerjaan", "rehab", "pembangunan", "pengawas", "sudut foto"],
+    activePrefixes: ["/pengawas", "/admin/pekerjaan"],
+    keywords: [
+      "foto",
+      "foto pekerjaan",
+      "menu pekerjaan",
+      "pekerjaan",
+      "rehab",
+      "pembangunan",
+      "pengawas",
+      "sudut foto",
+    ],
     group: "primary",
   },
 
@@ -274,12 +352,30 @@ export const APP_MENUS: AppMenuItem[] = [
     group: "lpj",
   },
   {
+    id: "lpj-progres",
+    href: "progres",
+    label: "Progres Fisik",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
+    keywords: ["progres", "fisik", "target", "deviasi", "minggu"],
+    group: "lpj",
+  },
+  {
     id: "lpj-nota",
     href: "nota",
     label: "Review Nota Mandor",
     parentId: "lpj-project",
     roles: ["OWNER", "ADMIN", "ADMIN_PROYEK"],
     keywords: ["nota", "pecah", "split", "setujui", "approve"],
+    group: "lpj",
+  },
+  {
+    id: "lpj-pengelolaan",
+    href: "pengelolaan",
+    label: "Split Dana Pengelolaan",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK"],
+    keywords: ["pengelolaan", "operasional", "split", "pecah", "bkk"],
     group: "lpj",
   },
   {
@@ -292,12 +388,84 @@ export const APP_MENUS: AppMenuItem[] = [
     group: "lpj",
   },
   {
+    id: "lpj-laporan-harian",
+    href: "laporan-harian",
+    label: "Laporan Harian",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
+    keywords: [
+      "laporan harian",
+      "harian",
+      "cuaca",
+      "material onsite",
+      "kegiatan",
+      "alat",
+    ],
+    group: "lpj",
+  },
+  {
+    id: "lpj-rekap-belanja",
+    href: "rekap-belanja",
+    label: "Rekap Material & Upah",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
+    keywords: ["rekap", "material", "upah", "qty", "belanja", "sisa"],
+    group: "lpj",
+  },
+  {
+    id: "lpj-pembanding-harga",
+    href: "pembanding-harga",
+    label: "Pembanding Harga",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
+    keywords: ["pembanding", "harga", "toko", "material", "survei", "cetak"],
+    group: "lpj",
+  },
+  {
     id: "lpj-pajak",
     href: "pajak",
     label: "Pajak",
     parentId: "lpj-project",
     roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
-    keywords: ["pajak", "ppn", "pph", "plafon"],
+    keywords: ["pajak", "ppn", "pph", "plafon", "bpp", "rekap"],
+    group: "lpj",
+  },
+  {
+    id: "lpj-dana-talangan",
+    href: "dana-talangan",
+    label: "Dana Talangan",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK"],
+    keywords: [
+      "dana talangan",
+      "talangan",
+      "pinjam",
+      "perjanjian",
+      "p2sp",
+      "bku",
+      "bkt",
+    ],
+    group: "lpj",
+  },
+  {
+    id: "lpj-template",
+    href: "template",
+    label: "LPJ Template",
+    parentId: "lpj-project",
+    roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
+    keywords: [
+      "template",
+      "daftar transaksi",
+      "bku",
+      "bb",
+      "bpkt",
+      "bpp",
+      "alt1",
+      "upah",
+      "mingguan",
+      "excel",
+      "cetak",
+    ],
     group: "lpj",
   },
   {
@@ -306,7 +474,7 @@ export const APP_MENUS: AppMenuItem[] = [
     label: "Laporan LPJ",
     parentId: "lpj-project",
     roles: ["OWNER", "ADMIN", "ADMIN_PROYEK", "LPJ_VIEWER"],
-    keywords: ["laporan", "cetak", "bku", "bkt", "bkk", "export"],
+    keywords: ["laporan", "cetak", "bku", "bkt", "bkk", "bpp", "export"],
     group: "lpj",
   },
 ];
@@ -319,7 +487,17 @@ export function menusForRole(role: SessionRole): AppMenuItem[] {
 
 export function primaryMenusForRole(role: SessionRole): AppMenuItem[] {
   return menusForRole(role).filter(
-    (m) => m.group === "primary" || m.group === "mandor",
+    (m) =>
+      (m.group === "primary" || m.group === "mandor") && !m.parentId,
+  );
+}
+
+export function childMenusForParent(
+  parentId: string,
+  role: SessionRole,
+): AppMenuItem[] {
+  return APP_MENUS.filter(
+    (m) => m.parentId === parentId && m.roles.includes(role),
   );
 }
 
@@ -337,9 +515,9 @@ export function ownerMobileMenus(): AppMenuItem[] {
   const ids = [
     "owner-dashboard",
     "owner-projects",
-    "owner-foto",
     "owner-kas-besar",
-    "owner-reports",
+    "owner-pembayaran",
+    "owner-foto",
   ];
-  return APP_MENUS.filter((m) => ids.includes(m.id));
+  return ids.flatMap((id) => APP_MENUS.filter((m) => m.id === id));
 }
