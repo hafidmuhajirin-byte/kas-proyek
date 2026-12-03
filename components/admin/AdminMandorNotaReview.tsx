@@ -44,6 +44,8 @@ export type AdminNotaGroup = {
   parentId: string;
   date: Date | string;
   mandorTotal: number;
+  /** Nominal asli Mandor sebelum koreksi admin (jika ada). */
+  mandorOriginal?: number | null;
   description: string;
   proofUrl: string | null;
   mandorName: string;
