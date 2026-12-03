@@ -31,7 +31,13 @@ Tombol **+ Tambah nota Admin LPJ** membuat transaksi `isAdminLpjNota=true` (+ `i
 
 Catatan: nota Admin LPJ **bukan** bukti belanja Mandor untuk dana Owner. Tidak wajib tautan pencairan. Flag ikut ke BKK anak saat Split Nota.
 
-**Koreksi Owner (tanpa approval):** jika adminok mencatat LPJ padahal yang bayar Owner, di Review Nota Owner bisa **Bayar dari kas Owner**. Aksi ini sekaligus (1) membuat pencairan sebesar nominal nota (kas Owner terpotong) dan (2) mengubah nota jadi bukti Mandor tertaut pencairan itu — pengeluaran Mandor bertambah, **sisa dana Mandor tidak berubah**. Tidak perlu “Buka ulang” meskipun status APPROVED.
+**Alur Dibayar Owner (login Owner):**
+
+1. AdminOK buat nota asli dan pilih **Dibayar Owner** → nota masuk antrian (`ownerApprovalPending`), kas belum dipotong.
+2. Owner buka **Persetujuan Owner** (menu → `/transactions#menunggu-owner`) di Kas Besar, pilih sumber kas (+ Mandor jika perlu) → **Setujui / Bayar**.
+3. Alternatif di **Review Nota**: tombol primer **Bayar dari kas Owner** (juga untuk koreksi nota Admin LPJ yang salah jalur). Tidak perlu “Buka ulang” meskipun APPROVED.
+
+Hasil sama: kas Owner −N, pengeluaran Mandor +N, **sisa dana Mandor tidak berubah**.
 
 Catatan umum:
 

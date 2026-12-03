@@ -81,6 +81,7 @@ export default async function AdminLpjNotaPage({
           breakdownVendor: true,
           isMaterialAlam: true,
           isAdminLpjNota: true,
+          ownerApprovalPending: true,
           isSplitParent: true,
           laborPeriodStart: true,
           laborPeriodEnd: true,
@@ -112,6 +113,7 @@ export default async function AdminLpjNotaPage({
         : Promise.resolve([]),
       isOwner
         ? prisma.cashSource.findMany({
+            where: { type: { not: "CONSULTANT" } },
             orderBy: { name: "asc" },
             select: { id: true, name: true },
           })
@@ -235,6 +237,7 @@ export default async function AdminLpjNotaPage({
       proofUrl: n.proofUrl,
       mandorName: n.createdBy.name,
       isAdminLpjNota: n.isAdminLpjNota,
+      ownerApprovalPending: n.ownerApprovalPending,
       isSplit,
       parentStatus: n.breakdownStatus,
       parentNote: n.breakdownNote,
