@@ -134,8 +134,8 @@ export function repayTalanganAmount(
 
 /**
  * Budget pengembalian: aman untuk sisa bulan; partial dibagi rata per sisa
- * Pengambilan. Semua budget di-floor ke kelipatan jutaan (termasuk gabungan).
- * Sisa < 1 jt dilunasi penuh hanya jika safe mencukupi (hindari residual abadi).
+ * Pengambilan. **Selalu** kelipatan jutaan (1× maupun gabungan, semua proyek).
+ * Sisa debu < 1 jt tidak dibuatkan baris pengembalian (dihapus di repayTalanganAmountSafe).
  */
 export function computeSafeRepayBudget(
   outstandingTotal: number,
@@ -159,22 +159,29 @@ export function computeSafeRepayBudget(
     raw = Math.min(safe, share, owed);
   }
 
-  const budget = floorToJuta(raw);
-  if (budget > 0) return Math.min(budget, owed);
+  // Hanya kelipatan jutaan — tidak ada pengembalian pecahan.
+  return Math.min(floorToJuta(raw), floorToJuta(owed), floorToJuta(safe));
+}
 
-  // Sisa pecahan < 1 jt: lunasi jika aman, supaya net-nol tidak menggantung.
-  if (owed < JUTA && safe >= owed) return owed;
-  return 0;
+/** Hapus sisa outstanding < 1 jt agar tidak muncul baris pengembalian pecahan. */
+export function writeOffSubJutaDust(outstanding: TalanganOutstanding[]): void {
+  for (const row of outstanding) {
+    if (row.remaining > 0 && row.remaining < JUTA) row.remaining = 0;
+  }
+  while (outstanding.length > 0 && outstanding[0]!.remaining <= 0) {
+    outstanding.shift();
+  }
 }
 
 /**
- * Pengembalian adaptif + bulat jutaan saat terbagi 2+.
+ * Pengembalian adaptif; budget selalu bulat jutaan (berlaku semua proyek).
  */
 export function repayTalanganAmountSafe(
   outstanding: TalanganOutstanding[],
   balanceAfterPengambilan: number,
   remainingEvents: TalanganCashEvent[],
 ): { repayTotal: number; slices: Array<{ loanId: string; agreementNo: string; amount: number }> } {
+  writeOffSubJutaDust(outstanding);
   const outstandingTotal = outstanding.reduce(
     (s, r) => s + Math.max(0, Math.round(r.remaining)),
     0,
@@ -185,9 +192,17 @@ export function repayTalanganAmountSafe(
     remainingEvents,
   );
   if (budget <= 0 || outstanding.length === 0) {
+    writeOffSubJutaDust(outstanding);
     return { repayTotal: 0, slices: [] };
   }
-  return repayTalanganAmount(outstanding, budget);
+  const result = repayTalanganAmount(outstanding, budget);
+  writeOffSubJutaDust(outstanding);
+  // Pertahanan: slice hanya kelipatan jutaan
+  const slices = result.slices
+    .map((s) => ({ ...s, amount: floorToJuta(s.amount) }))
+    .filter((s) => s.amount > 0);
+  const repayTotal = slices.reduce((s, x) => s + x.amount, 0);
+  return { repayTotal, slices };
 }
 
 /**

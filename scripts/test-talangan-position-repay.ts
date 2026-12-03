@@ -104,8 +104,19 @@ function main() {
   );
   const fullRound = computeSafeRepayBudget(50_000_000, 100_000_000, []);
   assert(fullRound === 50_000_000, `full round got ${fullRound}`);
+  // Debu <1jt tidak dibayar sebagai baris pengembalian
   const residual = computeSafeRepayBudget(645_530, 1_000_000, []);
-  assert(residual === 645_530, `residual <1jt dilunasi got ${residual}`);
+  assert(residual === 0, `residual <1jt harus 0 got ${residual}`);
+
+  // Semua budget >=1jt harus kelipatan jutaan
+  for (const [owed, bal] of [
+    [50_000_000, 41_064_530],
+    [41_064_530, 41_064_530],
+    [107_293_720, 200_000_000],
+  ] as const) {
+    const b = computeSafeRepayBudget(owed, bal, []);
+    assert(b % 1_000_000 === 0, `budget ${b} dari owed=${owed} tidak bulat juta`);
+  }
 
   console.log("OK talangan by-date + adaptive repay + bulat jutaan + gabung");
 }
