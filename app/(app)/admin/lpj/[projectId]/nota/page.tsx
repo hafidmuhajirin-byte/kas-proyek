@@ -23,9 +23,16 @@ export default async function AdminLpjNotaPage({
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { id: true, name: true, status: true },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      standaloneBookkeeping: true,
+    },
   });
   if (!project || project.status !== "ACTIVE") notFound();
+
+  const isOwner = user.role === "OWNER";
 
   await renumberLaborWeeksByDate(projectId);
 
@@ -53,47 +60,74 @@ export default async function AdminLpjNotaPage({
     expenseLines: { select: expenseLineSelect },
   } as const;
 
-  const [notas, workers, categories] = await Promise.all([
-    prisma.transaction.findMany({
-      where: {
-        projectId,
-        isMandorExpense: true,
-        type: "EXPENSE",
-        splitParentId: null,
-      },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-      select: {
-        id: true,
-        date: true,
-        amount: true,
-        description: true,
-        proofUrl: true,
-        breakdownStatus: true,
-        breakdownNote: true,
-        breakdownVendor: true,
-        isMaterialAlam: true,
-        isAdminLpjNota: true,
-        isSplitParent: true,
-        laborPeriodStart: true,
-        laborPeriodEnd: true,
-        laborWeekIndex: true,
-        _count: { select: { expenseLines: true } },
-        expenseLines: { select: expenseLineSelect },
-        createdBy: { select: { name: true } },
-        category: { select: { name: true } },
-        splitChildren: {
-          orderBy: { splitIndex: "asc" },
-          select: childSelect,
+  const [notas, workers, categories, assignments, cashSources] =
+    await Promise.all([
+      prisma.transaction.findMany({
+        where: {
+          projectId,
+          isMandorExpense: true,
+          type: "EXPENSE",
+          splitParentId: null,
         },
-      },
-    }),
-    prisma.worker.findMany({
-      where: { projectId, active: true },
-      orderBy: { name: "asc" },
-      select: { name: true, role: true, dailyWage: true },
-    }),
-    getExpenseCategories(),
-  ]);
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        select: {
+          id: true,
+          date: true,
+          amount: true,
+          description: true,
+          proofUrl: true,
+          breakdownStatus: true,
+          breakdownNote: true,
+          breakdownVendor: true,
+          isMaterialAlam: true,
+          isAdminLpjNota: true,
+          isSplitParent: true,
+          laborPeriodStart: true,
+          laborPeriodEnd: true,
+          laborWeekIndex: true,
+          _count: { select: { expenseLines: true } },
+          expenseLines: { select: expenseLineSelect },
+          createdBy: { select: { name: true } },
+          category: { select: { name: true } },
+          splitChildren: {
+            orderBy: { splitIndex: "asc" },
+            select: childSelect,
+          },
+        },
+      }),
+      prisma.worker.findMany({
+        where: { projectId, active: true },
+        orderBy: { name: "asc" },
+        select: { name: true, role: true, dailyWage: true },
+      }),
+      getExpenseCategories(),
+      isOwner
+        ? prisma.projectAssignment.findMany({
+            where: {
+              projectId,
+              user: { role: { in: ["MANDOR", "PELAKSANA"] } },
+            },
+            select: { user: { select: { id: true, name: true } } },
+          })
+        : Promise.resolve([]),
+      isOwner
+        ? prisma.cashSource.findMany({
+            orderBy: { name: "asc" },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+  const mandors = assignments
+    .map((a) => ({
+      id: a.user.id,
+      name: a.user.name,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "id"));
+  const cashSourceOptions = cashSources.map((s) => ({
+    id: s.id,
+    name: s.name,
+  }));
 
   const knownWorkers = workers.map((w) => ({
     name: w.name,
@@ -237,6 +271,10 @@ export default async function AdminLpjNotaPage({
           groups={groups}
           knownWorkers={knownWorkers}
           projectId={projectId}
+          isOwner={isOwner}
+          mandors={mandors}
+          cashSources={cashSourceOptions}
+          standaloneBookkeeping={project.standaloneBookkeeping}
         />
       )}
     </div>

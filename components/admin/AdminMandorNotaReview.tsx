@@ -19,7 +19,10 @@ import {
   MandorNotaSplitButton,
   MandorNotaUndoSplitButton,
 } from "@/components/admin/MandorNotaSplitButton";
-import { MandorNotaAdminTools } from "@/components/admin/MandorNotaAdminTools";
+import {
+  MandorNotaAdminTools,
+  type OwnerPayOption,
+} from "@/components/admin/MandorNotaAdminTools";
 
 export type AdminNotaBkk = {
   id: string;
@@ -114,10 +117,18 @@ export function AdminMandorNotaReview({
   groups,
   knownWorkers = [],
   projectId,
+  isOwner = false,
+  mandors = [],
+  cashSources = [],
+  standaloneBookkeeping = false,
 }: {
   groups: AdminNotaGroup[];
   knownWorkers?: KnownWorkerOption[];
   projectId: string;
+  isOwner?: boolean;
+  mandors?: OwnerPayOption[];
+  cashSources?: OwnerPayOption[];
+  standaloneBookkeeping?: boolean;
 }) {
   const router = useRouter();
   const [category, setCategory] = useState<CategoryTab>("material");
@@ -395,6 +406,11 @@ export function AdminMandorNotaReview({
                           parentId={g.parentId}
                           mandorTotal={g.mandorTotal}
                           locked={locked}
+                          isAdminLpjNota={Boolean(g.isAdminLpjNota)}
+                          isOwner={isOwner}
+                          mandors={mandors}
+                          cashSources={cashSources}
+                          standaloneBookkeeping={standaloneBookkeeping}
                         />
                       </div>
                     </div>
