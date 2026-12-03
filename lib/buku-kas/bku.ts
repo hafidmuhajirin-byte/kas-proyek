@@ -37,6 +37,7 @@ import {
   type CashLoanBookInput,
   type TalanganOutstanding,
 } from "@/lib/buku-kas/dana-talangan";
+import { expandRemainingLedgerToTalanganLookAheadEvents } from "@/lib/buku-kas/talangan-lookahead-events";
 
 function uraian(text: string | null | undefined, fallback: string) {
   return rewriteCashBookUraian(text?.trim() || fallback);
@@ -460,11 +461,12 @@ export function buildBkuMonthBlocks(
 
         if (isPengambilanIncome(desc) && talanganOut.length > 0) {
           const bal = cashCarry + totals.monthCashDelta;
-          const remainingEvents = list.slice(ti + 1).map((e) => ({
-            type: e.type,
-            amount: e.amount,
-            description: e.description,
-          }));
+          // Look-ahead = kas nyata sisa bulan (DPP + Terima/Bayar pajak),
+          // supaya pengembalian parsial dan akhir bulan tidak minus.
+          const remainingEvents = expandRemainingLedgerToTalanganLookAheadEvents(
+            list.slice(ti + 1),
+            { immediateTaxCash },
+          );
           const { slices } = repayTalanganAmountSafe(
             talanganOut,
             bal,

@@ -1,5 +1,5 @@
 /**
- * Smoke: urutan by-date + pengembalian adaptif + bulat jutaan.
+ * Smoke: urutan by-date + pengembalian adaptif + bulat jutaan + look-ahead pajak.
  */
 import {
   calendarDayKey,
@@ -10,6 +10,10 @@ import {
   sameDayTalanganRank,
   type TalanganOutstanding,
 } from "@/lib/buku-kas/dana-talangan";
+import {
+  expandLedgerTxToTalanganLookAheadEvents,
+  expandRemainingLedgerToTalanganLookAheadEvents,
+} from "@/lib/buku-kas/talangan-lookahead-events";
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg);
@@ -118,7 +122,79 @@ function main() {
     assert(b % 1_000_000 === 0, `budget ${b} dari owed=${owed} tidak bulat juta`);
   }
 
-  console.log("OK talangan by-date + adaptive repay + bulat jutaan + gabung");
+  // Look-ahead: Bayar PPN immediate mengurangi safe → tidak bayar 100% / overpay
+  // Babussalam-like: bal 100.861.765, expense DPP 81.544.500 + PPN 1.914.000
+  // → end 17.403.265 → floor 17jt (bukan 19jt jika PPN terlewat)
+  const dpp = 81_544_500;
+  const ppn = 1_914_000;
+  const balAfter = 100_861_765;
+  const naiveRem = [{ type: "EXPENSE" as const, amount: dpp }];
+  const naiveSafe = maxSafeRepayBudget(balAfter, naiveRem);
+  assert(naiveSafe === 19_317_265, `naive safe got ${naiveSafe}`);
+  assert(
+    computeSafeRepayBudget(60_000_000, balAfter, naiveRem) === 19_000_000,
+    "naive (tanpa PPN) salah mengizinkan 19jt",
+  );
+
+  const withTaxRem = [
+    { type: "EXPENSE" as const, amount: dpp },
+    { type: "EXPENSE" as const, amount: ppn, description: "Bayar Pajak PPN" },
+  ];
+  const taxSafe = maxSafeRepayBudget(balAfter, withTaxRem);
+  assert(taxSafe === 17_403_265, `tax-aware safe got ${taxSafe}`);
+  const taxBudget = computeSafeRepayBudget(60_000_000, balAfter, withTaxRem);
+  assert(taxBudget === 17_000_000, `partial aman 17jt got ${taxBudget}`);
+  assert(taxBudget < 60_000_000, "tidak bayar 100% jika akhir bulan akan minus");
+
+  // Expand helper: mode 020 (tanpa Terima) → body DPP + Bayar PPN
+  const gross = 19_140_000; // DPP 17.4jt + PPN 1.74jt contoh
+  const taxBase = 17_400_000;
+  const expanded = expandLedgerTxToTalanganLookAheadEvents(
+    {
+      type: "EXPENSE",
+      amount: gross,
+      description: "Nota material",
+      categoryName: "Belanja Bahan Bangunan",
+      priceIncludesPpn: true,
+      taxBaseAmount: taxBase,
+      fakturPpnCode: "020",
+      breakdownStatus: "APPROVED",
+      isMandorExpense: true,
+      schoolOwnership: "NEGERI",
+    },
+    { immediateTaxCash: true },
+  );
+  const expSum = expanded
+    .filter((e) => e.type === "EXPENSE")
+    .reduce((s, e) => s + e.amount, 0);
+  const incSum = expanded
+    .filter((e) => e.type === "INCOME")
+    .reduce((s, e) => s + e.amount, 0);
+  assert(expanded.some((e) => e.type === "EXPENSE" && e.amount === taxBase), "DPP body");
+  assert(incSum === 0, `020 tanpa Terima, got inc ${incSum}`);
+  assert(expSum > taxBase, `harus ada Bayar PPN di atas DPP, expSum=${expSum}`);
+
+  // flatMap remaining
+  const flat = expandRemainingLedgerToTalanganLookAheadEvents(
+    [
+      { type: "INCOME", amount: 10_000_000, description: "Pengambilan Ke-4" },
+      {
+        type: "EXPENSE",
+        amount: 5_000_000,
+        description: "Semen",
+        categoryName: "Belanja Bahan Bangunan",
+        breakdownStatus: "APPROVED",
+        isMandorExpense: true,
+      },
+    ],
+    { immediateTaxCash: true },
+  );
+  assert(flat[0]?.type === "INCOME" && flat[0].amount === 10_000_000, "income first");
+  assert(flat.some((e) => e.type === "EXPENSE"), "expense expanded");
+
+  console.log(
+    "OK talangan by-date + adaptive repay + bulat jutaan + gabung + tax look-ahead",
+  );
 }
 
 main();
