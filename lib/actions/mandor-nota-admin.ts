@@ -1,7 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { canBreakDownMandorExpense, requireSession } from "@/lib/auth";
+import {
+  canBreakDownMandorExpense,
+  requireOwner,
+  requireSession,
+} from "@/lib/auth";
+import {
+  getChannelCashBalance,
+  getGlobalCashBalance,
+  getProjectCashBalance,
+} from "@/lib/balance";
 import {
   attendanceAuditNote,
   laborPayrollPeriodKey,
@@ -9,6 +18,8 @@ import {
 import { formatRupiah, parseRupiahInput } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/actions/projects";
+
+const ADMIN_LPJ_PREFIX = "[Admin LPJ]";
 
 function revalidateMandorNota(projectId: string | null | undefined, txId: string) {
   revalidatePath("/transactions");
@@ -41,9 +52,13 @@ async function loadNotaGroup(parentId: string) {
       id: true,
       projectId: true,
       amount: true,
+      date: true,
+      description: true,
       breakdownStatus: true,
       breakdownNote: true,
       isMandorExpense: true,
+      isAdminLpjNota: true,
+      linkedMandorDisbursementId: true,
       isSplitParent: true,
       splitParentId: true,
       splitChildren: {
@@ -52,6 +67,8 @@ async function loadNotaGroup(parentId: string) {
           amount: true,
           breakdownStatus: true,
           laborWeekIndex: true,
+          isAdminLpjNota: true,
+          description: true,
           expenseLines: { select: { amount: true } },
         },
       },
@@ -84,6 +101,14 @@ async function loadNotaGroup(parentId: string) {
         ];
 
   return { parent, bkks };
+}
+
+function stripAdminLpjPrefix(description: string): string {
+  const trimmed = description.trim();
+  if (trimmed.startsWith(ADMIN_LPJ_PREFIX)) {
+    return trimmed.slice(ADMIN_LPJ_PREFIX.length).trim() || trimmed;
+  }
+  return trimmed;
 }
 
 function hasApprovedStatus(
@@ -223,4 +248,178 @@ export async function deleteMandorNotaAction(
 
   revalidateMandorNota(parent.projectId, parent.id);
   return { success: "Nota Mandor dihapus." };
+}
+
+/**
+ * Owner bayar nota Admin LPJ dari kas sendiri:
+ * buat pencairan N + jadikan bukti Mandor N → kas Owner −N, pengeluaran Mandor +N,
+ * sisa dana Mandor tidak berubah. Tanpa approval / buka ulang.
+ */
+export async function ownerPayAdminLpjAsMandorAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireOwner();
+
+  const parentId = String(formData.get("parentId") ?? "");
+  const mandorId = String(formData.get("mandorId") ?? "");
+  const cashSourceId = String(formData.get("cashSourceId") ?? "");
+  let fromGlobal = formData.get("isFromGlobalCash") === "on";
+
+  if (!parentId || !mandorId || !cashSourceId) {
+    return { error: "Nota, mandor, dan sumber kas wajib." };
+  }
+
+  const group = await loadNotaGroup(parentId);
+  if (!group) return { error: "Nota tidak ditemukan." };
+
+  const { parent, bkks } = group;
+  if (!parent.isAdminLpjNota) {
+    return { error: "Hanya nota Admin LPJ yang bisa dikoreksi lewat aksi ini." };
+  }
+  if (parent.linkedMandorDisbursementId) {
+    return { error: "Nota sudah tertaut pencairan Mandor." };
+  }
+  if (!parent.projectId) {
+    return { error: "Nota tidak terhubung ke proyek." };
+  }
+
+  const projectId = parent.projectId;
+  const amount = parent.amount;
+  if (amount <= 0) return { error: "Nominal nota tidak valid." };
+
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { standaloneBookkeeping: true, name: true },
+  });
+  if (!project) return { error: "Proyek tidak ditemukan." };
+  if (project.standaloneBookkeeping) {
+    fromGlobal = false;
+  }
+
+  const assignment = await prisma.projectAssignment.findUnique({
+    where: { userId_projectId: { userId: mandorId, projectId } },
+  });
+  if (!assignment) {
+    return { error: "Mandor belum ditugaskan ke proyek ini." };
+  }
+
+  const mandor = await prisma.user.findFirst({
+    where: { id: mandorId, role: { in: ["MANDOR", "PELAKSANA"] } },
+  });
+  if (!mandor) return { error: "User bukan Mandor / Pelaksana." };
+
+  const source = await prisma.cashSource.findUnique({
+    where: { id: cashSourceId },
+  });
+  if (!source) return { error: "Sumber kas tidak ditemukan." };
+
+  const category = await prisma.category.findFirst({
+    where: { name: "Pencairan ke Mandor", type: "EXPENSE" },
+  });
+  if (!category) {
+    return { error: "Kategori 'Pencairan ke Mandor' belum ada. Jalankan seed." };
+  }
+
+  if (project.standaloneBookkeeping) {
+    const projectCash = await getProjectCashBalance(projectId);
+    if (amount > Math.max(0, projectCash)) {
+      return {
+        error: `Kas proyek mandiri tidak cukup (tersedia ${formatRupiah(Math.max(0, projectCash))}).`,
+      };
+    }
+  } else if (fromGlobal) {
+    const global = await getGlobalCashBalance();
+    if (amount > global) {
+      return {
+        error: `Kas besar tidak cukup (tersedia ${formatRupiah(global)}).`,
+      };
+    }
+  } else {
+    const channel = await getChannelCashBalance(cashSourceId);
+    if (amount > channel) {
+      return {
+        error: `Saldo sumber tidak cukup (tersedia ${formatRupiah(channel)}).`,
+      };
+    }
+  }
+
+  const last = await prisma.mandorDisbursement.findFirst({
+    where: { projectId, mandorId },
+    orderBy: { sequence: "desc" },
+  });
+  const sequence = (last?.sequence ?? 0) + 1;
+  const cleanDesc = stripAdminLpjPrefix(parent.description);
+  const label = `Koreksi Owner bayar — ${cleanDesc}`.slice(0, 120);
+  const date = parent.date;
+
+  try {
+    await prisma.$transaction(async (db) => {
+      const cairTx = await db.transaction.create({
+        data: {
+          date,
+          type: "EXPENSE",
+          amount,
+          description: `Pencairan ${label} ke ${mandor.name}`,
+          projectId,
+          cashSourceId,
+          categoryId: category.id,
+          createdById: user.id,
+          isFromGlobalCash: fromGlobal,
+          isMandorDisbursement: true,
+        },
+      });
+
+      const disbursement = await db.mandorDisbursement.create({
+        data: {
+          date,
+          label,
+          sequence,
+          amount,
+          description: `Owner bayar nota Admin LPJ: ${cleanDesc}`,
+          projectId,
+          mandorId,
+          cashSourceId,
+          transactionId: cairTx.id,
+        },
+      });
+
+      const idsToConvert = [
+        parent.id,
+        ...bkks.map((b) => b.id).filter((id) => id !== parent.id),
+      ];
+
+      for (const id of idsToConvert) {
+        const row =
+          id === parent.id
+            ? parent
+            : parent.splitChildren.find((c) => c.id === id);
+        const nextDesc = row
+          ? stripAdminLpjPrefix(row.description)
+          : cleanDesc;
+        await db.transaction.update({
+          where: { id },
+          data: {
+            isAdminLpjNota: false,
+            linkedMandorDisbursementId: disbursement.id,
+            description: nextDesc,
+          },
+        });
+      }
+    });
+  } catch (e) {
+    return {
+      error:
+        e instanceof Error
+          ? `Gagal koreksi Owner bayar: ${e.message}`
+          : "Gagal koreksi Owner bayar.",
+    };
+  }
+
+  revalidateMandorNota(projectId, parent.id);
+  revalidatePath("/dashboard");
+  revalidatePath("/admin-proyek");
+  return {
+    success: `Kas Owner dipotong ${formatRupiah(amount)}; pengeluaran Mandor bertambah (sisa dana Mandor tidak berubah).`,
+  };
 }

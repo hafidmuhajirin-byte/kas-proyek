@@ -31,6 +31,8 @@ Tombol **+ Tambah nota Admin LPJ** membuat transaksi `isAdminLpjNota=true` (+ `i
 
 Catatan: nota Admin LPJ **bukan** bukti belanja Mandor untuk dana Owner. Tidak wajib tautan pencairan. Flag ikut ke BKK anak saat Split Nota.
 
+**Koreksi Owner (tanpa approval):** jika adminok mencatat LPJ padahal yang bayar Owner, di Review Nota Owner bisa **Bayar dari kas Owner**. Aksi ini sekaligus (1) membuat pencairan sebesar nominal nota (kas Owner terpotong) dan (2) mengubah nota jadi bukti Mandor tertaut pencairan itu — pengeluaran Mandor bertambah, **sisa dana Mandor tidak berubah**. Tidak perlu “Buka ulang” meskipun status APPROVED.
+
 Catatan umum:
 
 - Pecah isi ≠ Split Nota. Satu nota di bawah 2 jt cukup dipecah isinya (contoh Hebel/besi).

@@ -4,22 +4,35 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   deleteMandorNotaAction,
+  ownerPayAdminLpjAsMandorAction,
   updateMandorNotaAmountAction,
 } from "@/lib/actions/mandor-nota-admin";
 import type { FormState } from "@/lib/actions/projects";
 import { formatNumberId, formatRupiah } from "@/lib/money";
 import { Alert, btnSecondaryClass } from "@/components/ui";
 
-type MenuAction = "edit" | "delete" | null;
+type MenuAction = "edit" | "delete" | "ownerPay" | null;
+
+export type OwnerPayOption = { id: string; name: string };
 
 export function MandorNotaAdminTools({
   parentId,
   mandorTotal,
   locked,
+  isAdminLpjNota = false,
+  isOwner = false,
+  mandors = [],
+  cashSources = [],
+  standaloneBookkeeping = false,
 }: {
   parentId: string;
   mandorTotal: number;
   locked: boolean;
+  isAdminLpjNota?: boolean;
+  isOwner?: boolean;
+  mandors?: OwnerPayOption[];
+  cashSources?: OwnerPayOption[];
+  standaloneBookkeeping?: boolean;
 }) {
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -27,6 +40,8 @@ export function MandorNotaAdminTools({
   const [active, setActive] = useState<MenuAction>(null);
   const [amountInput, setAmountInput] = useState(formatNumberId(mandorTotal));
   const [confirmText, setConfirmText] = useState("");
+  const [mandorId, setMandorId] = useState(mandors[0]?.id ?? "");
+  const [cashSourceId, setCashSourceId] = useState(cashSources[0]?.id ?? "");
 
   const [editState, editAction, editPending] = useActionState(
     updateMandorNotaAmountAction,
@@ -36,23 +51,39 @@ export function MandorNotaAdminTools({
     deleteMandorNotaAction,
     {} as FormState,
   );
+  const [payState, payAction, payPending] = useActionState(
+    ownerPayAdminLpjAsMandorAction,
+    {} as FormState,
+  );
+
+  const canOwnerPay =
+    isOwner && isAdminLpjNota && mandors.length > 0 && cashSources.length > 0;
+  const showLockedOnly = locked && !canOwnerPay;
 
   useEffect(() => {
     setAmountInput(formatNumberId(mandorTotal));
   }, [mandorTotal]);
 
   useEffect(() => {
-    if (editState.success || deleteState.success) {
+    if (!mandorId && mandors[0]?.id) setMandorId(mandors[0].id);
+  }, [mandors, mandorId]);
+
+  useEffect(() => {
+    if (!cashSourceId && cashSources[0]?.id) setCashSourceId(cashSources[0].id);
+  }, [cashSources, cashSourceId]);
+
+  useEffect(() => {
+    if (editState.success || deleteState.success || payState.success) {
       router.refresh();
       if (deleteState.success) {
         setActive(null);
         setConfirmText("");
       }
-      if (editState.success) {
+      if (editState.success || payState.success) {
         setActive(null);
       }
     }
-  }, [editState.success, deleteState.success, router]);
+  }, [editState.success, deleteState.success, payState.success, router]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -65,7 +96,7 @@ export function MandorNotaAdminTools({
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [menuOpen]);
 
-  if (locked) {
+  if (showLockedOnly) {
     return (
       <span className="text-[10px] text-[var(--ink-faint)]">
         Buka ulang untuk ubah/hapus
@@ -88,34 +119,130 @@ export function MandorNotaAdminTools({
       {menuOpen ? (
         <div
           role="menu"
-          className="absolute right-0 z-40 mt-1 min-w-[9rem] rounded-md border border-[var(--line)] bg-white py-1 shadow-md"
+          className="absolute right-0 z-40 mt-1 min-w-[11rem] rounded-md border border-[var(--line)] bg-white py-1 shadow-md"
         >
-          <button
-            type="button"
-            role="menuitem"
-            className="block w-full px-3 py-1.5 text-left text-xs hover:bg-[var(--paper-tint)]"
-            onClick={() => {
-              setActive("edit");
-              setMenuOpen(false);
-            }}
-          >
-            Ubah nominal
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="block w-full px-3 py-1.5 text-left text-xs text-rose-800 hover:bg-rose-50"
-            onClick={() => {
-              setActive("delete");
-              setMenuOpen(false);
-            }}
-          >
-            Hapus nota
-          </button>
+          {canOwnerPay ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="block w-full px-3 py-1.5 text-left text-xs hover:bg-[var(--paper-tint)]"
+              onClick={() => {
+                setActive("ownerPay");
+                setMenuOpen(false);
+              }}
+            >
+              Bayar dari kas Owner
+            </button>
+          ) : null}
+          {!locked ? (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                className="block w-full px-3 py-1.5 text-left text-xs hover:bg-[var(--paper-tint)]"
+                onClick={() => {
+                  setActive("edit");
+                  setMenuOpen(false);
+                }}
+              >
+                Ubah nominal
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="block w-full px-3 py-1.5 text-left text-xs text-rose-800 hover:bg-rose-50"
+                onClick={() => {
+                  setActive("delete");
+                  setMenuOpen(false);
+                }}
+              >
+                Hapus nota
+              </button>
+            </>
+          ) : null}
+          {locked && canOwnerPay ? (
+            <p className="border-t border-[var(--line-soft)] px-3 py-1.5 text-[10px] text-[var(--ink-faint)]">
+              Ubah/hapus: buka ulang dulu
+            </p>
+          ) : null}
         </div>
       ) : null}
 
-      {active === "edit" ? (
+      {active === "ownerPay" && canOwnerPay ? (
+        <form
+          action={payAction}
+          className="absolute right-0 z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-md border border-[var(--line)] bg-white p-3 shadow-md"
+        >
+          <input type="hidden" name="parentId" value={parentId} />
+          <p className="text-xs font-medium text-[var(--ink)]">
+            Bayar dari kas Owner
+          </p>
+          <p className="text-[10px] leading-snug text-[var(--ink-muted)]">
+            Potong kas Owner {formatRupiah(mandorTotal)}, pengeluaran Mandor
+            bertambah, sisa dana Mandor tidak berubah. Tanpa approval.
+          </p>
+          <label className="block text-[10px] text-[var(--ink-muted)]">
+            Mandor
+            <select
+              name="mandorId"
+              value={mandorId}
+              onChange={(e) => setMandorId(e.target.value)}
+              className="mt-0.5 w-full rounded border border-[var(--line)] px-2 py-1.5 text-sm"
+              required
+            >
+              {mandors.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-[10px] text-[var(--ink-muted)]">
+            Sumber kas
+            <select
+              name="cashSourceId"
+              value={cashSourceId}
+              onChange={(e) => setCashSourceId(e.target.value)}
+              className="mt-0.5 w-full rounded border border-[var(--line)] px-2 py-1.5 text-sm"
+              required
+            >
+              {cashSources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!standaloneBookkeeping ? (
+            <label className="flex items-center gap-2 text-[10px] text-[var(--ink-muted)]">
+              <input type="checkbox" name="isFromGlobalCash" />
+              Dari kas besar
+            </label>
+          ) : null}
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={payPending}
+              className={`${btnSecondaryClass} flex-1 text-xs disabled:opacity-60`}
+            >
+              {payPending ? "…" : "Simpan koreksi"}
+            </button>
+            <button
+              type="button"
+              className="text-xs text-[var(--ink-muted)] underline"
+              onClick={() => setActive(null)}
+            >
+              Batal
+            </button>
+          </div>
+          {payState.error ? <Alert>{payState.error}</Alert> : null}
+          {payState.success ? (
+            <Alert tone="success">{payState.success}</Alert>
+          ) : null}
+        </form>
+      ) : null}
+
+      {active === "edit" && !locked ? (
         <form
           action={editAction}
           className="absolute right-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-md border border-[var(--line)] bg-white p-3 shadow-md"
@@ -163,7 +290,7 @@ export function MandorNotaAdminTools({
         </form>
       ) : null}
 
-      {active === "delete" ? (
+      {active === "delete" && !locked ? (
         <form
           action={deleteAction}
           className="absolute right-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-md border border-rose-200 bg-white p-3 shadow-md"
