@@ -44,10 +44,13 @@ export type AdminNotaGroup = {
   parentId: string;
   date: Date | string;
   mandorTotal: number;
+  /** Nominal asli Mandor sebelum koreksi admin (jika ada). */
+  mandorOriginal?: number | null;
   description: string;
   proofUrl: string | null;
   mandorName: string;
   isAdminLpjNota?: boolean;
+  ownerApprovalPending?: boolean;
   isSplit: boolean;
   parentStatus: BreakdownStatus;
   parentNote: string | null;
@@ -369,6 +372,11 @@ export function AdminMandorNotaReview({
                               Admin LPJ
                             </span>
                           ) : null}
+                          {g.ownerApprovalPending ? (
+                            <span className="ml-1.5 rounded border border-amber-300 bg-amber-50 px-1 py-0.5 text-[10px] font-normal text-amber-900">
+                              Menunggu Owner
+                            </span>
+                          ) : null}
                         </p>
                         <p className="mt-0.5">
                           Pajak {formatRupiah(g.taxAmount)}
@@ -407,6 +415,7 @@ export function AdminMandorNotaReview({
                           mandorTotal={g.mandorTotal}
                           locked={locked}
                           isAdminLpjNota={Boolean(g.isAdminLpjNota)}
+                          ownerApprovalPending={Boolean(g.ownerApprovalPending)}
                           isOwner={isOwner}
                           mandors={mandors}
                           cashSources={cashSources}
