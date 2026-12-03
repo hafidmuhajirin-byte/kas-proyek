@@ -1,30 +1,16 @@
 import { prisma } from "@/lib/prisma";
+import { getProjectCashBalance } from "@/lib/balance";
+import {
+  computeMandorFund,
+  namesMatch,
+  type MandorFundSummary,
+} from "@/lib/mandor-fund-math";
 
-export type MandorFundSummary = {
-  projectId: string;
-  mandorId: string;
-  totalCair: number;
-  totalBukti: number;
-  /** cair - bukti; >0 tanggungan mandor; <0 overspend */
-  sisa: number;
-};
+export type { MandorFundSummary };
+export { computeMandorFund, namesMatch } from "@/lib/mandor-fund-math";
 
-function key(projectId: string, mandorId: string) {
+function pairKey(projectId: string, mandorId: string) {
   return `${projectId}::${mandorId}`;
-}
-
-/** Samakan "Bpk Istiadi" dengan nama user Mandor. */
-export function namesMatch(a: string, b: string): boolean {
-  const n = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  const x = n(a);
-  const y = n(b);
-  if (!x || !y) return false;
-  return x === y || x.includes(y) || y.includes(x);
 }
 
 export async function getMandorFundSummary(
@@ -33,7 +19,7 @@ export async function getMandorFundSummary(
 ): Promise<MandorFundSummary> {
   const map = await getMandorFundSummariesFor([{ projectId, mandorId }]);
   return (
-    map.get(key(projectId, mandorId)) ?? {
+    map.get(pairKey(projectId, mandorId)) ?? {
       projectId,
       mandorId,
       totalCair: 0,
@@ -43,7 +29,7 @@ export async function getMandorFundSummary(
   );
 }
 
-/** Batch: pencairan MandorDisbursement + termin pemborong (nama cocok). */
+/** Batch ringkasan dana Mandor per pasangan proyek–mandor. */
 export async function getMandorFundSummariesFor(
   pairs: Array<{ projectId: string; mandorId: string }>,
 ): Promise<Map<string, MandorFundSummary>> {
@@ -53,78 +39,53 @@ export async function getMandorFundSummariesFor(
   const projectIds = [...new Set(pairs.map((p) => p.projectId))];
   const mandorIds = [...new Set(pairs.map((p) => p.mandorId))];
 
-  const [cairRows, buktiRows, mandors, contractors] = await Promise.all([
-    prisma.mandorDisbursement.groupBy({
-      by: ["projectId", "mandorId"],
+  const [disbursements, proofs] = await Promise.all([
+    prisma.mandorDisbursement.findMany({
       where: { projectId: { in: projectIds }, mandorId: { in: mandorIds } },
-      _sum: { amount: true },
+      select: {
+        id: true,
+        projectId: true,
+        mandorId: true,
+        amount: true,
+        transactionId: true,
+      },
     }),
-    prisma.transaction.groupBy({
-      by: ["projectId", "createdById"],
+    prisma.transaction.findMany({
       where: {
         projectId: { in: projectIds },
-        createdById: { in: mandorIds },
         type: "EXPENSE",
         isMandorExpense: true,
+        // Nota Admin LPJ tidak masuk Ringkasan dana Owner / totalBukti Mandor
+        isAdminLpjNota: false,
+        // BKK hasil split tidak dihitung — dana Mandor dari upload asli saja
+        splitParentId: null,
       },
-      _sum: { amount: true },
-    }),
-    prisma.user.findMany({
-      where: { id: { in: mandorIds } },
-      select: { id: true, name: true },
-    }),
-    prisma.contractor.findMany({
-      where: { projectId: { in: projectIds } },
       select: {
+        amount: true,
         projectId: true,
-        name: true,
-        advances: { select: { amount: true } },
-        expenses: { select: { amount: true } },
+        createdById: true,
+        linkedMandorDisbursementId: true,
+        linkedContractorAdvanceId: true,
       },
     }),
   ]);
 
-  const cairMap = new Map(
-    cairRows.map((r) => [key(r.projectId, r.mandorId), r._sum.amount ?? 0]),
-  );
-  const buktiMap = new Map(
-    buktiRows.map((r) => [
-      key(r.projectId!, r.createdById),
-      r._sum.amount ?? 0,
-    ]),
-  );
-  const nameById = new Map(mandors.map((m) => [m.id, m.name]));
-
   for (const p of pairs) {
-    const k = key(p.projectId, p.mandorId);
-    const mandorName = nameById.get(p.mandorId) ?? "";
-    const contractor = contractors.find(
-      (c) =>
-        c.projectId === p.projectId && namesMatch(c.name, mandorName),
-    );
-    const fromTermin = contractor
-      ? contractor.advances.reduce((s, a) => s + a.amount, 0)
-      : 0;
-    const fromBuktiPemborong = contractor
-      ? contractor.expenses.reduce((s, e) => s + e.amount, 0)
-      : 0;
-
-    const totalCair = (cairMap.get(k) ?? 0) + fromTermin;
-    const totalBukti = (buktiMap.get(k) ?? 0) + fromBuktiPemborong;
-    map.set(k, {
+    const summary = computeMandorFund({
       projectId: p.projectId,
       mandorId: p.mandorId,
-      totalCair,
-      totalBukti,
-      sisa: totalCair - totalBukti,
+      disbursements,
+      proofs,
     });
+    map.set(pairKey(p.projectId, p.mandorId), summary);
   }
+
   return map;
 }
 
 export async function getOverspendAlarms() {
   const assignments = await prisma.projectAssignment.findMany({
-    where: { user: { role: "MANDOR" } },
+    where: { user: { role: { in: ["MANDOR", "PELAKSANA"] } } },
     select: { projectId: true, userId: true },
   });
 
@@ -164,4 +125,104 @@ export async function getOverspendAlarms() {
     totalBukti: p.totalBukti,
     overspend: -p.sisa,
   }));
+}
+
+export type MandorFundMonitorRow = {
+  projectId: string;
+  projectName: string;
+  mandorId: string;
+  mandorName: string;
+  /** Nilai kontrak / SPK — per proyek. */
+  nilaiSpk: number;
+  /** Total pembayaran klien (INCOME, bukan setoran pribadi) — per proyek. */
+  bayarKlien: number;
+  /** Sisa saldo kas proyek (dana Owner di proyek) — per proyek. */
+  sisaSaldoOwner: number;
+  totalCair: number;
+  totalBukti: number;
+  sisa: number;
+};
+
+/** Pantauan Owner: Cair / Bukti / Sisa per Mandor yang punya aktivitas. */
+export async function getMandorFundMonitorRows(): Promise<
+  MandorFundMonitorRow[]
+> {
+  const assignments = await prisma.projectAssignment.findMany({
+    where: { user: { role: { in: ["MANDOR", "PELAKSANA"] } } },
+    select: { projectId: true, userId: true },
+  });
+
+  const summaries = await getMandorFundSummariesFor(
+    assignments.map((a) => ({
+      projectId: a.projectId,
+      mandorId: a.userId,
+    })),
+  );
+
+  const active = [...summaries.values()].filter(
+    (s) => s.totalCair > 0 || s.totalBukti > 0,
+  );
+  if (active.length === 0) return [];
+
+  const projectIds = [...new Set(active.map((p) => p.projectId))];
+  const mandorIds = [...new Set(active.map((p) => p.mandorId))];
+
+  const [projects, mandors, projectBalances, clientIncomeGroups] =
+    await Promise.all([
+      prisma.project.findMany({
+        where: { id: { in: projectIds } },
+        select: { id: true, name: true, contractValue: true },
+      }),
+      prisma.user.findMany({
+        where: { id: { in: mandorIds } },
+        select: { id: true, name: true },
+      }),
+      Promise.all(
+        projectIds.map(async (id) => ({
+          id,
+          balance: await getProjectCashBalance(id),
+        })),
+      ),
+      prisma.transaction.groupBy({
+        by: ["projectId"],
+        where: {
+          projectId: { in: projectIds },
+          type: "INCOME",
+          isOwnerPersonal: false,
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+
+  const projectName = new Map(projects.map((p) => [p.id, p.name]));
+  const nilaiSpkByProject = new Map(
+    projects.map((p) => [p.id, p.contractValue]),
+  );
+  const mandorName = new Map(mandors.map((m) => [m.id, m.name]));
+  const saldoOwnerByProject = new Map(
+    projectBalances.map((p) => [p.id, p.balance]),
+  );
+  const bayarKlienByProject = new Map(
+    clientIncomeGroups
+      .filter((g) => g.projectId != null)
+      .map((g) => [g.projectId!, g._sum.amount ?? 0]),
+  );
+
+  return active
+    .map((p) => ({
+      projectId: p.projectId,
+      projectName: projectName.get(p.projectId) ?? "Proyek",
+      mandorId: p.mandorId,
+      mandorName: mandorName.get(p.mandorId) ?? "Mandor",
+      nilaiSpk: nilaiSpkByProject.get(p.projectId) ?? 0,
+      bayarKlien: bayarKlienByProject.get(p.projectId) ?? 0,
+      sisaSaldoOwner: saldoOwnerByProject.get(p.projectId) ?? 0,
+      totalCair: p.totalCair,
+      totalBukti: p.totalBukti,
+      sisa: p.sisa,
+    }))
+    .sort((a, b) => {
+      if (a.sisa !== b.sisa) return a.sisa - b.sisa;
+      return a.projectName.localeCompare(b.projectName, "id");
+    });
 }

@@ -1,58 +1,49 @@
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "@/lib/generated/prisma/client";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import "dotenv/config";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-function createAdapter() {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error(
-      "DATABASE_URL belum diatur (contoh mysql://user:pass@127.0.0.1:3306/kas_proyek)",
-    );
-  }
-
-  const parsed = new URL(url);
-  const database = parsed.pathname.replace(/^\//, "").split("?")[0];
-  const socketPath =
-    process.env.MYSQL_SOCKET ||
-    parsed.searchParams.get("socket") ||
-    parsed.searchParams.get("socketPath") ||
-    undefined;
-
-  // Shared hosting: "localhost" sering gagal (IPv6/socket). Prefer 127.0.0.1 untuk TCP.
-  let host = parsed.hostname || "127.0.0.1";
-  if (host === "localhost" && !socketPath) {
-    host = "127.0.0.1";
-  }
-
-  if (socketPath) {
-    return new PrismaMariaDb({
-      socketPath,
-      user: decodeURIComponent(parsed.username),
-      password: decodeURIComponent(parsed.password),
-      database,
-      connectionLimit: 5,
-    });
-  }
-
-  return new PrismaMariaDb({
-    host,
-    port: Number(parsed.port || 3306),
-    user: decodeURIComponent(parsed.username),
-    password: decodeURIComponent(parsed.password),
-    database,
-    connectionLimit: 5,
-  });
+function parseDbUrl(url: string) {
+  const u = new URL(url);
+  return {
+    host: u.hostname || "127.0.0.1",
+    port: parseInt(u.port || "3306", 10),
+    user: decodeURIComponent(u.username),
+    password: decodeURIComponent(u.password),
+    database: u.pathname.replace(/^\//, "").split("?")[0],
+  };
 }
 
 function createPrismaClient() {
-  return new PrismaClient({ adapter: createAdapter() });
+  const rawUrl = process.env.DATABASE_URL ?? "";
+  const db = parseDbUrl(rawUrl);
+  const adapter = new PrismaMariaDb({
+    host: db.host,
+    port: db.port,
+    user: db.user,
+    password: db.password,
+    database: db.database,
+    connectionLimit: 30,
+    acquireTimeout: 8000,
+    connectTimeout: 8000,
+    socketTimeout: 30000,
+    compress: false,
+    ssl: false,
+    allowPublicKeyRetrieval: true,
+  });
+  const opts: any = {
+    adapter,
+    log:
+      process.env.NODE_ENV === "development"
+        ? ["query", "warn", "error"]
+        : ["error"],
+  };
+  return new PrismaClient(opts);
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;

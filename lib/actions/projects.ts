@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getProjectCashBalance } from "@/lib/balance";
+import { resolveMapPointInput } from "@/lib/maps-link";
 import { formatRupiah, parseRupiahInput } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import {
@@ -101,25 +102,47 @@ export async function createProjectAction(
     return { error: "Mode pembayaran tidak valid." };
   }
 
+  const standaloneBookkeeping =
+    formData.get("standaloneBookkeeping") === "on" ||
+    formData.get("standaloneBookkeeping") === "1";
+
   // Kerja dulu bayar di akhir: tidak memakai nilai kontrak; saldo awal selalu 0
-  if (billingMode === "PAY_AT_END") {
+  // (kecuali proyek mandiri — tetap boleh punya saldo proyek)
+  if (billingMode === "PAY_AT_END" && !standaloneBookkeeping) {
     contractValue = 0;
     openingBalance = 0;
   }
+  if (billingMode === "PAY_AT_END" && standaloneBookkeeping) {
+    contractValue = 0;
+  }
+
+  const mapPoint = await resolveMapPointInput(
+    String(formData.get("mapPoint") ?? ""),
+  );
+  if (!mapPoint.ok) return { error: mapPoint.error };
 
   await prisma.project.create({
     data: {
       name,
       location,
+      latitude: mapPoint.point?.latitude ?? null,
+      longitude: mapPoint.point?.longitude ?? null,
       notes,
       status,
       billingMode,
       openingBalance,
       contractValue,
+      standaloneBookkeeping,
     },
   });
   revalidatePath("/projects");
   revalidatePath("/dashboard");
+  if (standaloneBookkeeping) {
+    return {
+      success:
+        "Proyek mandiri dibuat. Kas terpisah dari kas besar Owner — tugaskan Admin Proyek, Mandor, dan ADM Foto.",
+    };
+  }
   return {
     success:
       billingMode === "PAY_AT_END"
@@ -160,9 +183,17 @@ export async function updateProjectAction(
     return { error: "Mode pembayaran tidak valid." };
   }
 
-  if (billingMode === "PAY_AT_END") {
+  const existing = await prisma.project.findUnique({
+    where: { id },
+    select: { standaloneBookkeeping: true },
+  });
+  if (!existing) return { error: "Proyek tidak ditemukan." };
+
+  if (billingMode === "PAY_AT_END" && !existing.standaloneBookkeeping) {
     contractValue = 0;
     openingBalance = 0;
+  } else if (billingMode === "PAY_AT_END" && existing.standaloneBookkeeping) {
+    contractValue = 0;
   } else {
     const paid = await prisma.transaction.aggregate({
       where: {
@@ -185,11 +216,19 @@ export async function updateProjectAction(
     if (block) return { error: block };
   }
 
+  const mapPoint = await resolveMapPointInput(
+    String(formData.get("mapPoint") ?? ""),
+  );
+  if (!mapPoint.ok) return { error: mapPoint.error };
+
+  // standaloneBookkeeping tidak bisa diubah setelah dibuat
   await prisma.project.update({
     where: { id },
     data: {
       name,
       location,
+      latitude: mapPoint.point?.latitude ?? null,
+      longitude: mapPoint.point?.longitude ?? null,
       notes,
       status,
       billingMode,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import {
   Alert,
@@ -24,18 +25,31 @@ import {
 } from "@/lib/project-schedule";
 import { tidyCase } from "@/lib/text";
 import { isAdmin, isOwner, requireSession } from "@/lib/auth";
-import { getOverspendAlarms } from "@/lib/mandor-fund";
+import {
+  getMandorFundMonitorRows,
+  getOverspendAlarms,
+} from "@/lib/mandor-fund";
+import { MandorFundMonitor } from "@/components/MandorFundMonitor";
 
 export default async function DashboardPage() {
   const user = await requireSession();
+  if (isAdmin(user)) {
+    redirect("/admin/lpj");
+  }
   const owner = isOwner(user);
-  const adminView = isAdmin(user);
   const now = new Date();
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
 
-  const [period, recent, kasBesar, profitOverview, activeProjects, overspendAlarms] =
-    await Promise.all([
+  const [
+    period,
+    recent,
+    kasBesar,
+    profitOverview,
+    activeProjects,
+    overspendAlarms,
+    mandorFundRows,
+  ] = await Promise.all([
       owner
         ? getPeriodSummary(monthStart, monthEnd)
         : Promise.resolve({
@@ -82,6 +96,7 @@ export default async function DashboardPage() {
         },
       }),
       owner ? getOverspendAlarms() : Promise.resolve([]),
+      owner ? getMandorFundMonitorRows() : Promise.resolve([]),
     ]);
 
   const kasBesarHabis = owner && kasBesar.total <= 0;
@@ -113,37 +128,6 @@ export default async function DashboardPage() {
       value: row.profit.realizedProfit,
     }));
 
-  // —— Admin: hanya pelaksanaan on track ——
-  if (adminView) {
-    return (
-      <div>
-        <PageHeader
-          title="Dashboard"
-          description="Pengawasan pelaksanaan proyek on track."
-        />
-        <div className="mt-2">
-          <DashboardCharts
-            cash={0}
-            bank={0}
-            profitBars={[]}
-            onTrackContractTotal={onTrackContractTotal}
-            onTrackPaidTotal={onTrackPaidTotal}
-            onTrackRemaining={onTrackRemaining}
-            onTrackCount={onTrackSchedule.length}
-            variant="onTrackOnly"
-          />
-        </div>
-        <div className="mt-6">
-          <ProjectSchedule
-            items={scheduleItems}
-            totalCount={allSchedule.length}
-            focusLabel="on track"
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
       <PageHeader
@@ -151,9 +135,14 @@ export default async function DashboardPage() {
         description="Kas, fee, dan jadwal proyek."
         actions={
           owner ? (
-            <Link href="/transactions/new" className={btnSecondaryClass}>
-              + Transaksi
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/admin/lpj" className={btnSecondaryClass}>
+                Masuk AdminOK
+              </Link>
+              <Link href="/transactions/new" className={btnSecondaryClass}>
+                + Transaksi
+              </Link>
+            </div>
           ) : undefined
         }
       />
@@ -204,7 +193,7 @@ export default async function DashboardPage() {
           tone="balance"
         />
         <StatCard
-          label={`Target fee ${PROJECT_FEE_PERCENT}%`}
+          label={`Estimasi ${PROJECT_FEE_PERCENT}%`}
           value={formatRupiah(profitTotals.feeTargetProfit)}
           tone="neutral"
         />
@@ -212,6 +201,8 @@ export default async function DashboardPage() {
           label="Keuntungan realisasi"
           value={formatRupiah(profitTotals.realizedProfit)}
           tone={profitTotals.realizedProfit >= 0 ? "income" : "expense"}
+          href="/dashboard/keuntungan"
+          hint="Ketuk untuk sistem hitung"
         />
         <StatCard
           label="Biaya bulan ini"
@@ -231,6 +222,8 @@ export default async function DashboardPage() {
           onTrackCount={onTrackSchedule.length}
         />
       </div>
+
+      {owner ? <div className="mt-6"><MandorFundMonitor rows={mandorFundRows} /></div> : null}
 
       <div className="mt-6">
         <ProjectSchedule
