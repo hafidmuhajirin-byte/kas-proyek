@@ -42,6 +42,15 @@ export const MENU_HELP = {
       "Tab Kas Proyek: pilih proyek lalu lihat/catat mutasi kas proyek.",
     ],
   },
+  "owner-persetujuan": {
+    summary:
+      "Antrian persetujuan Owner: setujui/bayar nota Dibayar Owner dan jasa AdminOK dari Kas Besar.",
+    howTo: [
+      "Buka Persetujuan Owner (menu) atau Kas → panel Menunggu Owner (#menunggu-owner).",
+      "Pilih nota, sumber kas (+ Mandor bila perlu), lalu Setujui / Bayar.",
+      "Alternatif di Review Nota: tombol Bayar dari kas Owner untuk Admin LPJ / menunggu Owner.",
+    ],
+  },
   "owner-pembayaran": {
     summary:
       "Menu induk pembayaran Owner & AdminOK — berisi Pajak, Tokped, dan Shopee (bukan Admin Proyek).",
