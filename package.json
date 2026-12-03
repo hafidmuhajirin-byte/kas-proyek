@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build --webpack",
+    "build:app": "next build --webpack",
     "start": "next start",
     "start:cpanel": "node server.js",
     "lint": "eslint",
