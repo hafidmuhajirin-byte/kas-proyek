@@ -385,17 +385,19 @@ select,
     margin-top: 0.4rem !important;
   }
 
-  /* Saldo + catatan + TTD tidak boleh terpotong di tengah */
+  /* Saldo + catatan + TTD: utuh, dan usahakan tidak pindah ke lembar kosong sendiri */
   .lpj-export-print .lpj-closing-block {
     break-inside: avoid;
     page-break-inside: avoid;
+    break-before: avoid;
+    page-break-before: avoid;
     margin-top: 0.5rem;
   }
 
   .lpj-export-print .lpj-sign-block {
     break-inside: avoid;
     page-break-inside: avoid;
-    margin-top: 0.75rem !important;
+    margin-top: 0.5rem !important;
   }
 
   .lpj-export-print .rekap-pajak-doc {

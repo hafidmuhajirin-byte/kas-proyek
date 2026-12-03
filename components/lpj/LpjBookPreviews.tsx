@@ -170,6 +170,18 @@ function SignatoryBlock({
   );
 }
 
+/** Pad baris tabel supaya halaman akhir tetap muat data + penutupan/TTD (bukan lembar TTD saja). */
+function padRowCountForFooter(
+  actualRows: number,
+  fitWithFooter: number,
+  fitTableOnly: number,
+): number {
+  if (actualRows <= fitWithFooter) return fitWithFooter;
+  const rem = actualRows % fitTableOnly || fitTableOnly;
+  if (rem <= fitWithFooter) return actualRows + (fitWithFooter - rem);
+  return actualRows;
+}
+
 function emptySideRow(): BkuSideRow {
   return { date: null, description: "", amount: 0 };
 }
@@ -430,14 +442,8 @@ export function BkuPreview({
         const incomes = [...b.incomes];
         const expenses = [...b.expenses];
         const actualRows = Math.max(incomes.length, expenses.length);
-        // Muat 1 halaman + footer → pad ke fitWithFooter.
-        // Jika data lebih banyak → isi penuh halaman tabel dulu supaya footer tidak terpotong.
-        const fitWithFooter = minRows;
-        const fitTableOnly = 16;
-        const rowCount =
-          actualRows <= fitWithFooter
-            ? fitWithFooter
-            : Math.ceil(actualRows / fitTableOnly) * fitTableOnly;
+        // Muat 1 halaman + footer, atau pad halaman akhir agar TTD tidak sendirian.
+        const rowCount = padRowCountForFooter(actualRows, minRows, 16);
         while (incomes.length < rowCount) incomes.push(emptySideRow());
         while (expenses.length < rowCount) expenses.push(emptySideRow());
 
@@ -830,12 +836,7 @@ export function BktPreview({
       {blocks.map((b) => {
         const padded = [...b.rows];
         const actualRows = padded.length;
-        const fitWithFooter = minRows;
-        const fitTableOnly = 16;
-        const targetRows =
-          actualRows <= fitWithFooter
-            ? fitWithFooter
-            : Math.ceil(actualRows / fitTableOnly) * fitTableOnly;
+        const targetRows = padRowCountForFooter(actualRows, minRows, 16);
         while (padded.length < targetRows) {
           padded.push({
             date: null,
