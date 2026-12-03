@@ -142,7 +142,7 @@ function SignatoryBlock({
       <p className="mt-0.5 min-h-[1rem]">
         {org ? tidyCase(org) : "\u00a0"}
       </p>
-      <div className="relative mx-auto my-2 h-12 w-full shrink-0 sm:my-2.5 sm:h-14" aria-hidden>
+      <div className="relative mx-auto my-1.5 h-10 w-full shrink-0 print:my-1 print:h-9 sm:my-2 sm:h-12" aria-hidden>
         {signatureUrl ? (
           <LpjSignatureMark
             kind="ttd"
@@ -170,16 +170,17 @@ function SignatoryBlock({
   );
 }
 
-/** Pad baris tabel supaya halaman akhir tetap muat data + penutupan/TTD (bukan lembar TTD saja). */
+/**
+ * Jumlah baris tabel untuk cetak.
+ * Tidak menambah baris kosong — hemat ruang agar penutupan + TTD bisa muat
+ * di halaman yang sama dengan data terakhir.
+ */
 function padRowCountForFooter(
   actualRows: number,
-  fitWithFooter: number,
-  fitTableOnly: number,
+  _fitWithFooter?: number,
+  _fitTableOnly?: number,
 ): number {
-  if (actualRows <= fitWithFooter) return fitWithFooter;
-  const rem = actualRows % fitTableOnly || fitTableOnly;
-  if (rem <= fitWithFooter) return actualRows + (fitWithFooter - rem);
-  return actualRows;
+  return Math.max(0, actualRows);
 }
 
 function emptySideRow(): BkuSideRow {
@@ -218,18 +219,9 @@ export function BankBookPreview({
   return (
     <div className="space-y-10 print:space-y-0">
       {blocks.map((b) => {
+        // Jangan pad baris kosong — hemat ruang cetak untuk TTD.
         const padded = [...b.rows];
-        while (padded.length < minRows) {
-          padded.push({
-            no: padded.length + 1,
-            date: null,
-            description: "",
-            proofNo: "",
-            debit: 0,
-            credit: 0,
-            balance: 0,
-          });
-        }
+        void minRows;
         const monthEnd = new Date(b.year, b.month, 0);
         const monthLabel = format(new Date(b.year, b.month - 1, 1), "MMMM yyyy", {
           locale: localeId,
@@ -375,7 +367,7 @@ export function BankBookPreview({
             </div>
 
             <div className="lpj-closing-block">
-            <div className="lpj-sign-block mt-8 grid grid-cols-1 gap-6 sm:mt-10 sm:grid-cols-3 sm:items-start sm:gap-3">
+            <div className="lpj-sign-block mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-3 sm:items-start sm:gap-3 print:mt-2 print:gap-2">
               <SignatoryBlock
                 labels={["", "Mengetahui :"]}
                 title="Kepala Sekolah"
@@ -723,13 +715,13 @@ export function BkuPreview({
             </div>
 
             <div className="lpj-closing-block">
-            <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+            <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start print:mt-1 print:gap-2">
               <div className="text-[11px] leading-relaxed sm:text-xs">
                 <p>
                   Buku ini ditutup pada hari {dayName} tanggal {endLong} dengan
                   posisi :
                 </p>
-                <p className="mt-2 font-semibold">Saldo Buku Kas Umum</p>
+                <p className="mt-1 font-semibold print:mt-0.5">Saldo Buku Kas Umum</p>
                 <table className="mt-1 text-[11px] sm:text-xs">
                   <tbody>
                     <tr>
@@ -771,7 +763,7 @@ export function BkuPreview({
               </div>
             </div>
 
-            <div className="lpj-sign-block mt-8 grid grid-cols-1 gap-6 sm:mt-10 sm:grid-cols-3 sm:items-start sm:gap-3">
+            <div className="lpj-sign-block mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-3 sm:items-start sm:gap-3 print:mt-2 print:gap-2">
               <SignatoryBlock
                 labels={["", "Mengetahui"]}
                 title="Kepala Sekolah"
@@ -1088,7 +1080,7 @@ export function BktPreview({
             </div>
 
             <div className="lpj-closing-block">
-            <div className="lpj-sign-block mt-8 grid grid-cols-1 gap-6 sm:mt-10 sm:grid-cols-3 sm:items-start sm:gap-3">
+            <div className="lpj-sign-block mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-3 sm:items-start sm:gap-3 print:mt-2 print:gap-2">
               <SignatoryBlock
                 labels={["", "Mengetahui"]}
                 title="Kepala Sekolah"

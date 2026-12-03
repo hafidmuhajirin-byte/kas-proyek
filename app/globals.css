@@ -362,13 +362,13 @@ select,
 
   .lpj-export-print .lpj-book-table tbody tr {
     height: auto !important;
-    min-height: 5.5mm;
+    min-height: 4.2mm;
   }
 
   /* Header dokumen = layout layar (judul + meta 3 kolom) */
   .lpj-export-print .lpj-month-screen-header {
     display: block !important;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
   }
 
   .lpj-export-print .lpj-month-screen-header h3 {
@@ -382,22 +382,23 @@ select,
   }
 
   .lpj-export-print .lpj-month-screen-header .mt-4 {
-    margin-top: 0.4rem !important;
+    margin-top: 0.3rem !important;
   }
 
-  /* Saldo + catatan + TTD: utuh, dan usahakan tidak pindah ke lembar kosong sendiri */
+  /* Saldo + catatan + TTD: utuh, hemat ruang agar muat bersama data terakhir */
   .lpj-export-print .lpj-closing-block {
     break-inside: avoid;
     page-break-inside: avoid;
     break-before: avoid;
     page-break-before: avoid;
-    margin-top: 0.5rem;
+    margin-top: 0.2rem;
   }
 
   .lpj-export-print .lpj-sign-block {
     break-inside: avoid;
     page-break-inside: avoid;
-    margin-top: 0.5rem !important;
+    margin-top: 0.2rem !important;
+    gap: 0.35rem !important;
   }
 
   .lpj-export-print .rekap-pajak-doc {
