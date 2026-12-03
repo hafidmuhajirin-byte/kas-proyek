@@ -17,8 +17,14 @@ import {
   suggestDanaTalanganAmountAction,
 } from "@/lib/actions/dana-talangan";
 import type { MonthTalanganSuggestion } from "@/lib/buku-kas/dana-talangan";
-import { formatRupiah } from "@/lib/money";
+import { formatNumberId, formatRupiah, parseRupiahInput } from "@/lib/money";
 import { btnPrimaryClass, btnSecondaryClass } from "@/components/ui";
+
+function formatNominalDisplay(value: number | string): string {
+  const n =
+    typeof value === "number" ? value : parseRupiahInput(String(value));
+  return n > 0 ? formatNumberId(n) : "";
+}
 
 export type DanaTalanganLoanRow = {
   id: string;
@@ -93,8 +99,11 @@ function MonthInlineRow({
   onOpenDetail: () => void;
 }) {
   const [amt, setAmt] = useState(
-    String(row.existingAmount ?? (row.suggestedAmount > 0 ? row.suggestedAmount : "")),
+    formatNominalDisplay(
+      row.existingAmount ?? (row.suggestedAmount > 0 ? row.suggestedAmount : 0),
+    ),
   );
+  const amtNum = parseRupiahInput(amt);
   const [dt, setDt] = useState(
     row.existingDate ?? defaultDateForMonth(row.year, row.month),
   );
@@ -130,7 +139,7 @@ function MonthInlineRow({
             type="button"
             className="ml-1 text-[10px] text-[var(--accent)] underline"
             title="Isi field dari rekomendasi"
-            onClick={() => setAmt(String(row.suggestedAmount))}
+            onClick={() => setAmt(formatNominalDisplay(row.suggestedAmount))}
           >
             →
           </button>
@@ -142,7 +151,7 @@ function MonthInlineRow({
           inputMode="numeric"
           value={amt}
           disabled={locked}
-          onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => setAmt(formatNominalDisplay(e.target.value))}
           placeholder="0"
           className="w-[9.5rem] rounded-md border border-[var(--line-soft)] px-2 py-1.5 tabular-nums disabled:bg-[var(--paper-tint)]"
         />
@@ -177,7 +186,7 @@ function MonthInlineRow({
               <input type="hidden" name="year" value={row.year} />
               <input type="hidden" name="month" value={row.month} />
               <input type="hidden" name="date" value={dt} />
-              <input type="hidden" name="amount" value={amt} />
+              <input type="hidden" name="amount" value={amtNum || ""} />
               <input
                 type="hidden"
                 name="lenderName"
@@ -206,7 +215,7 @@ function MonthInlineRow({
               <input type="hidden" name="notes" value={loan?.notes || ""} />
               <button
                 type="submit"
-                disabled={savePending || !amt || Number(amt) <= 0}
+                disabled={savePending || amtNum <= 0}
                 className={btnPrimaryClass}
               >
                 Simpan
@@ -318,7 +327,7 @@ export function DanaTalanganPanel({
     setYear(opts.year);
     setMonth(opts.month);
     setDate(opts.date ?? defaultDateForMonth(opts.year, opts.month));
-    setAmount(String(opts.amount).replace(/\D/g, ""));
+    setAmount(formatNominalDisplay(opts.amount));
     if (opts.fromExisting) {
       setAgreementNo(opts.fromExisting.agreementNo);
       setLenderName(opts.fromExisting.lenderName);
@@ -354,7 +363,7 @@ export function DanaTalanganPanel({
         setHint(res.error);
         return;
       }
-      setAmount(String(res.amount));
+      setAmount(formatNominalDisplay(res.amount));
       setHint(
         res.amount > 0
           ? `Saran ± ${formatRupiah(res.amount)} (saldo sebelum bulan ${formatRupiah(res.openingBefore)}). Boleh diubah manual.`
@@ -527,9 +536,12 @@ export function DanaTalanganPanel({
             <div className="flex gap-2">
               <input
                 name="amount"
+                inputMode="numeric"
+                autoComplete="off"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-                className="w-full rounded-md border border-[var(--line-soft)] px-2 py-1.5"
+                onChange={(e) => setAmount(formatNominalDisplay(e.target.value))}
+                className="w-full rounded-md border border-[var(--line-soft)] px-2 py-1.5 tabular-nums"
+                placeholder="0"
                 required
               />
               <button
