@@ -12,8 +12,11 @@ import {
 } from "@/lib/labor-period";
 import { formatRupiah, parseRupiahInput } from "@/lib/money";
 import {
+  applyOwnerDirectSettle,
   createOwnerPaidDisbursement,
+  resolveOwnerCashSource,
   resolveOwnerPayment,
+  type OwnerSettleMode,
 } from "@/lib/owner-paid-nota";
 import { prisma } from "@/lib/prisma";
 import type { FormState } from "@/lib/actions/projects";
@@ -254,7 +257,8 @@ export async function deleteMandorNotaAction(
 
 /**
  * Owner bayar nota Admin LPJ / menunggu NOTA_OWNER dari kas sendiri.
- * Pakai helper Dibayar Owner: pencairan N + bukti Mandor N (sisa Mandor net-zero).
+ * - MANDOR: pencairan N + bukti Mandor N (sisa Mandor net-zero)
+ * - OWNER_DIRECT: jadikan pengeluaran proyek (potong kas, Mandor tidak berubah)
  */
 export async function ownerPayAdminLpjAsMandorAction(
   _prev: FormState,
@@ -265,9 +269,15 @@ export async function ownerPayAdminLpjAsMandorAction(
   const parentId = String(formData.get("parentId") ?? "");
   const mandorId = String(formData.get("mandorId") ?? "");
   const cashSourceId = String(formData.get("cashSourceId") ?? "");
+  const settleModeRaw = String(formData.get("settleMode") ?? "MANDOR");
+  const settleMode: OwnerSettleMode =
+    settleModeRaw === "OWNER_DIRECT" ? "OWNER_DIRECT" : "MANDOR";
 
-  if (!parentId || !mandorId || !cashSourceId) {
-    return { error: "Nota, mandor, dan sumber kas wajib." };
+  if (!parentId || !cashSourceId) {
+    return { error: "Nota dan sumber kas wajib." };
+  }
+  if (settleMode === "MANDOR" && !mandorId) {
+    return { error: "Pilih Mandor untuk mode Lewat Mandor." };
   }
 
   const group = await loadNotaGroup(parentId);
@@ -293,18 +303,55 @@ export async function ownerPayAdminLpjAsMandorAction(
   const amount = parent.amount;
   if (amount <= 0) return { error: "Nominal nota tidak valid." };
 
-  const resolved = await resolveOwnerPayment({
-    projectId,
-    mandorId,
-    cashSourceId,
-    amount,
-  });
-  if ("error" in resolved) return resolved;
-
+  const idsToConvert = [
+    parent.id,
+    ...bkks.map((b) => b.id).filter((id) => id !== parent.id),
+  ];
   const cleanDesc = stripAdminLpjPrefix(parent.description);
-  const date = parent.date;
+  const descriptions: Record<string, string> = {};
+  for (const id of idsToConvert) {
+    const row =
+      id === parent.id
+        ? parent
+        : parent.splitChildren.find((c) => c.id === id);
+    descriptions[id] = row
+      ? stripAdminLpjPrefix(row.description)
+      : cleanDesc;
+  }
 
   try {
+    if (settleMode === "OWNER_DIRECT") {
+      const cash = await resolveOwnerCashSource({ cashSourceId, amount });
+      if ("error" in cash) return cash;
+
+      await prisma.$transaction(async (db) => {
+        await applyOwnerDirectSettle(db, {
+          txIds: idsToConvert,
+          cashSourceId: cash.cashSourceId,
+          ownerId: user.id,
+          descriptions,
+        });
+      });
+
+      revalidateMandorNota(projectId, parent.id);
+      revalidatePath("/dashboard");
+      revalidatePath("/admin-proyek");
+      revalidatePath("/transactions");
+      return {
+        success: `Kas Owner dipotong ${formatRupiah(amount)} sebagai belanja material Owner (pengeluaran Mandor tidak berubah).`,
+      };
+    }
+
+    const resolved = await resolveOwnerPayment({
+      projectId,
+      mandorId,
+      cashSourceId,
+      amount,
+    });
+    if ("error" in resolved) return resolved;
+
+    const date = parent.date;
+
     await prisma.$transaction(async (db) => {
       const disbursementId = await createOwnerPaidDisbursement(db, {
         date,
@@ -316,25 +363,13 @@ export async function ownerPayAdminLpjAsMandorAction(
         pay: resolved,
       });
 
-      const idsToConvert = [
-        parent.id,
-        ...bkks.map((b) => b.id).filter((id) => id !== parent.id),
-      ];
-
       for (const id of idsToConvert) {
-        const row =
-          id === parent.id
-            ? parent
-            : parent.splitChildren.find((c) => c.id === id);
-        const nextDesc = row
-          ? stripAdminLpjPrefix(row.description)
-          : cleanDesc;
         await db.transaction.update({
           where: { id },
           data: {
             isAdminLpjNota: false,
             linkedMandorDisbursementId: disbursementId,
-            description: nextDesc,
+            description: descriptions[id] ?? cleanDesc,
             ownerApprovalPending: false,
             ownerApprovedVia: "KAS_BESAR",
             ownerApprovedById: user.id,

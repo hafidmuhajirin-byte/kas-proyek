@@ -44,6 +44,9 @@ export function MandorNotaAdminTools({
   const [confirmText, setConfirmText] = useState("");
   const [mandorId, setMandorId] = useState(mandors[0]?.id ?? "");
   const [cashSourceId, setCashSourceId] = useState(cashSources[0]?.id ?? "");
+  const [settleMode, setSettleMode] = useState<"MANDOR" | "OWNER_DIRECT">(
+    "OWNER_DIRECT",
+  );
 
   const [editState, editAction, editPending] = useActionState(
     updateMandorNotaAmountAction,
@@ -60,10 +63,8 @@ export function MandorNotaAdminTools({
 
   const eligibleOwnerPay = isAdminLpjNota || ownerApprovalPending;
   const canOwnerPay =
-    isOwner &&
-    eligibleOwnerPay &&
-    mandors.length > 0 &&
-    cashSources.length > 0;
+    isOwner && eligibleOwnerPay && cashSources.length > 0;
+  const mandorModeOk = settleMode === "OWNER_DIRECT" || mandors.length > 0;
   const showMenu = !locked || canOwnerPay;
   const showLockedOnly = locked && !canOwnerPay;
 
@@ -118,29 +119,61 @@ export function MandorNotaAdminTools({
         className="absolute right-0 z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-md border border-[var(--line)] bg-white p-3 shadow-md"
       >
         <input type="hidden" name="parentId" value={parentId} />
+        <input type="hidden" name="settleMode" value={settleMode} />
         <p className="text-xs font-medium text-[var(--ink)]">
           Bayar dari kas Owner
         </p>
-        <p className="text-[10px] leading-snug text-[var(--ink-muted)]">
-          Potong kas Owner {formatRupiah(mandorTotal)}, pengeluaran Mandor
-          bertambah, sisa dana Mandor tidak berubah.
-        </p>
-        <label className="block text-[10px] text-[var(--ink-muted)]">
-          Mandor
-          <select
-            name="mandorId"
-            value={mandorId}
-            onChange={(e) => setMandorId(e.target.value)}
-            className="mt-0.5 w-full rounded border border-[var(--line)] px-2 py-1.5 text-sm"
-            required
-          >
-            {mandors.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="space-y-1 text-[10px] text-[var(--ink-muted)]">
+          <label className="flex items-start gap-2">
+            <input
+              type="radio"
+              className="mt-0.5"
+              checked={settleMode === "OWNER_DIRECT"}
+              onChange={() => setSettleMode("OWNER_DIRECT")}
+            />
+            <span>
+              <span className="font-medium text-[var(--ink)]">
+                Belanja Owner (material)
+              </span>
+              {" — "}
+              potong kas {formatRupiah(mandorTotal)}, Mandor tidak berubah
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input
+              type="radio"
+              className="mt-0.5"
+              checked={settleMode === "MANDOR"}
+              onChange={() => setSettleMode("MANDOR")}
+              disabled={mandors.length === 0}
+            />
+            <span>
+              <span className="font-medium text-[var(--ink)]">Lewat Mandor</span>
+              {" — "}
+              potong kas + bukti Mandor (sisa Mandor net-zero)
+            </span>
+          </label>
+        </div>
+        {settleMode === "MANDOR" ? (
+          <label className="block text-[10px] text-[var(--ink-muted)]">
+            Mandor
+            <select
+              name="mandorId"
+              value={mandorId}
+              onChange={(e) => setMandorId(e.target.value)}
+              className="mt-0.5 w-full rounded border border-[var(--line)] px-2 py-1.5 text-sm"
+              required
+            >
+              {mandors.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <input type="hidden" name="mandorId" value="" />
+        )}
         <label className="block text-[10px] text-[var(--ink-muted)]">
           Sumber kas
           <select
@@ -160,7 +193,7 @@ export function MandorNotaAdminTools({
         <div className="flex gap-2">
           <button
             type="submit"
-            disabled={payPending}
+            disabled={payPending || !mandorModeOk}
             className={`${btnPrimaryClass} min-h-9 flex-1 px-3 py-1.5 text-xs disabled:opacity-60`}
           >
             {payPending ? "…" : "Bayar"}

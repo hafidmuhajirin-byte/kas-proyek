@@ -34,10 +34,15 @@ Catatan: nota Admin LPJ **bukan** bukti belanja Mandor untuk dana Owner. Tidak w
 **Alur Dibayar Owner (login Owner):**
 
 1. AdminOK buat nota asli dan pilih **Dibayar Owner** → nota masuk antrian (`ownerApprovalPending`), kas belum dipotong.
-2. Owner buka **Persetujuan Owner** (menu → `/transactions#menunggu-owner`) di Kas Besar, pilih sumber kas (+ Mandor jika perlu) → **Setujui / Bayar**.
-3. Alternatif di **Review Nota**: tombol primer **Bayar dari kas Owner** (juga untuk koreksi nota Admin LPJ yang salah jalur). Tidak perlu “Buka ulang” meskipun APPROVED.
+2. Owner buka **Persetujuan Owner** (menu → `/transactions#menunggu-owner`) di Kas Besar, pilih sumber kas → **Setujui / Bayar**.
+3. Alternatif di **Review Nota**: tombol primer **Bayar dari kas Owner**. Tidak perlu “Buka ulang” meskipun APPROVED.
 
-Hasil sama: kas Owner −N, pengeluaran Mandor +N, **sisa dana Mandor tidak berubah**.
+Saat setujui, pilih mode:
+
+| Mode | Efek |
+|------|------|
+| **Belanja Owner (material)** | Kas Owner −N; **tidak** ke Mandor (beli material sendiri) |
+| **Lewat Mandor** | Kas Owner −N + bukti Mandor +N; sisa Mandor net-zero |
 
 Catatan umum:
 
