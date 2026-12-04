@@ -5,11 +5,18 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 
 export const OWNER_PAID_LABEL = "Dibayar Owner";
 
+/** Lewat Mandor = cair+bukti (net-zero). OWNER_DIRECT = potong kas saja. */
+export type OwnerSettleMode = "MANDOR" | "OWNER_DIRECT";
+
 export type OwnerPayment = {
   mandorId: string;
   mandorName: string;
   cashSourceId: string;
   categoryId: string;
+};
+
+export type OwnerCashSource = {
+  cashSourceId: string;
 };
 
 function isKonsultanChannel(type: string | null | undefined) {
@@ -41,8 +48,34 @@ export async function resolveProjectMandor(
   return mandor;
 }
 
+/** Validasi sumber kas Owner (bukan Kas Konsultan) + saldo. */
+export async function resolveOwnerCashSource(input: {
+  cashSourceId: string;
+  amount: number;
+  reserved?: number;
+}): Promise<OwnerCashSource | { error: string }> {
+  const source = input.cashSourceId
+    ? await prisma.cashSource.findUnique({
+        where: { id: input.cashSourceId },
+        select: { id: true, type: true },
+      })
+    : null;
+  if (!source || isKonsultanChannel(source.type)) {
+    return { error: "Pilih sumber kas Owner yang membayar." };
+  }
+
+  const balance = await getChannelCashBalance(source.id);
+  if (input.amount + (input.reserved ?? 0) > balance) {
+    return {
+      error: `Saldo sumber kas tidak cukup (tersedia ${formatRupiah(balance)}).`,
+    };
+  }
+
+  return { cashSourceId: source.id };
+}
+
 /**
- * Nota dibayar Owner: validasi mandor + sumber kas (bukan Kas Konsultan).
+ * Nota dibayar Owner lewat Mandor: validasi mandor + sumber kas.
  */
 export async function resolveOwnerPayment(input: {
   projectId: string;
@@ -54,15 +87,12 @@ export async function resolveOwnerPayment(input: {
   const mandor = await resolveProjectMandor(input.projectId, input.mandorId);
   if ("error" in mandor) return mandor;
 
-  const source = input.cashSourceId
-    ? await prisma.cashSource.findUnique({
-        where: { id: input.cashSourceId },
-        select: { id: true, type: true },
-      })
-    : null;
-  if (!source || isKonsultanChannel(source.type)) {
-    return { error: "Pilih sumber kas Owner yang membayar." };
-  }
+  const cash = await resolveOwnerCashSource({
+    cashSourceId: input.cashSourceId,
+    amount: input.amount,
+    reserved: input.reserved,
+  });
+  if ("error" in cash) return cash;
 
   const category = await prisma.category.findFirst({
     where: { name: "Pencairan ke Mandor", type: "EXPENSE" },
@@ -70,17 +100,10 @@ export async function resolveOwnerPayment(input: {
   });
   if (!category) return { error: "Kategori 'Pencairan ke Mandor' belum ada." };
 
-  const balance = await getChannelCashBalance(source.id);
-  if (input.amount + (input.reserved ?? 0) > balance) {
-    return {
-      error: `Saldo sumber kas tidak cukup (tersedia ${formatRupiah(balance)}).`,
-    };
-  }
-
   return {
     mandorId: mandor.id,
     mandorName: mandor.name,
-    cashSourceId: source.id,
+    cashSourceId: cash.cashSourceId,
     categoryId: category.id,
   };
 }
@@ -134,4 +157,39 @@ export async function createOwnerPaidDisbursement(
     },
   });
   return disbursement.id;
+}
+
+/**
+ * Belanja Owner (material): jadikan nota pengeluaran proyek langsung.
+ * Potong kas Owner; tidak buat pencairan/bukti Mandor.
+ */
+export async function applyOwnerDirectSettle(
+  db: Prisma.TransactionClient,
+  input: {
+    txIds: string[];
+    cashSourceId: string;
+    ownerId: string;
+    descriptions?: Record<string, string>;
+  },
+): Promise<void> {
+  const now = new Date();
+  for (const id of input.txIds) {
+    await db.transaction.update({
+      where: { id },
+      data: {
+        isMandorExpense: false,
+        isAdminLpjNota: false,
+        isFromGlobalCash: false,
+        cashSourceId: input.cashSourceId,
+        linkedMandorDisbursementId: null,
+        ownerApprovalPending: false,
+        ownerApprovedVia: "KAS_BESAR",
+        ownerApprovedById: input.ownerId,
+        ownerApprovedAt: now,
+        ...(input.descriptions?.[id]
+          ? { description: input.descriptions[id] }
+          : {}),
+      },
+    });
+  }
 }

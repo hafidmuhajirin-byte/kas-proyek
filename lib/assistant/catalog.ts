@@ -47,8 +47,8 @@ export const MENU_HELP = {
       "Antrian persetujuan Owner: setujui/bayar nota Dibayar Owner dan jasa AdminOK dari Kas Besar.",
     howTo: [
       "Buka Persetujuan Owner (menu) atau Kas → panel Menunggu Owner (#menunggu-owner).",
-      "Pilih nota, sumber kas (+ Mandor bila perlu), lalu Setujui / Bayar.",
-      "Alternatif di Review Nota: tombol Bayar dari kas Owner untuk Admin LPJ / menunggu Owner.",
+      "Pilih nota + sumber kas. Untuk nota: Belanja Owner (material) = potong kas tanpa Mandor; Lewat Mandor = cair+bukti.",
+      "Alternatif di Review Nota: tombol Bayar dari kas Owner (mode sama).",
     ],
   },
   "owner-pembayaran": {
