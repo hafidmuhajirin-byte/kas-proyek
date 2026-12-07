@@ -613,6 +613,8 @@ model Transaction {
   inclusivePphRatePct  Decimal? @db.Decimal(6, 3)
   /// Mode 010: true = PPh tercatat tidak menambah total; false/null = PPh menambah total.
   inclusivePphIncluded Boolean?
+  /// Pembelian inklusif via SIPLAH: PPh 0,5% include (Terima+Bayar netto 0).
+  isSiplah             Boolean @default(false)
   taxExemptReason      String?
   spkCategory          SpkCategory?
   breakdownVendor      String?

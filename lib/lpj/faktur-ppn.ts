@@ -19,6 +19,22 @@ const TAX_THRESHOLD = 2_000_000;
 
 export const DEFAULT_INCLUSIVE_PPN_RATE_PCT = 11;
 export const DEFAULT_INCLUSIVE_PPH_RATE_PCT = 1.5;
+/** PPh material SIPLAH (sudah include di harga). */
+export const SIPLAH_PPH_RATE_PCT = 0.5;
+
+export type InclusivePphTx = {
+  priceIncludesPpn?: boolean | null;
+  fakturPpnCode?: string | null;
+  inclusivePphIncluded?: boolean | null;
+  isSiplah?: boolean | null;
+};
+
+/** PPh material sudah include (010 include ATAU SIPLAH inklusif). */
+export function isInclusivePphCashNeutral(tx: InclusivePphTx): boolean {
+  if (!tx.priceIncludesPpn) return false;
+  if (tx.isSiplah) return true;
+  return isPphIncludedIn010(tx);
+}
 
 export function normalizeFakturPpnCode(
   raw: string | null | undefined,
@@ -61,14 +77,10 @@ export function shouldWriteTerimaPpn(tx: {
 }
 
 /**
- * Terima PPh material (netto 0) — hanya 010 + include.
+ * Terima PPh material (netto 0) — 010 include atau SIPLAH inklusif (semua kode faktur).
  */
-export function shouldWriteTerimaPph010(tx: {
-  priceIncludesPpn?: boolean | null;
-  fakturPpnCode?: string | null;
-  inclusivePphIncluded?: boolean | null;
-}): boolean {
-  return isPphIncludedIn010(tx);
+export function shouldWriteTerimaPph010(tx: InclusivePphTx): boolean {
+  return isInclusivePphCashNeutral(tx);
 }
 
 /**

@@ -19,6 +19,7 @@ import {
   DEFAULT_INCLUSIVE_PPN_RATE_PCT,
   normalizeFakturPpnCode,
   parseRatePct,
+  SIPLAH_PPH_RATE_PCT,
 } from "@/lib/lpj/faktur-ppn";
 
 export type MandorBreakdownStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -136,9 +137,13 @@ export function ppnDiffersFromRate(dpp: number, ppn: number): boolean {
 export function computeInclusiveMaterialTax(
   grossAmount: number,
   dpp: number,
+  /** Tarif PPh sebagai pecahan (default 1,5%). SIPLAH: 0.005. */
+  pphRate: number = PPH_RATE,
 ): TaxLineResult {
   const gross = Math.max(0, Math.round(grossAmount || 0));
   const base = Math.max(0, Math.round(dpp || 0));
+  const rate =
+    Number.isFinite(pphRate) && pphRate >= 0 ? pphRate : PPH_RATE;
   const overThreshold = base > TAX_THRESHOLD;
   if (!overThreshold || base <= 0 || base >= gross) {
     return {
@@ -154,14 +159,16 @@ export function computeInclusiveMaterialTax(
     };
   }
   const ppn = gross - base;
-  const pph = Math.round(base * PPH_RATE);
+  const pph = Math.round(base * rate);
+  const pctLabel = Number.isInteger(rate * 100)
+    ? `${rate * 100}`
+    : String(Math.round(rate * 1000) / 10).replace(".", ",");
   return {
     ppn,
     pph,
     totalTax: ppn + pph,
     kind: "PPN_PPH",
-    label:
-      "Bayar Pajak PPN (selisih nota−DPP) + PPH (1,5 % dari DPP)",
+    label: `Bayar Pajak PPN (selisih nota−DPP) + PPH (${pctLabel} % dari DPP)`,
     overThreshold: true,
   };
 }
@@ -372,6 +379,7 @@ export type VoucherTaxInput = {
   /** Decimal Prisma / string / number — di-parse lewat parseRatePct. */
   inclusivePpnRatePct?: unknown;
   inclusivePphRatePct?: unknown;
+  isSiplah?: boolean | null;
   schoolOwnership?: string | null;
   lines?: Array<{
     amount: number;
@@ -509,17 +517,23 @@ function computeVoucherTaxInner(input: VoucherTaxInput): TaxLineResult {
         input.inclusivePpnRatePct,
         DEFAULT_INCLUSIVE_PPN_RATE_PCT,
       );
-      const pphPct = parseRatePct(
-        input.inclusivePphRatePct,
-        DEFAULT_INCLUSIVE_PPH_RATE_PCT,
-      );
+      const pphPct = input.isSiplah
+        ? SIPLAH_PPH_RATE_PCT
+        : parseRatePct(
+            input.inclusivePphRatePct,
+            DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+          );
       return computeInclusiveMaterialTaxFromRates(
         Number(dppRaw),
         ppnPct,
         pphPct,
       );
     }
-    return computeInclusiveMaterialTax(voucherAmount, Number(dppRaw));
+    return computeInclusiveMaterialTax(
+      voucherAmount,
+      Number(dppRaw),
+      input.isSiplah ? SIPLAH_PPH_RATE_PCT / 100 : PPH_RATE,
+    );
   }
 
   // Nota Mandor split: nominal BKK ≤ ambang → tidak kena PPN/PPh material

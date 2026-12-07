@@ -56,6 +56,13 @@ export default async function AdminLpjNotaPage({
     breakdownNote: true,
     breakdownVendor: true,
     isMaterialAlam: true,
+    priceIncludesPpn: true,
+    taxBaseAmount: true,
+    fakturPpnCode: true,
+    inclusivePpnRatePct: true,
+    inclusivePphRatePct: true,
+    inclusivePphIncluded: true,
+    isSiplah: true,
     laborPeriodStart: true,
     laborPeriodEnd: true,
     laborWeekIndex: true,
@@ -83,6 +90,13 @@ export default async function AdminLpjNotaPage({
         breakdownNotifyMutedAt: true,
         breakdownVendor: true,
         isMaterialAlam: true,
+        priceIncludesPpn: true,
+        taxBaseAmount: true,
+        fakturPpnCode: true,
+        inclusivePpnRatePct: true,
+        inclusivePphRatePct: true,
+        inclusivePphIncluded: true,
+        isSiplah: true,
         isAdminLpjNota: true,
         ownerApprovalPending: true,
         isSplitParent: true,
@@ -148,6 +162,26 @@ export default async function AdminLpjNotaPage({
         isMaterialAlam: Boolean(l.isMaterialAlam),
       }));
 
+    const mapInclusive = (t: {
+      priceIncludesPpn: boolean;
+      taxBaseAmount: number | null;
+      fakturPpnCode: string | null;
+      inclusivePpnRatePct: unknown;
+      inclusivePphRatePct: unknown;
+      inclusivePphIncluded: boolean | null;
+      isSiplah: boolean;
+    }) => ({
+      priceIncludesPpn: t.priceIncludesPpn,
+      taxBaseAmount: t.taxBaseAmount,
+      fakturPpnCode: t.fakturPpnCode,
+      inclusivePpnRatePct:
+        t.inclusivePpnRatePct != null ? Number(t.inclusivePpnRatePct) : null,
+      inclusivePphRatePct:
+        t.inclusivePphRatePct != null ? Number(t.inclusivePphRatePct) : null,
+      inclusivePphIncluded: t.inclusivePphIncluded,
+      isSiplah: t.isSiplah,
+    });
+
     const bkks = isSplit
       ? n.splitChildren.map((c: ChildTx) => ({
           id: c.id,
@@ -159,6 +193,7 @@ export default async function AdminLpjNotaPage({
           breakdownStatus: c.breakdownStatus,
           breakdownNote: c.breakdownNote,
           isMaterialAlam: Boolean(c.isMaterialAlam),
+          ...mapInclusive(c),
           laborPeriodStart: c.laborPeriodStart,
           laborPeriodEnd: c.laborPeriodEnd,
           laborWeekIndex: c.laborWeekIndex,
@@ -176,6 +211,7 @@ export default async function AdminLpjNotaPage({
             breakdownStatus: n.breakdownStatus,
             breakdownNote: n.breakdownNote,
             isMaterialAlam: Boolean(n.isMaterialAlam),
+            ...mapInclusive(n),
             laborPeriodStart: n.laborPeriodStart,
             laborPeriodEnd: n.laborPeriodEnd,
             laborWeekIndex: n.laborWeekIndex,
@@ -196,6 +232,12 @@ export default async function AdminLpjNotaPage({
         isMaterialAlam: bkkMatAlam,
         isMandorExpense: true,
         breakdownStatus: b.breakdownStatus,
+        priceIncludesPpn: b.priceIncludesPpn,
+        taxBaseAmount: b.taxBaseAmount,
+        fakturPpnCode: b.fakturPpnCode,
+        inclusivePpnRatePct: b.inclusivePpnRatePct,
+        inclusivePphRatePct: b.inclusivePphRatePct,
+        isSiplah: b.isSiplah,
         lines: b.expenseLines,
       });
       taxAmount += tax.totalTax;

@@ -216,6 +216,35 @@ export async function saveMandorExpenseBreakdownAction(
   const notaDateRaw = String(formData.get("notaDate") ?? "").trim();
   const periodStartRaw = String(formData.get("laborPeriodStart") ?? "");
   const periodEndRaw = String(formData.get("laborPeriodEnd") ?? "");
+  const priceIncludesPpnRaw = String(
+    formData.get("priceIncludesPpn") ?? "false",
+  ).toLowerCase();
+  const priceIncludesPpn =
+    priceIncludesPpnRaw === "true" ||
+    priceIncludesPpnRaw === "1" ||
+    priceIncludesPpnRaw === "on";
+  const taxBaseRaw = String(formData.get("taxBaseAmount") ?? "").trim();
+  const taxBaseAmount = taxBaseRaw
+    ? Math.round(parseRupiahInput(taxBaseRaw) || Number(taxBaseRaw) || 0)
+    : null;
+  const fakturPpnCodeRaw = String(formData.get("fakturPpnCode") ?? "").trim();
+  const fakturPpnCode =
+    fakturPpnCodeRaw === "010" || fakturPpnCodeRaw === "020"
+      ? fakturPpnCodeRaw
+      : null;
+  const isSiplahRaw = String(formData.get("isSiplah") ?? "false").toLowerCase();
+  const isSiplah =
+    priceIncludesPpn &&
+    (isSiplahRaw === "true" || isSiplahRaw === "1" || isSiplahRaw === "on");
+  const inclusivePpnRateRaw = String(
+    formData.get("inclusivePpnRatePct") ?? "",
+  ).trim();
+  const inclusivePphRateRaw = String(
+    formData.get("inclusivePphRatePct") ?? "",
+  ).trim();
+  const inclusivePphIncludedRaw = String(
+    formData.get("inclusivePphIncluded") ?? "",
+  ).toLowerCase();
   const lines = parseLinesJson(String(formData.get("linesJson") ?? "[]"));
 
   if (!transactionId) return { error: "Nota tidak valid." };
@@ -332,6 +361,26 @@ export async function saveMandorExpenseBreakdownAction(
     const weekDesc =
       kindRaw === "LABOR" && weekIndex ? laborWeekLabel(weekIndex) : null;
 
+    const inclusiveActive =
+      kindRaw === "MATERIAL" && !effectiveMatAlam && priceIncludesPpn;
+    const inclusivePpnRatePct =
+      inclusiveActive && inclusivePpnRateRaw
+        ? Number(inclusivePpnRateRaw.replace(",", "."))
+        : null;
+    const inclusivePphRatePct = inclusiveActive
+      ? isSiplah
+        ? 0.5
+        : inclusivePphRateRaw
+          ? Number(inclusivePphRateRaw.replace(",", "."))
+          : null
+      : null;
+    const inclusivePphIncluded = inclusiveActive
+      ? isSiplah
+        ? true
+        : inclusivePphIncludedRaw === "true" ||
+          inclusivePphIncludedRaw === "1"
+      : null;
+
     await db.transaction.update({
       where: { id: transactionId },
       data: {
@@ -339,6 +388,29 @@ export async function saveMandorExpenseBreakdownAction(
         breakdownStatus: "PENDING",
         breakdownNote: null,
         isMaterialAlam: kindRaw === "MATERIAL" ? effectiveMatAlam : false,
+        priceIncludesPpn: inclusiveActive,
+        taxBaseAmount:
+          inclusiveActive && taxBaseAmount != null && taxBaseAmount > 0
+            ? taxBaseAmount
+            : null,
+        fakturPpnCode: inclusiveActive ? fakturPpnCode : null,
+        inclusivePpnRatePct:
+          inclusiveActive &&
+          inclusivePpnRatePct != null &&
+          Number.isFinite(inclusivePpnRatePct)
+            ? inclusivePpnRatePct
+            : null,
+        inclusivePphRatePct:
+          inclusiveActive &&
+          inclusivePphRatePct != null &&
+          Number.isFinite(inclusivePphRatePct)
+            ? inclusivePphRatePct
+            : null,
+        inclusivePphIncluded:
+          inclusiveActive && inclusivePphIncluded != null
+            ? inclusivePphIncluded
+            : null,
+        isSiplah: inclusiveActive && isSiplah,
         ...(notaDate ? { date: notaDate } : {}),
         laborPeriodStart: kindRaw === "LABOR" ? laborStart : null,
         laborPeriodEnd: kindRaw === "LABOR" ? laborEnd : null,
@@ -585,12 +657,20 @@ export async function approveMandorExpenseBreakdownAction(
         isMaterialAlam: true,
         isMandorExpense: true,
         breakdownStatus: true,
+        priceIncludesPpn: true,
+        taxBaseAmount: true,
+        fakturPpnCode: true,
+        inclusivePpnRatePct: true,
+        inclusivePphRatePct: true,
+        inclusivePphIncluded: true,
+        isSiplah: true,
         isSplitParent: true,
         isTaxPayment: true,
         isMandorDisbursement: true,
         isFeeTransfer: true,
         isOwnerPersonal: true,
         category: { select: { name: true } },
+        project: { select: { schoolOwnership: true } },
         expenseLines: {
           select: {
             amount: true,
@@ -612,6 +692,14 @@ export async function approveMandorExpenseBreakdownAction(
         isMaterialAlam: full.isMaterialAlam,
         isMandorExpense: full.isMandorExpense,
         breakdownStatus: full.breakdownStatus,
+        priceIncludesPpn: full.priceIncludesPpn,
+        taxBaseAmount: full.taxBaseAmount,
+        fakturPpnCode: full.fakturPpnCode,
+        inclusivePpnRatePct: full.inclusivePpnRatePct,
+        inclusivePphRatePct: full.inclusivePphRatePct,
+        inclusivePphIncluded: full.inclusivePphIncluded,
+        isSiplah: full.isSiplah,
+        schoolOwnership: full.project?.schoolOwnership,
         isSplitParent: full.isSplitParent,
         isTaxPayment: full.isTaxPayment,
         isMandorDisbursement: full.isMandorDisbursement,
