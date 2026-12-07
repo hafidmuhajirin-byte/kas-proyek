@@ -45,6 +45,8 @@ export type AdminNotaGroup = {
   proofUrl: string | null;
   mandorName: string;
   isAdminLpjNota?: boolean;
+  /** Antrian Dibayar Owner — menunggu Owner bayar. */
+  ownerApprovalPending?: boolean;
   isSplit: boolean;
   parentStatus: BreakdownStatus;
   parentNote: string | null;
@@ -114,10 +116,13 @@ export function AdminMandorNotaReview({
   groups,
   knownWorkers = [],
   projectId,
+  canConvertToOwnerPay = false,
 }: {
   groups: AdminNotaGroup[];
   knownWorkers?: KnownWorkerOption[];
   projectId: string;
+  /** AdminOK: menu Jadikan Dibayar Owner pada nota PENDING. */
+  canConvertToOwnerPay?: boolean;
 }) {
   const router = useRouter();
   const [category, setCategory] = useState<CategoryTab>("material");
@@ -299,6 +304,7 @@ export function AdminMandorNotaReview({
             const locked =
               g.parentStatus === "APPROVED" ||
               g.bkks.some((b) => b.breakdownStatus === "APPROVED");
+            const groupPending = groupStatus(g) === "PENDING";
 
             return (
               <li key={g.parentId}>
@@ -340,6 +346,11 @@ export function AdminMandorNotaReview({
                       </>
                     ) : null}
                   </span>
+                  {g.ownerApprovalPending ? (
+                    <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+                      Menunggu Owner
+                    </span>
+                  ) : null}
                   <span
                     className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${st.className}`}
                   >
@@ -353,7 +364,11 @@ export function AdminMandorNotaReview({
                       <div className="min-w-0 text-xs text-[var(--ink-muted)]">
                         <p className="font-medium text-[var(--ink)]">
                           {tidyCase(g.description) || "Tanpa uraian"}
-                          {g.isAdminLpjNota ? (
+                          {g.ownerApprovalPending ? (
+                            <span className="ml-1.5 rounded border border-amber-300 bg-amber-50 px-1 py-0.5 text-[10px] font-normal text-amber-900">
+                              Menunggu Owner
+                            </span>
+                          ) : g.isAdminLpjNota ? (
                             <span className="ml-1.5 rounded border border-[var(--line)] px-1 py-0.5 text-[10px] font-normal">
                               Admin LPJ
                             </span>
@@ -395,6 +410,9 @@ export function AdminMandorNotaReview({
                           parentId={g.parentId}
                           mandorTotal={g.mandorTotal}
                           locked={locked}
+                          canConvertToOwnerPay={canConvertToOwnerPay}
+                          ownerApprovalPending={!!g.ownerApprovalPending}
+                          groupPending={groupPending}
                         />
                       </div>
                     </div>

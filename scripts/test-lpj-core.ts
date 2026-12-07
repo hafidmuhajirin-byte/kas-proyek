@@ -47,6 +47,11 @@ import {
   isOwnerPengambilanFromUser,
 } from "../lib/lpj/owner-pengambilan";
 import { lpjBookCashSourceType } from "../lib/lpj/lpj-book-cash-source";
+import {
+  awaitingOwnerPayUpdateData,
+  canMarkNotaAwaitingOwnerPay,
+  stripNotaPrefix,
+} from "../lib/lpj/awaiting-owner-pay";
 
 let failed = 0;
 
@@ -868,6 +873,84 @@ function assert(cond: boolean, msg: string) {
   assert(vouchers.length === 1, "satu kuitansi BKK dari jasa Bank");
   assert(vouchers[0]?.proofNo === "BKK.1", "voucher BKK.1");
   assert(vouchers[0]?.total === jasaAmt, "total voucher = nominal jasa");
+}
+
+// Jadikan Dibayar Owner — strip prefix + field antrian (tanpa potong kas)
+{
+  assert(
+    stripNotaPrefix("[Nota susulan] Belanja semen") === "Belanja semen",
+    "strip [Nota susulan]",
+  );
+  assert(
+    stripNotaPrefix("[Nota Susulan] Belanja semen") === "Belanja semen",
+    "strip [Nota Susulan] case-insensitive",
+  );
+  assert(
+    stripNotaPrefix("[Admin LPJ] Nota toko") === "Nota toko",
+    "strip [Admin LPJ]",
+  );
+  assert(
+    stripNotaPrefix("Tanpa prefix") === "Tanpa prefix",
+    "strip tanpa prefix tetap sama",
+  );
+
+  const patch = awaitingOwnerPayUpdateData(
+    "[Nota susulan] Belanja Bahan Bangunan",
+  );
+  assert(patch.isAdminLpjNota === true, "convert → isAdminLpjNota");
+  assert(patch.ownerApproval === "NOTA_OWNER", "convert → NOTA_OWNER");
+  assert(patch.ownerApprovalPending === true, "convert → pending Owner");
+  assert(
+    patch.linkedMandorDisbursementId === null,
+    "convert → unlink pencairan Mandor",
+  );
+  assert(
+    patch.description === "Belanja Bahan Bangunan",
+    "convert → deskripsi tanpa prefix",
+  );
+
+  assert(
+    !canMarkNotaAwaitingOwnerPay({
+      ownerApprovalPending: true,
+      ownerApproval: "NOTA_OWNER",
+      breakdownStatus: "PENDING",
+    }),
+    "reject sudah antrian Owner",
+  );
+  assert(
+    !canMarkNotaAwaitingOwnerPay({
+      ownerApprovalPending: false,
+      ownerApproval: null,
+      breakdownStatus: "APPROVED",
+    }),
+    "reject APPROVED",
+  );
+  assert(
+    !canMarkNotaAwaitingOwnerPay({
+      ownerApprovalPending: false,
+      ownerApproval: null,
+      breakdownStatus: "PENDING",
+      childStatuses: ["APPROVED"],
+    }),
+    "reject anak BKK APPROVED",
+  );
+  assert(
+    !canMarkNotaAwaitingOwnerPay({
+      ownerApprovalPending: false,
+      ownerApproval: null,
+      breakdownStatus: "PENDING",
+      standaloneBookkeeping: true,
+    }),
+    "reject proyek mandiri",
+  );
+  assert(
+    canMarkNotaAwaitingOwnerPay({
+      ownerApprovalPending: false,
+      ownerApproval: null,
+      breakdownStatus: "PENDING",
+    }),
+    "PENDING tanpa antrian → boleh convert",
+  );
 }
 
 if (failed > 0) {
