@@ -1,6 +1,8 @@
 /**
  * Self-check rumus dana Mandor (jalankan: npx tsx scripts/check-mandor-fund.ts)
  */
+import { readFileSync } from "fs";
+import { join } from "path";
 import {
   computeMandorFund,
   namesMatch,
@@ -116,5 +118,14 @@ function assert(cond: boolean, msg: string) {
 assert(namesMatch("Bpk Feri", "Bpk Feri"), "exact");
 assert(namesMatch("Bpk Feri", "Feri"), "includes");
 assert(!namesMatch("Bpk Feri", "Bpk Istiadi"), "different");
+
+// Alarm kelebihan hanya proyek biasa (bukan mandiri).
+{
+  const src = readFileSync(join(__dirname, "../lib/mandor-fund.ts"), "utf8");
+  assert(
+    /getOverspendAlarms[\s\S]*standaloneBookkeeping:\s*false/.test(src),
+    "getOverspendAlarms harus exclude proyek mandiri",
+  );
+}
 
 console.log("OK: rumus dana Mandor lulus semua kasus.");

@@ -108,8 +108,12 @@ export async function getMandorFundSummariesFor(
 }
 
 export async function getOverspendAlarms() {
+  // Proyek mandiri tidak pakai model “dana cair Mandor Owner” — jangan alarm.
   const assignments = await prisma.projectAssignment.findMany({
-    where: { user: { role: { in: ["MANDOR", "PELAKSANA"] } } },
+    where: {
+      user: { role: { in: ["MANDOR", "PELAKSANA"] } },
+      project: { standaloneBookkeeping: false },
+    },
     select: { projectId: true, userId: true },
   });
 
