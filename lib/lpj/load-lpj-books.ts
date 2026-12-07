@@ -28,6 +28,7 @@ import {
   lpjIncomeAmount,
 } from "@/lib/lpj/owner-pengambilan";
 import { prisma } from "@/lib/prisma";
+import { lpjBookCashSourceType } from "@/lib/lpj/lpj-book-cash-source";
 
 export type LpjTaxRow = {
   id: string;
@@ -136,6 +137,7 @@ export async function loadLpjBooks(
           isFeeTransfer: true,
           isMandorDisbursement: true,
           isTaxPayment: true,
+          ownerApproval: true,
           isMaterialAlam: true,
           priceIncludesPpn: true,
           taxBaseAmount: true,
@@ -280,11 +282,14 @@ export async function loadLpjBooks(
         inclusivePphIncluded: tx.inclusivePphIncluded,
         schoolOwnership: project.schoolOwnership,
         categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
-        // Sama BKT: Mandor/tax/income = CASH; pengeluaran Bank tidak potong sisa BKU
-        cashSourceType:
-          tx.type === "INCOME" || tx.isMandorExpense || tx.isTaxPayment
-            ? "CASH"
-            : tx.cashSource.type,
+        // Mandor/tax/income/jasa Owner = CASH; pengeluaran Bank biasa tidak potong sisa BKU
+        cashSourceType: lpjBookCashSourceType({
+          type: tx.type,
+          isMandorExpense: tx.isMandorExpense,
+          isTaxPayment: tx.isTaxPayment,
+          ownerApproval: tx.ownerApproval,
+          cashSourceType: tx.cashSource.type,
+        }),
         laborWeekIndex: tx.laborWeekIndex,
         laborPeriodStart: tx.laborPeriodStart,
         laborPeriodEnd: tx.laborPeriodEnd,
@@ -352,10 +357,13 @@ export async function loadLpjBooks(
         inclusivePphIncluded: tx.inclusivePphIncluded,
         schoolOwnership: project.schoolOwnership,
         categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
-        cashSourceType:
-          tx.type === "INCOME" || tx.isMandorExpense || tx.isTaxPayment
-            ? "CASH"
-            : tx.cashSource.type,
+        cashSourceType: lpjBookCashSourceType({
+          type: tx.type,
+          isMandorExpense: tx.isMandorExpense,
+          isTaxPayment: tx.isTaxPayment,
+          ownerApproval: tx.ownerApproval,
+          cashSourceType: tx.cashSource.type,
+        }),
         laborWeekIndex: tx.laborWeekIndex,
         expenseLines: tx.expenseLines.map((l) => ({
           description: l.description,
