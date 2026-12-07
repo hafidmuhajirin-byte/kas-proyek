@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getProjectCashBalance } from "@/lib/balance";
+import { mandorWorkEstimateMax } from "@/lib/contractor";
 import {
   computeMandorFund,
   namesMatch,
@@ -8,6 +9,19 @@ import {
 
 export type { MandorFundSummary };
 export { computeMandorFund, namesMatch } from "@/lib/mandor-fund-math";
+
+/**
+ * Filter nota/bukti yang diatribusikan ke Mandor:
+ * dibuat Mandor sendiri, atau ditautkan ke pencairan Mandor (mis. Admin LPJ susulan).
+ */
+export function mandorAttributedProofWhere(mandorId: string) {
+  return {
+    OR: [
+      { createdById: mandorId },
+      { linkedMandorDisbursement: { is: { mandorId } } },
+    ],
+  };
+}
 
 function pairKey(projectId: string, mandorId: string) {
   return `${projectId}::${mandorId}`;
@@ -134,6 +148,10 @@ export type MandorFundMonitorRow = {
   mandorName: string;
   /** Nilai kontrak / SPK — per proyek. */
   nilaiSpk: number;
+  /**
+   * Maks. borongan Mandor dari rumus SPK 70% (0 jika pagu manajemen belum lengkap).
+   */
+  maksBoronganMandor: number;
   /** Total pembayaran klien (INCOME, bukan setoran pribadi) — per proyek. */
   bayarKlien: number;
   /** Sisa saldo kas proyek (dana Owner di proyek) — per proyek. */
@@ -171,7 +189,17 @@ export async function getMandorFundMonitorRows(): Promise<
     await Promise.all([
       prisma.project.findMany({
         where: { id: { in: projectIds } },
-        select: { id: true, name: true, contractValue: true },
+        select: {
+          id: true,
+          name: true,
+          contractValue: true,
+          spkBudgetLines: {
+            where: {
+              category: { in: ["PERENCANAAN", "PENGAWASAN", "PENGELOLAAN"] },
+            },
+            select: { category: true, amount: true },
+          },
+        },
       }),
       prisma.user.findMany({
         where: { id: { in: mandorIds } },
@@ -198,6 +226,18 @@ export async function getMandorFundMonitorRows(): Promise<
   const nilaiSpkByProject = new Map(
     projects.map((p) => [p.id, p.contractValue]),
   );
+  const maksBoronganByProject = new Map(
+    projects.map((p) => {
+      const byCat = new Map(p.spkBudgetLines.map((l) => [l.category, l.amount]));
+      const estimate = mandorWorkEstimateMax({
+        contractValue: p.contractValue,
+        perencanaan: byCat.get("PERENCANAAN") ?? 0,
+        pengawasan: byCat.get("PENGAWASAN") ?? 0,
+        pengelolaan: byCat.get("PENGELOLAAN") ?? 0,
+      });
+      return [p.id, estimate.amount] as const;
+    }),
+  );
   const mandorName = new Map(mandors.map((m) => [m.id, m.name]));
   const saldoOwnerByProject = new Map(
     projectBalances.map((p) => [p.id, p.balance]),
@@ -215,6 +255,7 @@ export async function getMandorFundMonitorRows(): Promise<
       mandorId: p.mandorId,
       mandorName: mandorName.get(p.mandorId) ?? "Mandor",
       nilaiSpk: nilaiSpkByProject.get(p.projectId) ?? 0,
+      maksBoronganMandor: maksBoronganByProject.get(p.projectId) ?? 0,
       bayarKlien: bayarKlienByProject.get(p.projectId) ?? 0,
       sisaSaldoOwner: saldoOwnerByProject.get(p.projectId) ?? 0,
       totalCair: p.totalCair,
