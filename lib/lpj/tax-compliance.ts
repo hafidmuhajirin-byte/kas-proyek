@@ -369,8 +369,9 @@ export type VoucherTaxInput = {
   priceIncludesPpn?: boolean | null;
   taxBaseAmount?: number | null;
   fakturPpnCode?: string | null;
-  inclusivePpnRatePct?: number | null;
-  inclusivePphRatePct?: number | null;
+  /** Decimal Prisma / string / number — di-parse lewat parseRatePct. */
+  inclusivePpnRatePct?: unknown;
+  inclusivePphRatePct?: unknown;
   schoolOwnership?: string | null;
   lines?: Array<{
     amount: number;
