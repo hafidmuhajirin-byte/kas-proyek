@@ -46,7 +46,7 @@ export type AssistantProjectSnap = {
 
 export type AssistantContext = {
   generatedAt: string;
-  kasBesar: { total: number; cash: number; bank: number };
+  kasBesar: { total: number; cash: number; bank: number; konsultan?: number };
   feePercent: number;
   projects: AssistantProjectSnap[];
   recentTransactions: Array<{
