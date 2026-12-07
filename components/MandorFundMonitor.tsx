@@ -14,16 +14,19 @@ function StatLine({
   label,
   value,
   tone,
+  emptyDash = false,
 }: {
   label: string;
   value: number;
   tone?: string;
+  /** Tampil "—" bila value 0 (estimasi belum tersedia). */
+  emptyDash?: boolean;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
       <span className="text-[var(--ink-faint)]">{label}</span>
       <span className={`tabular-nums font-medium ${tone ?? "text-[var(--ink)]"}`}>
-        {formatRupiah(value)}
+        {emptyDash && value <= 0 ? "—" : formatRupiah(value)}
       </span>
     </div>
   );
@@ -46,6 +49,7 @@ function groupByProject(rows: MandorFundMonitorRow[]) {
       projectId: id,
       projectName: first.projectName,
       nilaiSpk: first.nilaiSpk,
+      maksBoronganMandor: first.maksBoronganMandor,
       bayarKlien: first.bayarKlien,
       sisaSaldoOwner: first.sisaSaldoOwner,
       mandors: list,
@@ -64,8 +68,8 @@ export function MandorFundMonitor({ rows }: { rows: MandorFundMonitorRow[] }) {
         Saldo dana Mandor
       </h3>
       <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
-        Per proyek: SPK, bayar klien, sisa kas · Per Mandor: cair / bukti /
-        sisa
+        Per proyek: SPK, maks. borongan, bayar klien, sisa kas · Per Mandor:
+        cair / bukti / sisa
       </p>
 
       <div className="mt-3 space-y-3">
@@ -83,6 +87,11 @@ export function MandorFundMonitor({ rows }: { rows: MandorFundMonitorRow[] }) {
 
             <div className="mt-2 space-y-1">
               <StatLine label="Nilai SPK" value={g.nilaiSpk} />
+              <StatLine
+                label="Maks. borongan Mandor"
+                value={g.maksBoronganMandor}
+                emptyDash
+              />
               <StatLine label="Bayar klien" value={g.bayarKlien} />
               <StatLine
                 label="Saldo owner"
