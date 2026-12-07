@@ -58,10 +58,17 @@ function parseTransactionFields(formData: FormData) {
   const categoryId = String(formData.get("categoryId") ?? "");
   const fundingStageId = String(formData.get("fundingStageId") ?? "").trim();
   const isOwnerPersonal = formData.get("isOwnerPersonal") === "on";
+  const isSchoolCarry =
+    type === "EXPENSE" &&
+    !isOwnerPersonal &&
+    Boolean(projectId) &&
+    formData.get("isSchoolCarry") === "on";
   // Ambil pribadi owner selalu dari kas besar — bukan "masuk kas besar" proyek
+  // Dibawa sekolah keluar dari kas proyek (bukan "masuk kas besar")
   const isFromGlobalCash =
     type === "EXPENSE" &&
     !isOwnerPersonal &&
+    !isSchoolCarry &&
     formData.get("isFromGlobalCash") === "on";
 
   return {
@@ -75,6 +82,7 @@ function parseTransactionFields(formData: FormData) {
     fundingStageId: fundingStageId || null,
     isOwnerPersonal,
     isFromGlobalCash,
+    isSchoolCarry,
   };
 }
 
@@ -100,6 +108,18 @@ async function validateTransactionInput(
   // Ambil/setor pribadi owner: proyek opsional (pembukuan dana pribadi terpisah)
   if (!fields.isOwnerPersonal && !fields.projectId) {
     return "Proyek wajib dipilih untuk transaksi proyek.";
+  }
+
+  if (fields.isSchoolCarry) {
+    if (fields.type !== "EXPENSE") {
+      return "Dibawa sekolah hanya untuk pengeluaran.";
+    }
+    if (!fields.projectId) {
+      return "Dibawa sekolah membutuhkan proyek.";
+    }
+    if (fields.isOwnerPersonal) {
+      return "Dibawa sekolah bukan ambil pribadi owner.";
+    }
   }
 
   const category = await prisma.category.findUnique({
@@ -346,6 +366,8 @@ export async function createTransactionAction(
       isOwnerPersonal: fields.isOwnerPersonal,
       isFromGlobalCash:
         fields.type === "EXPENSE" ? fields.isFromGlobalCash : false,
+      isSchoolCarry:
+        fields.type === "EXPENSE" ? fields.isSchoolCarry : false,
     },
   });
 
@@ -401,6 +423,8 @@ export async function updateTransactionAction(
       isOwnerPersonal: fields.isOwnerPersonal,
       isFromGlobalCash:
         fields.type === "EXPENSE" ? fields.isFromGlobalCash : false,
+      isSchoolCarry:
+        fields.type === "EXPENSE" ? fields.isSchoolCarry : false,
     },
   });
 

@@ -51,6 +51,7 @@ export async function getProjectsProfitOverview(options?: {
         amount: true,
         isOwnerPersonal: true,
         isFeeTransfer: true,
+        isSchoolCarry: true,
         isMandorExpense: true,
         category: { select: { name: true } },
       },
@@ -101,6 +102,7 @@ export async function getProjectsProfitOverview(options?: {
         tx.type === "EXPENSE" &&
         !tx.isOwnerPersonal &&
         !tx.isFeeTransfer &&
+        !tx.isSchoolCarry &&
         !tx.isMandorExpense &&
         tx.category.name !== SCHOOL_RESIDUAL_CATEGORY
       ) {

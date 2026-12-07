@@ -64,6 +64,7 @@ export function TransactionForm({
     fundingStageId?: string | null;
     isOwnerPersonal?: boolean;
     isFromGlobalCash?: boolean;
+    isSchoolCarry?: boolean;
     proofUrl?: string | null;
   };
   submitLabel: string;
@@ -80,6 +81,9 @@ export function TransactionForm({
   );
   const [isFromGlobalCash, setIsFromGlobalCash] = useState(
     Boolean(defaults?.isFromGlobalCash),
+  );
+  const [isSchoolCarry, setIsSchoolCarry] = useState(
+    Boolean(defaults?.isSchoolCarry),
   );
   const [amountKey, setAmountKey] = useState(0);
   const [amountDefault, setAmountDefault] = useState(defaults?.amount ?? 0);
@@ -378,6 +382,45 @@ export function TransactionForm({
                 dana operasional. Dana ke pemborong dicatat di detail proyek.
               </div>
 
+              <div
+                className={`rounded-2xl border p-4 ${
+                  isSchoolCarry
+                    ? "border-amber-500 bg-amber-50/80"
+                    : "border-teal-900/10 bg-white/80"
+                }`}
+              >
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    name="isSchoolCarry"
+                    className="mt-1"
+                    checked={isSchoolCarry}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setIsSchoolCarry(on);
+                      if (on) {
+                        setIsFromGlobalCash(false);
+                        setIsOwnerPersonal(false);
+                        if (!descriptionDefault.trim()) {
+                          setDescriptionDefault("Dibawa sekolah");
+                          setDescriptionKey((k) => k + 1);
+                        }
+                      }
+                    }}
+                  />
+                  <span>
+                    <span className="font-medium text-teal-950">
+                      Dibawa sekolah
+                    </span>
+                    <span className="mt-1 block text-xs text-teal-900/65">
+                      Kas proyek berkurang, tetapi tidak tercatat di laporan
+                      LPJ (BKU/BKT/BKK). Beda dari sisa ke sekolah / dana
+                      pengelolaan.
+                    </span>
+                  </span>
+                </label>
+              </div>
+
               {isStandaloneProject ? (
                 <div className="rounded-xl border border-teal-900/10 bg-teal-50/50 px-3 py-2 text-xs text-teal-950/75">
                   Proyek mandiri — pengeluaran hanya dari kas proyek (tidak
@@ -398,7 +441,11 @@ export function TransactionForm({
                     name="isFromGlobalCash"
                     className="mt-1"
                     checked={isFromGlobalCash}
-                    onChange={(e) => setIsFromGlobalCash(e.target.checked)}
+                    disabled={isSchoolCarry}
+                    onChange={(e) => {
+                      setIsFromGlobalCash(e.target.checked);
+                      if (e.target.checked) setIsSchoolCarry(false);
+                    }}
                   />
                   <span>
                     <span className="font-medium text-teal-950">
@@ -426,6 +473,7 @@ export function TransactionForm({
                   setIsOwnerPersonal(e.target.checked);
                   if (e.target.checked) {
                     setIsFromGlobalCash(false);
+                    setIsSchoolCarry(false);
                     setProjectId("");
                   }
                 }}

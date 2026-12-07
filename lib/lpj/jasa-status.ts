@@ -68,6 +68,7 @@ export async function getJasaStatusForProjects(
       type: "EXPENSE",
       isOwnerPersonal: false,
       isFeeTransfer: false,
+      isSchoolCarry: false,
       isMandorDisbursement: false,
       isTaxPayment: false,
       OR: [

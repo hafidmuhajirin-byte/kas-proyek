@@ -94,6 +94,7 @@ export async function buildAssistantContext(): Promise<AssistantContext> {
             amount: true,
             isOwnerPersonal: true,
             isFeeTransfer: true,
+            isSchoolCarry: true,
             isMandorExpense: true,
             category: { select: { name: true } },
           },
@@ -133,6 +134,7 @@ export async function buildAssistantContext(): Promise<AssistantContext> {
         tx.type === "EXPENSE" &&
         !tx.isOwnerPersonal &&
         !tx.isFeeTransfer &&
+        !tx.isSchoolCarry &&
         !tx.isMandorExpense &&
         tx.category.name !== SCHOOL_RESIDUAL_CATEGORY
       ) {

@@ -110,6 +110,7 @@ export default async function EditTransactionPage({
             fundingStageId: transaction.fundingStageId,
             isOwnerPersonal: transaction.isOwnerPersonal,
             isFromGlobalCash: transaction.isFromGlobalCash,
+            isSchoolCarry: transaction.isSchoolCarry,
             proofUrl: transaction.proofUrl,
           }}
           submitLabel="Simpan perubahan"
