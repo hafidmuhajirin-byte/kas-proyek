@@ -2,8 +2,8 @@
  * Mesin kepatuhan pajak LPJ Swakelola (bukan alat evasi).
  *
  * Aturan:
- * - Nota Mandor / Admin-LPJ (isMandorExpense): pajak hanya setelah
- *   verifikasi AdminOK (breakdownStatus === APPROVED)
+ * - Nota Mandor / Admin-LPJ (isMandorExpense): masuk buku LPJ + pajak hanya setelah
+ *   verifikasi AdminOK (breakdownStatus === APPROVED); PENDING/REJECTED tidak di laporan
  * - Material alam → 0 pajak
  * - Gaji / upah pekerja → 0 pajak
  * - Dana perencanaan & pengawasan → PPh Final 3,5%
@@ -20,6 +20,19 @@ export type MandorBreakdownStatus = "PENDING" | "APPROVED" | "REJECTED";
 export function isMandorVoucherTaxEligible(input: {
   isMandorExpense?: boolean;
   breakdownStatus?: MandorBreakdownStatus | null;
+}): boolean {
+  if (!input.isMandorExpense) return true;
+  return input.breakdownStatus === "APPROVED";
+}
+
+/**
+ * Nota Mandor masuk buku/laporan LPJ (BKU/BKT/BKK, total belanja, progres keuangan)
+ * hanya setelah Review Nota disetujui. PENDING/REJECTED tidak muncul dan tidak menambah apa pun.
+ * Nota non-Mandor (INCOME, jasa Admin, dll.) selalu lolos.
+ */
+export function isMandorLpjBookEligible(input: {
+  isMandorExpense?: boolean | null;
+  breakdownStatus?: MandorBreakdownStatus | string | null;
 }): boolean {
   if (!input.isMandorExpense) return true;
   return input.breakdownStatus === "APPROVED";

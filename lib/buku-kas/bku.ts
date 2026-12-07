@@ -63,7 +63,7 @@ export type BkuLedgerTx = {
   amount: number;
   /** Laporan Mandor — dipecah ke baris BKK; ikut potong saldo kas di BKU LPJ. */
   isMandorExpense?: boolean;
-  /** PENDING/REJECTED → belanja tampil, tanpa baris PPN/PPh. */
+  /** PENDING/REJECTED disaring di loadLpjBooks; di sini hanya sisa guard pajak. */
   breakdownStatus?: "PENDING" | "APPROVED" | "REJECTED" | null;
   /** Harga struk sudah termasuk PPN — DPP di taxBaseAmount. */
   priceIncludesPpn?: boolean;

@@ -5,6 +5,7 @@ import {
   computeLineTax,
   computeVoucherTax,
   getTaxCeilingStatus,
+  isMandorLpjBookEligible,
   TAX_CEILING_OF_SPK,
 } from "../lib/lpj/tax-compliance";
 import {
@@ -491,8 +492,34 @@ function assert(cond: boolean, msg: string) {
   );
   assert(bkuWage[0].cashBalance === 10_000_000 - 5_225_000, "kas hanya potong upah");
 
-  // Nota Mandor PENDING → belanja tampil, tanpa PPN/PPh
+  // Nota Mandor PENDING → tidak masuk buku LPJ; pajak juga 0 bila terpanggil
   {
+    assert(
+      !isMandorLpjBookEligible({
+        isMandorExpense: true,
+        breakdownStatus: "PENDING",
+      }),
+      "PENDING tidak eligible di buku LPJ",
+    );
+    assert(
+      !isMandorLpjBookEligible({
+        isMandorExpense: true,
+        breakdownStatus: "REJECTED",
+      }),
+      "REJECTED tidak eligible di buku LPJ",
+    );
+    assert(
+      isMandorLpjBookEligible({
+        isMandorExpense: true,
+        breakdownStatus: "APPROVED",
+      }),
+      "APPROVED eligible di buku LPJ",
+    );
+    assert(
+      isMandorLpjBookEligible({ isMandorExpense: false }),
+      "non-Mandor tetap eligible",
+    );
+
     const pendingTax = computeVoucherTax({
       amount: 5_000_000,
       description: "Nota material",
@@ -510,46 +537,6 @@ function assert(cond: boolean, msg: string) {
     assert(
       pendingTax.totalTax === 0 && /menunggu verifikasi/i.test(pendingTax.label),
       "PENDING Mandor → 0 pajak",
-    );
-
-    const bkuPending = buildBkuMonthBlocks(
-      [
-        {
-          id: "pend1",
-          date: new Date(2025, 9, 10),
-          description: "Nota material pending",
-          type: "EXPENSE",
-          amount: 5_000_000,
-          isMandorExpense: true,
-          breakdownStatus: "PENDING",
-          categoryName: "Belanja Mandor",
-          expenseLines: [
-            {
-              description: "Semen Portland",
-              quantity: 100,
-              unit: "zak",
-              amount: 5_000_000,
-              kind: "MATERIAL",
-            },
-          ],
-        },
-      ],
-      { openingCashBalance: 20_000_000,
-    immediateTaxCash: true,
-  },
-  );
-    assert(
-      Boolean(bkuPending[0].expenses.find((e) => e.proofNo === "BKK.1")),
-      "PENDING tetap masuk BKU sebagai belanja",
-    );
-    assert(
-      !bkuPending[0].expenses.some((e) => e.isTaxRow) &&
-        !bkuPending[0].incomes.some((e) => e.isTaxRow),
-      "PENDING tanpa baris pajak di BKU",
-    );
-    assert(
-      bkuPending[0].cashBalance === 20_000_000 - 5_000_000,
-      "PENDING hanya potong belanja tanpa pajak",
     );
   }
 

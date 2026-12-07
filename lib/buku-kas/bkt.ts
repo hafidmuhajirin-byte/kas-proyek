@@ -54,7 +54,7 @@ export type BktLedgerTx = {
   type: "INCOME" | "EXPENSE";
   amount: number;
   isMandorExpense?: boolean;
-  /** PENDING/REJECTED → belanja tampil, tanpa baris PPN/PPh. */
+  /** PENDING/REJECTED disaring di loadLpjBooks; di sini hanya sisa guard pajak. */
   breakdownStatus?: "PENDING" | "APPROVED" | "REJECTED" | null;
   /** Harga struk sudah termasuk PPN — DPP di taxBaseAmount. */
   priceIncludesPpn?: boolean;

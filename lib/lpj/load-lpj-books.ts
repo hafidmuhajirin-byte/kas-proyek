@@ -19,6 +19,7 @@ import {
 import {
   computeVoucherTax,
   getTaxCeilingStatus,
+  isMandorLpjBookEligible,
   type TaxCeilingStatus,
   type TaxLineResult,
 } from "@/lib/lpj/tax-compliance";
@@ -218,7 +219,12 @@ export async function loadLpjBooks(
     (tx) =>
       !tx.isOwnerPersonal &&
       !tx.isFeeTransfer &&
-      !(tx.type === "EXPENSE" && hideTxIds?.has(tx.id)),
+      !(tx.type === "EXPENSE" && hideTxIds?.has(tx.id)) &&
+      // Review Nota Mandor: belum APPROVED → tidak di LPJ, tidak menambah total
+      isMandorLpjBookEligible({
+        isMandorExpense: tx.isMandorExpense,
+        breakdownStatus: tx.breakdownStatus,
+      }),
   );
 
   const approvedLoans = await prisma.projectCashLoan.findMany({

@@ -186,6 +186,7 @@ export async function loadAbsenProject(projectId: string) {
     where: {
       projectId,
       isMandorExpense: true,
+      breakdownStatus: "APPROVED",
       laborWeekIndex: { not: null },
       laborPeriodStart: { not: null },
       laborPeriodEnd: { not: null },
