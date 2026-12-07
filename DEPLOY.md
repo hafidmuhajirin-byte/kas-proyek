@@ -50,11 +50,25 @@ DATABASE_URL=mysql://USER:PASS@127.0.0.1:3306/kas_proyek
 AUTH_SECRET=...
 NODE_ENV=production
 AUTH_COOKIE_SECURE=true
+# Wajib di produksi — kunci tetap antar build-swap agar Server Action
+# (Generate/Simpan nota, form lain) tidak putus setelah deploy.
+NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=...   # openssl rand -base64 32
 ```
 
 - `AUTH_COOKIE_SECURE=false` hanya untuk uji HTTP via IP sebelum SSL
 - Setelah HTTPS domain aktif: **`true`**
+- `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` harus **tetap** (jangan diganti tiap deploy). Tanpa ini, setelah `scripts/build-swap.sh` tombol Generate/Simpan nota sering gagal (`failed-to-find-server-action`).
 - Jangan commit `.env`
+
+### Deploy tanpa downtime (disarankan)
+
+```bash
+cd /var/www/kas-proyek
+# sync kode dulu, lalu:
+bash scripts/build-swap.sh
+```
+
+`build-swap.sh` membangun ke `.next-alt` / `.next-alt2`, menyalin static ke `.next/static` (nginx), lalu restart PM2 singkat. Gagal jika `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` kosong.
 
 ### Disk persist
 
