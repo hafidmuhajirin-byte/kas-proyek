@@ -165,6 +165,8 @@ export async function loadAbsenProject(projectId: string) {
       name: true,
       notes: true,
       location: true,
+      address: true,
+      schoolOwnership: true,
       status: true,
       lpjKabKota: true,
       lpjProvinsi: true,
