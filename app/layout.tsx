@@ -37,6 +37,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: "#1f4a43",
+  /** Kunci tema pagi — form/kontrol browser tidak ikut dark mode OS. */
+  colorScheme: "light",
 };
 
 export default function RootLayout({
