@@ -26,7 +26,8 @@ function monthKeyFromDate(d: Date): string {
 function kindLabel(kind: TaxKind): string {
   if (kind === "PPN_11") return "PPN 11%";
   if (kind === "PPH_15") return "PPh 1,5%";
-  return "PPh Final 3,5%";
+  if (kind === "PPH_21") return "PPh Pasal 21 (5%)";
+  return String(kind);
 }
 
 /** Pecah hasil hitung pajak jadi baris kewajiban per jenis. */
@@ -60,12 +61,15 @@ export function taxResultToObligationLines(
         label: `Bayar Pajak PPH (1,5%)${bkkSuffix}`,
       });
     }
-  } else if (tax.kind === "PPH_FINAL" && tax.pph > 0) {
+  } else if (
+    (tax.kind === "PPH_21" || tax.kind === "PPH_FINAL") &&
+    tax.pph > 0
+  ) {
     lines.push({
-      kind: "PPH_FINAL_35",
+      kind: "PPH_21",
       taxAmount: tax.pph,
       baseAmount,
-      label: `Bayar PPh Pasal 4 ayat 2 (3,5%)${bkkSuffix}`,
+      label: `Bayar PPh Pasal 21 (5%)${bkkSuffix}`,
     });
   }
   return lines;
