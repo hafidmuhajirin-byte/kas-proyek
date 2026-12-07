@@ -41,6 +41,7 @@ export function TransactionForm({
   globalCashBalance = 0,
   globalCashTunai = 0,
   globalCashBank = 0,
+  standaloneOnly = false,
   defaults,
   submitLabel,
 }: {
@@ -52,6 +53,8 @@ export function TransactionForm({
   globalCashBalance?: number;
   globalCashTunai?: number;
   globalCashBank?: number;
+  /** Admin Proyek / AdminOK — sembunyikan opsi kas besar & ambil pribadi. */
+  standaloneOnly?: boolean;
   defaults?: {
     id?: string;
     date?: string;
@@ -129,7 +132,8 @@ export function TransactionForm({
     () => projects.find((p) => p.id === projectId),
     [projects, projectId],
   );
-  const isStandaloneProject = Boolean(selectedProject?.standaloneBookkeeping);
+  const isStandaloneProject =
+    standaloneOnly || Boolean(selectedProject?.standaloneBookkeeping);
   const isPayAtEnd = selectedProject?.billingMode === "PAY_AT_END";
   const contractValue = selectedProject?.contractValue ?? 0;
   const paidIncome = selectedProject?.paidIncome ?? 0;

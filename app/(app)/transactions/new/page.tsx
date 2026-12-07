@@ -9,12 +9,18 @@ import {
 import { createTransactionAction } from "@/lib/actions/transactions";
 import { getGlobalCashBreakdown } from "@/lib/balance";
 import {
+  canManageStandalone,
   getAccessibleProjectIds,
+  homePathForUser,
+  isAdmin,
   isAdminProyek,
+  isOwner,
   requireSession,
 } from "@/lib/auth";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { ensureRequiredCategories } from "@/lib/ensure-categories";
 import { SCHOOL_RESIDUAL_CATEGORY } from "@/lib/project-completion";
+import { visibleCashSourceWhere } from "@/lib/konsultan";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 
@@ -26,24 +32,40 @@ export default async function NewTransactionPage({
     type?: string;
     ownerPersonal?: string;
     schoolResidual?: string;
+    cashSourceId?: string;
   }>;
 }) {
   const session = await requireSession();
   const params = await searchParams;
 
-  if (isAdminProyek(session)) {
+  const standaloneOnly = canManageStandalone(session);
+  if (!isOwner(session) && !standaloneOnly) {
+    redirect(homePathForUser(session));
+  }
+  const backHref = standaloneOnly
+    ? params.projectId
+      ? `/transactions/project?projectId=${params.projectId}`
+      : isAdminProyek(session)
+        ? "/admin-proyek"
+        : "/admin/lpj"
+    : "/transactions";
+  if (standaloneOnly) {
     if (params.ownerPersonal === "1" || params.schoolResidual === "1") {
-      redirect("/admin-proyek");
+      redirect(backHref);
     }
   }
 
   await ensureRequiredCategories();
 
   const accessible = await getAccessibleProjectIds(session);
-  const projectWhere =
-    accessible === "all"
-      ? { status: "ACTIVE" as const }
-      : { status: "ACTIVE" as const, id: { in: accessible } };
+  const projectWhere: Prisma.ProjectWhereInput = {
+    status: "ACTIVE",
+    ...(accessible === "all" ? {} : { id: { in: accessible } }),
+    ...(standaloneOnly ? { standaloneBookkeeping: true } : {}),
+    ...(isAdmin(session)
+      ? { assignments: { none: { user: { role: "ADMIN_PROYEK" } } } }
+      : {}),
+  };
 
   const [rawProjects, sources, categories, stages, kasBesar] =
     await Promise.all([
@@ -66,8 +88,9 @@ export default async function NewTransactionPage({
         },
       }),
       prisma.cashSource.findMany({
+        where: visibleCashSourceWhere(session.role),
         orderBy: { name: "asc" },
-        select: { id: true, name: true },
+        select: { id: true, name: true, type: true },
       }),
       prisma.category.findMany({
         orderBy: { name: "asc" },
@@ -83,10 +106,19 @@ export default async function NewTransactionPage({
           plannedAmount: true,
         },
       }),
-      isAdminProyek(session)
-        ? Promise.resolve({ cash: 0, bank: 0, total: 0 })
+      standaloneOnly
+        ? Promise.resolve({ cash: 0, bank: 0, konsultan: 0, total: 0 })
         : getGlobalCashBreakdown(),
     ]);
+
+  if (
+    isAdmin(session) &&
+    (rawProjects.length === 0 ||
+      (params.projectId &&
+        !rawProjects.some((p) => p.id === params.projectId)))
+  ) {
+    redirect(params.projectId ? `/admin/lpj/${params.projectId}` : "/admin/lpj");
+  }
 
   const projects = rawProjects.map((p) => ({
     id: p.id,
@@ -122,19 +154,12 @@ export default async function NewTransactionPage({
       <PageHeader
         title="Transaksi baru"
         description={
-          isAdminProyek(session)
-            ? "Catat pemasukan/pengeluaran proyek mandiri Anda."
+          standaloneOnly
+            ? "Catat pemasukan/pengeluaran proyek mandiri."
             : "Pilih sumber Tunai atau Bank. Kas besar terpisah per saluran."
         }
         actions={
-          <Link
-            href={
-              isAdminProyek(session)
-                ? "/admin-proyek"
-                : "/transactions"
-            }
-            className={btnSecondaryClass}
-          >
+          <Link href={backHref} className={btnSecondaryClass}>
             Kembali
           </Link>
         }
@@ -152,6 +177,7 @@ export default async function NewTransactionPage({
         ) : (
           <TransactionForm
             action={createTransactionAction}
+            standaloneOnly={standaloneOnly}
             projects={projects}
             sources={sources}
             categories={categories}
@@ -163,6 +189,9 @@ export default async function NewTransactionPage({
               date: format(new Date(), "yyyy-MM-dd"),
               type: defaultType,
               projectId: isOwnerPersonal ? undefined : params.projectId,
+              cashSourceId: sources.some((s) => s.id === params.cashSourceId)
+                ? params.cashSourceId
+                : undefined,
               isOwnerPersonal,
               categoryId: isSchoolResidual
                 ? schoolCategory?.id

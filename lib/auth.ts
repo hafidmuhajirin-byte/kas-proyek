@@ -286,3 +286,63 @@ export async function requireProjectAccess(
   const ok = await assertProjectAccess(user, projectId);
   if (!ok) redirect(homePathForUser(user));
 }
+
+/** Role yang bisa mengelola kas proyek mandiri (Admin Proyek / AdminOK). */
+export function canManageStandalone(user: SessionUser): boolean {
+  return user.role === "ADMIN_PROYEK" || user.role === "ADMIN";
+}
+
+export async function projectHasAdminProyek(projectId: string): Promise<boolean> {
+  const count = await prisma.projectAssignment.count({
+    where: { projectId, user: { role: "ADMIN_PROYEK" } },
+  });
+  return count > 0;
+}
+
+/**
+ * Proyek mandiri yang dikelola AdminOK: mandiri dan tanpa Admin Proyek.
+ * Dicek tiap request, jadi saat Admin Proyek dicabut AdminOK langsung mengambil alih.
+ */
+export async function adminOkManagedProjects(): Promise<
+  { id: string; name: string }[]
+> {
+  return prisma.project.findMany({
+    where: {
+      standaloneBookkeeping: true,
+      assignments: { none: { user: { role: "ADMIN_PROYEK" } } },
+    },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}
+
+/**
+ * Cek hak kelola kas proyek mandiri. Mengembalikan pesan error atau null.
+ * Owner selalu boleh (aturan Owner tetap di tempat lain).
+ */
+export async function assertStandaloneManager(
+  user: SessionUser,
+  projectId: string | null | undefined,
+): Promise<string | null> {
+  if (user.role === "OWNER") return null;
+  if (!canManageStandalone(user)) return "Tidak berwenang mengelola kas proyek.";
+  if (!projectId) return "Pilih proyek mandiri.";
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { standaloneBookkeeping: true },
+  });
+  if (!project) return "Proyek tidak ditemukan.";
+  if (!project.standaloneBookkeeping) {
+    return user.role === "ADMIN"
+      ? "AdminOK hanya mengelola kas proyek mandiri."
+      : "Admin Proyek hanya untuk proyek mandiri.";
+  }
+  if (user.role === "ADMIN_PROYEK") {
+    const ok = await assertProjectAccess(user, projectId);
+    return ok ? null : "Proyek di luar penugasan Anda.";
+  }
+  if (await projectHasAdminProyek(projectId)) {
+    return "Proyek ini dikelola Admin Proyek — AdminOK hanya memantau.";
+  }
+  return null;
+}
