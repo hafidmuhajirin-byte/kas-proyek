@@ -12,6 +12,8 @@ import {
 } from "@/components/admin/AdminMandorNotaReview";
 import { AdminAddLpjNotaForm } from "@/components/admin/AdminAddLpjNotaForm";
 import { EmptyState, PageHeader } from "@/components/ui";
+import { loadMaterialReference } from "@/lib/material-reference/store";
+import { materialOptionsForProject } from "@/lib/material-nota-generator";
 
 export default async function AdminLpjNotaPage({
   params,
@@ -132,6 +134,9 @@ export default async function AdminLpjNotaPage({
     name: s.name,
     isCash: !isBankChannel(s.type),
   }));
+
+  const materialRef = await loadMaterialReference();
+  const materials = materialOptionsForProject(materialRef.items, projectId);
 
   const knownWorkers = workers.map((w) => ({
     name: w.name,
@@ -269,7 +274,7 @@ export default async function AdminLpjNotaPage({
         <AdminAddLpjNotaForm
           projectId={project.id}
           categories={categories}
-          materials={[]}
+          materials={materials}
           cashSourceOptions={cashSourceOptions}
         />
       ) : null}
