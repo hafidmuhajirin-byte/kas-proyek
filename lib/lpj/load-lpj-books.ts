@@ -136,6 +136,7 @@ export async function loadLpjBooks(
           breakdownStatus: true,
           isOwnerPersonal: true,
           isFeeTransfer: true,
+          isSchoolCarry: true,
           isMandorDisbursement: true,
           isTaxPayment: true,
           ownerApproval: true,
@@ -220,6 +221,7 @@ export async function loadLpjBooks(
     (tx) =>
       !tx.isOwnerPersonal &&
       !tx.isFeeTransfer &&
+      !tx.isSchoolCarry &&
       !(tx.type === "EXPENSE" && hideTxIds?.has(tx.id)) &&
       // Review Nota Mandor: belum APPROVED → tidak di LPJ, tidak menambah total
       isMandorLpjBookEligible({
@@ -391,7 +393,8 @@ export async function loadLpjBooks(
     (tx) =>
       tx.type === "EXPENSE" &&
       !tx.isMandorDisbursement &&
-      !tx.isFeeTransfer,
+      !tx.isFeeTransfer &&
+      !tx.isSchoolCarry,
   );
   const taxRows: LpjTaxRow[] = expenseForTax.map((tx) => ({
     id: tx.id,

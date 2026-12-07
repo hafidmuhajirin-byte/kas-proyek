@@ -1,7 +1,22 @@
+import {
+  getInclusivePpnPayments,
+  sumInclusivePpnByProject,
+} from "@/lib/inclusive-ppn";
 import { prisma } from "@/lib/prisma";
 import { signedAmount } from "@/lib/money";
 import { isOwnerPersonalDraw } from "@/lib/owner-personal";
 import { kasBesarTransactionWhere } from "@/lib/standalone-project";
+import { excludeLpjOnlySplitWhere } from "@/lib/lpj-only-split";
+import {
+  getKonsultanCategoryIds,
+  isKonsultanChannel,
+  konsultanAutoIncomeWhere,
+} from "@/lib/konsultan";
+import {
+  affectsProjectCash,
+  projectCashAmount,
+  standaloneNotaWhere,
+} from "@/lib/standalone-cash";
 
 export type FundingProgress = {
   stageId: string;
@@ -38,15 +53,24 @@ export async function getProjectCashBalance(
     where: { id: projectId },
     include: {
       transactions: {
-        where: options?.excludeTransactionId
-          ? { NOT: { id: options.excludeTransactionId } }
-          : undefined,
+        where: {
+          AND: [
+            excludeLpjOnlySplitWhere,
+            ...(options?.excludeTransactionId
+              ? [{ NOT: { id: options.excludeTransactionId } }]
+              : []),
+          ],
+        },
         select: {
           type: true,
           amount: true,
+          mandorAmount: true,
           isOwnerPersonal: true,
           isFeeTransfer: true,
           isMandorExpense: true,
+          isMandorDisbursement: true,
+          isAdminLpjNota: true,
+          splitParentId: true,
         },
       },
       // Termin digabung ke Dana ke Mandor (Transaction isMandorDisbursement)
@@ -54,28 +78,42 @@ export async function getProjectCashBalance(
   });
   if (!project) return 0;
 
+  const standalone = project.standaloneBookkeeping;
   const movement = project.transactions.reduce((sum, tx) => {
     // Ambil pribadi owner dari kas besar — tidak mengubah kas proyek
     if (isOwnerPersonalDraw(tx)) return sum;
-    // Bukti belanja Mandor hanya laporan (dana sudah keluar saat pencairan)
-    if (tx.isMandorExpense) return sum;
-    return sum + signedAmount(tx.type, tx.amount);
+    if (!affectsProjectCash(tx, standalone)) return sum;
+    return sum + signedAmount(tx.type, projectCashAmount(tx));
   }, 0);
-  return project.openingBalance + movement;
+  const inclusivePpn = await getInclusivePpnPayments({
+    projectId,
+    excludeTransactionId: options?.excludeTransactionId,
+  });
+  const terimaPpn = inclusivePpn.reduce((sum, p) => sum + p.amount, 0);
+  return project.openingBalance + movement + terimaPpn;
 }
 
 export async function getProjectBalances() {
-  const [projects, advanceByProject, txGroups, stageIncomeGroups] =
-    await Promise.all([
+  const [
+    projects,
+    advanceByProject,
+    txGroups,
+    standaloneNotaGroups,
+    standaloneNotaCorrections,
+    stageIncomeGroups,
+    inclusivePpnPayments,
+  ] = await Promise.all([
       prisma.project.findMany({
         orderBy: [{ status: "asc" }, { name: "asc" }],
         select: {
           id: true,
           name: true,
           location: true,
+          address: true,
           latitude: true,
           longitude: true,
           status: true,
+          jenjang: true,
           billingMode: true,
           openingBalance: true,
           contractValue: true,
@@ -103,15 +141,34 @@ export async function getProjectBalances() {
           "isOwnerPersonal",
           "isFeeTransfer",
           "isMandorExpense",
+          "isMandorDisbursement",
         ],
-        where: { projectId: { not: null } },
+        where: { projectId: { not: null }, ...excludeLpjOnlySplitWhere },
         _sum: { amount: true },
+      }),
+      prisma.transaction.groupBy({
+        by: ["projectId"],
+        where: {
+          ...standaloneNotaWhere,
+          project: { standaloneBookkeeping: true },
+        },
+        _sum: { amount: true },
+      }),
+      prisma.transaction.groupBy({
+        by: ["projectId"],
+        where: {
+          ...standaloneNotaWhere,
+          mandorAmount: { not: null },
+          project: { standaloneBookkeeping: true },
+        },
+        _sum: { amount: true, mandorAmount: true },
       }),
       prisma.transaction.groupBy({
         by: ["fundingStageId"],
         where: { type: "INCOME", fundingStageId: { not: null } },
         _sum: { amount: true },
       }),
+      getInclusivePpnPayments(),
     ]);
 
   type TxAgg = {
@@ -121,6 +178,7 @@ export async function getProjectBalances() {
     ownerPersonalExpense: number;
     projectExpense: number;
     movement: number;
+    disbursement: number;
   };
   const txByProject = new Map<string, TxAgg>();
 
@@ -134,6 +192,7 @@ export async function getProjectBalances() {
       ownerPersonalExpense: 0,
       projectExpense: 0,
       movement: 0,
+      disbursement: 0,
     };
     const tx = {
       type: g.type,
@@ -155,7 +214,45 @@ export async function getProjectBalances() {
     if (!isOwnerPersonalDraw(tx) && !g.isMandorExpense) {
       agg.movement += signedAmount(g.type, amount);
     }
+    if (g.type === "EXPENSE" && g.isMandorDisbursement && !g.isMandorExpense) {
+      agg.disbursement += amount;
+    }
     txByProject.set(g.projectId, agg);
+  }
+
+  const standaloneNotaByProject = new Map(
+    standaloneNotaGroups
+      .filter((g) => g.projectId)
+      .map((g) => [g.projectId!, g._sum.amount ?? 0]),
+  );
+  // Nota dikoreksi untuk LPJ: kas proyek tetap memakai nominal upload Mandor.
+  for (const g of standaloneNotaCorrections) {
+    if (!g.projectId) continue;
+    const diff = (g._sum.mandorAmount ?? 0) - (g._sum.amount ?? 0);
+    standaloneNotaByProject.set(
+      g.projectId,
+      (standaloneNotaByProject.get(g.projectId) ?? 0) + diff,
+    );
+  }
+  // Proyek mandiri: pencairan lama tidak memotong kas, nota asli Mandor yang memotong.
+  for (const project of projects) {
+    if (!project.standaloneBookkeeping) continue;
+    const agg = txByProject.get(project.id);
+    if (!agg) continue;
+    const nota = standaloneNotaByProject.get(project.id) ?? 0;
+    agg.movement += agg.disbursement - nota;
+    agg.projectExpense += nota - agg.disbursement;
+  }
+
+  // PPN inklusif sudah ada di nota Mandor — bayar billing bersih 0 (Terima PPN).
+  for (const [projectId, amount] of sumInclusivePpnByProject(
+    inclusivePpnPayments,
+  )) {
+    const agg = txByProject.get(projectId);
+    if (!agg) continue;
+    agg.movement += amount;
+    agg.expense -= amount;
+    agg.projectExpense -= amount;
   }
 
   const stageReceived = new Map(
@@ -172,6 +269,7 @@ export async function getProjectBalances() {
       ownerPersonalExpense: 0,
       projectExpense: 0,
       movement: 0,
+      disbursement: 0,
     };
     const contractorAdvances = advanceByProject.get(project.id) ?? 0;
     const balance = project.openingBalance + agg.movement - contractorAdvances;
@@ -219,9 +317,11 @@ export async function getProjectBalances() {
       id: project.id,
       name: project.name,
       location: project.location,
+      address: project.address,
       latitude: project.latitude,
       longitude: project.longitude,
       status: project.status,
+      jenjang: project.jenjang,
       billingMode: project.billingMode,
       openingBalance: project.openingBalance,
       contractValue: project.contractValue,
@@ -251,8 +351,16 @@ export async function getGlobalCashBreakdown(
     excludeTransferId?: string;
   },
 ) {
-  const [opening, sources, txGroups, advanceGroups, transfers] =
-    await Promise.all([
+  const konsultanCategoryIds = await getKonsultanCategoryIds();
+  const [
+    opening,
+    sources,
+    txGroups,
+    advanceGroups,
+    transfers,
+    autoIncome,
+    inclusivePpnPayments,
+  ] = await Promise.all([
       prisma.project.aggregate({
         where: { standaloneBookkeeping: false },
         _sum: { openingBalance: true },
@@ -264,9 +372,12 @@ export async function getGlobalCashBreakdown(
         by: ["type", "isFromGlobalCash", "isMandorExpense", "cashSourceId"],
         where: {
           ...kasBesarTransactionWhere,
-          ...(options?.excludeTransactionId
-            ? { NOT: { id: options.excludeTransactionId } }
-            : {}),
+          AND: [
+            excludeLpjOnlySplitWhere,
+            ...(options?.excludeTransactionId
+              ? [{ NOT: { id: options.excludeTransactionId } }]
+              : []),
+          ],
         },
         _sum: { amount: true },
       }),
@@ -287,6 +398,17 @@ export async function getGlobalCashBreakdown(
           toCashSource: { select: { type: true } },
         },
       }),
+      konsultanCategoryIds.length > 0
+        ? prisma.transaction.aggregate({
+            where: konsultanAutoIncomeWhere(konsultanCategoryIds, {
+              excludeTransactionId: options?.excludeTransactionId,
+            }),
+            _sum: { amount: true },
+          })
+        : Promise.resolve({ _sum: { amount: 0 } }),
+      getInclusivePpnPayments({
+        excludeTransactionId: options?.excludeTransactionId,
+      }),
     ]);
 
   const sourceType = new Map(sources.map((s) => [s.id, s.type]));
@@ -294,6 +416,14 @@ export async function getGlobalCashBreakdown(
   // Saldo awal proyek belum punya sumber → dihitung ke Tunai
   let cash = opening._sum.openingBalance ?? 0;
   let bank = 0;
+  // Jasa perencanaan/pengawasan yang dibayar dari Tunai/Bank pindah ke Kas Konsultan
+  let konsultan = autoIncome._sum.amount ?? 0;
+
+  const addToChannel = (type: string | undefined, signed: number) => {
+    if (type && isKonsultanChannel(type)) konsultan += signed;
+    else if (type && isBankChannel(type)) bank += signed;
+    else cash += signed;
+  };
 
   for (const g of txGroups) {
     // Pengeluaran "masuk kas besar": kas proyek turun, kas besar tetap
@@ -301,26 +431,28 @@ export async function getGlobalCashBreakdown(
     // Bukti Mandor tidak potong kas lagi
     if (g.isMandorExpense) continue;
     const amount = g._sum.amount ?? 0;
-    const signed = signedAmount(g.type, amount);
-    const channel = sourceType.get(g.cashSourceId);
-    if (channel && isBankChannel(channel)) bank += signed;
-    else cash += signed;
+    addToChannel(sourceType.get(g.cashSourceId), signedAmount(g.type, amount));
   }
 
   // Termin digabung ke Dana ke Mandor (sudah masuk Transaction)
 
-  // Transfer antar saluran: total tetap, Tunai/Bank berpindah
+  // PPN inklusif: "Terima PPN" mengimbangi bayar billing di saluran yang sama
+  for (const p of inclusivePpnPayments) {
+    if (p.standalone) continue;
+    addToChannel(p.cashSourceType, p.amount);
+  }
+
+  // Transfer antar saluran: total tetap, saldo per saluran berpindah
   for (const transfer of transfers) {
-    if (isBankChannel(transfer.fromCashSource.type)) bank -= transfer.amount;
-    else cash -= transfer.amount;
-    if (isBankChannel(transfer.toCashSource.type)) bank += transfer.amount;
-    else cash += transfer.amount;
+    addToChannel(transfer.fromCashSource.type, -transfer.amount);
+    addToChannel(transfer.toCashSource.type, transfer.amount);
   }
 
   return {
     cash,
     bank,
-    total: cash + bank,
+    konsultan,
+    total: cash + bank + konsultan,
   };
 }
 
@@ -353,6 +485,7 @@ export async function getChannelCashBalance(
   });
   if (!source) return 0;
   const breakdown = await getGlobalCashBreakdown(options);
+  if (isKonsultanChannel(source.type)) return breakdown.konsultan;
   return isBankChannel(source.type) ? breakdown.bank : breakdown.cash;
 }
 
@@ -370,9 +503,10 @@ export async function getPeriodSummary(from?: Date, to?: Date) {
   const periodWhere = {
     ...kasBesarTransactionWhere,
     ...dateFilter,
+    ...excludeLpjOnlySplitWhere,
   };
 
-  const [txGroups, advanceSum] = await Promise.all([
+  const [txGroups, advanceSum, inclusivePpnPayments] = await Promise.all([
     prisma.transaction.groupBy({
       by: [
         "type",
@@ -388,6 +522,7 @@ export async function getPeriodSummary(from?: Date, to?: Date) {
       where: dateFilter,
       _sum: { amount: true },
     }),
+    getInclusivePpnPayments(),
   ]);
 
   let income = 0;
@@ -420,6 +555,15 @@ export async function getPeriodSummary(from?: Date, to?: Date) {
     ) {
       cashAffectingExpense += amount;
     }
+  }
+
+  // PPN inklusif: bayar billing bersih 0 (sudah ada di nota Mandor)
+  for (const p of inclusivePpnPayments) {
+    if (p.standalone) continue;
+    if (from && p.date < from) continue;
+    if (to && p.date > to) continue;
+    expense -= p.amount;
+    cashAffectingExpense -= p.amount;
   }
 
   // Termin digabung ke Dana ke Mandor — biaya masuk via isMandorDisbursement

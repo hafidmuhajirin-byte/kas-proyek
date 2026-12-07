@@ -16,6 +16,8 @@ export type ProjectProfitRow = {
   name: string;
   location: string;
   status: "ACTIVE" | "COMPLETED";
+  /** Proyek mandiri (Admin Proyek) — dipisah di halaman keuntungan Owner. */
+  standalone: boolean;
   profit: ProjectProfitResult;
 };
 
@@ -34,6 +36,7 @@ export async function getProjectsProfitOverview(options?: {
         name: true,
         location: true,
         status: true,
+        standaloneBookkeeping: true,
         contractValue: true,
         billingMode: true,
         funds: { select: { kind: true, plannedAmount: true } },
@@ -51,6 +54,7 @@ export async function getProjectsProfitOverview(options?: {
         amount: true,
         isOwnerPersonal: true,
         isFeeTransfer: true,
+        isSchoolCarry: true,
         isMandorExpense: true,
         category: { select: { name: true } },
       },
@@ -101,6 +105,7 @@ export async function getProjectsProfitOverview(options?: {
         tx.type === "EXPENSE" &&
         !tx.isOwnerPersonal &&
         !tx.isFeeTransfer &&
+        !tx.isSchoolCarry &&
         !tx.isMandorExpense &&
         tx.category.name !== SCHOOL_RESIDUAL_CATEGORY
       ) {
@@ -152,6 +157,7 @@ export async function getProjectsProfitOverview(options?: {
       name: project.name,
       location: project.location,
       status: project.status,
+      standalone: Boolean(project.standaloneBookkeeping),
       profit,
     };
   });

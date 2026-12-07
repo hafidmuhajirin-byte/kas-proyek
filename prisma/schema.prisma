@@ -594,6 +594,8 @@ model Transaction {
   isOwnerPersonal Boolean     @default(false)
   isFromGlobalCash Boolean    @default(false)
   isFeeTransfer   Boolean     @default(false)
+  /// Dibawa sekolah — potong kas proyek, tidak tercatat di LPJ.
+  isSchoolCarry   Boolean     @default(false)
   isMandorDisbursement Boolean @default(false)
   isMandorExpense      Boolean @default(false)
   /// Pengeluaran pembayaran pajak (dari kewajiban terhutang → lunas).
@@ -682,6 +684,7 @@ model Transaction {
   @@index([isOwnerPersonal])
   @@index([isFromGlobalCash])
   @@index([isFeeTransfer])
+  @@index([isSchoolCarry])
   @@index([isMandorDisbursement])
   @@index([isMandorExpense])
   @@index([isTaxPayment])

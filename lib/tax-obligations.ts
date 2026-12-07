@@ -89,6 +89,7 @@ export type SyncExpenseInput = {
   isTaxPayment?: boolean;
   isMandorDisbursement?: boolean;
   isFeeTransfer?: boolean;
+  isSchoolCarry?: boolean;
   isOwnerPersonal?: boolean;
   priceIncludesPpn?: boolean | null;
   taxBaseAmount?: number | null;
@@ -143,6 +144,7 @@ const syncExpenseSelect = {
   isTaxPayment: true,
   isMandorDisbursement: true,
   isFeeTransfer: true,
+  isSchoolCarry: true,
   isOwnerPersonal: true,
   category: { select: { name: true } },
   expenseLines: {
@@ -179,6 +181,7 @@ export async function syncTaxObligationsForTransactionById(
     isTaxPayment: tx.isTaxPayment,
     isMandorDisbursement: tx.isMandorDisbursement,
     isFeeTransfer: tx.isFeeTransfer,
+    isSchoolCarry: tx.isSchoolCarry,
     isOwnerPersonal: tx.isOwnerPersonal,
     lines: tx.expenseLines,
     bkkProofNo,
@@ -194,6 +197,7 @@ export async function syncTaxObligationsForExpense(
     tx.isTaxPayment ||
     tx.isMandorDisbursement ||
     tx.isFeeTransfer ||
+    tx.isSchoolCarry ||
     tx.isOwnerPersonal ||
     tx.isSplitParent
   ) {
@@ -303,6 +307,7 @@ export async function syncProjectTaxObligations(
       projectId,
       isOwnerPersonal: false,
       isFeeTransfer: false,
+      isSchoolCarry: false,
       isSplitParent: false,
     },
     select: {
@@ -331,6 +336,7 @@ export async function syncProjectTaxObligations(
       type: "EXPENSE",
       isOwnerPersonal: false,
       isFeeTransfer: false,
+      isSchoolCarry: false,
       isMandorDisbursement: false,
       isSplitParent: false,
       isTaxPayment: false,
@@ -348,6 +354,7 @@ export async function syncProjectTaxObligations(
       isTaxPayment: true,
       isMandorDisbursement: true,
       isFeeTransfer: true,
+      isSchoolCarry: true,
       isOwnerPersonal: true,
       category: { select: { name: true } },
       expenseLines: {
@@ -377,6 +384,7 @@ export async function syncProjectTaxObligations(
       isTaxPayment: e.isTaxPayment,
       isMandorDisbursement: e.isMandorDisbursement,
       isFeeTransfer: e.isFeeTransfer,
+      isSchoolCarry: e.isSchoolCarry,
       isOwnerPersonal: e.isOwnerPersonal,
       lines: e.expenseLines,
       bkkProofNo: bkkMap.get(e.id) ?? null,

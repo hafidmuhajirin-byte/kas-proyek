@@ -121,6 +121,7 @@ export default async function KasProyekPage({
         proofUrl: true,
         isOwnerPersonal: true,
         isFeeTransfer: true,
+        isSchoolCarry: true,
         isFromGlobalCash: true,
         isMandorDisbursement: true,
         isMandorExpense: true,
@@ -263,17 +264,19 @@ export default async function KasProyekPage({
                 : "Pemasukan"
             : tx.isFeeTransfer
               ? "Transfer fee"
-              : tx.isTaxPayment
-                ? "Bayar pajak"
-                : tx.isMandorExpense
-                  ? "Belanja Mandor"
-                  : tx.isMandorDisbursement
-                    ? "Pembayaran ke Mandor"
-                    : tx.isOwnerPersonal
-                      ? "Ambil pribadi"
-                      : tx.isFromGlobalCash
-                        ? "Masuk kas besar"
-                        : "Pengeluaran",
+              : tx.isSchoolCarry
+                ? "Dibawa sekolah"
+                : tx.isTaxPayment
+                  ? "Bayar pajak"
+                  : tx.isMandorExpense
+                    ? "Belanja Mandor"
+                    : tx.isMandorDisbursement
+                      ? "Pembayaran ke Mandor"
+                      : tx.isOwnerPersonal
+                        ? "Ambil pribadi"
+                        : tx.isFromGlobalCash
+                          ? "Masuk kas besar"
+                          : "Pengeluaran",
         description: tx.fundingStage
           ? `${tidyCase(tx.category.name)} — ${tidyCase(tx.description)} · ${tidyCase(tx.fundingStage.name)}${pencairanNote}`
           : `${tidyCase(tx.category.name)} — ${tidyCase(tx.description)}${pencairanNote}`,
