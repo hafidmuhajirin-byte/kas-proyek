@@ -6,7 +6,7 @@
  *   verifikasi AdminOK (breakdownStatus === APPROVED); PENDING/REJECTED tidak di laporan
  * - Material alam → 0 pajak
  * - Gaji / upah pekerja → 0 pajak
- * - Dana perencanaan & pengawasan → PPh Final 3,5%
+ * - Dana perencanaan & pengawasan → PPh Pasal 21 (5% × 50% honor)
  * - Dana pengelolaan / ke sekolah → 0 pajak
  * - Pembelian manufaktur > Rp 2 jt → PPN 11% + PPh 1,5%
  *   (dibayar setelah nota pembelian)
@@ -84,7 +84,12 @@ export const TAX_THRESHOLD = 2_000_000;
 export const MAX_BKK_PARTS = 5;
 export const PPN_RATE = 0.11;
 export const PPH_RATE = 0.015;
-export const PPH_FINAL_RATE = 0.035;
+/** Tarif PPh Pasal 21 atas jasa perencana/pengawas. */
+export const PPH21_RATE = 0.05;
+/** Dasar bersih Pasal 21 = 50% dari honor. */
+export const PPH21_NET_BASE = 0.5;
+/** @deprecated pakai PPH21_* — alias efektif 2,5% (5% × 50%). */
+export const PPH_FINAL_RATE = PPH21_RATE * PPH21_NET_BASE;
 /** Plafon monitoring akumulasi pajak vs nilai SPK */
 export const TAX_CEILING_OF_SPK = 0.035;
 
@@ -108,6 +113,7 @@ export type TaxLineResult = {
     | "NONE"
     | "PPN_PPH"
     | "PPH_FINAL"
+    | "PPH_21"
     | "EXEMPT_ALAM"
     | "EXEMPT_LABOR"
     | "EXEMPT_MANAGEMENT"
@@ -288,15 +294,15 @@ export function computeLineTax(input: TaxLineInput): TaxLineResult {
     };
   }
 
-  // Perencanaan & pengawasan → PPh Final 3,5% (tanpa PPN + PPh 1,5%)
+  // Perencanaan & pengawasan → PPh Pasal 21: 5% × (50% honor)
   if (amount > 1 && isPlanningOrSupervision(input)) {
-    const pph = Math.round(amount * PPH_FINAL_RATE);
+    const pph = Math.round(amount * PPH21_NET_BASE * PPH21_RATE);
     return {
       ppn: 0,
       pph,
       totalTax: pph,
-      kind: "PPH_FINAL",
-      label: "Terima PPh Pasal 4 ayat 2 (3,5 %)",
+      kind: "PPH_21",
+      label: "Terima PPh Pasal 21 (5 %)",
       overThreshold,
     };
   }
