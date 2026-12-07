@@ -86,24 +86,24 @@ function assert(cond: boolean, msg: string) {
   assert(r.pph === 39_945, `PPh 1.5% = 39945 got ${r.pph}`);
 }
 
-// Tax — perencanaan / pengawasan → Final 3.5%
+// Tax — perencanaan / pengawasan → PPh Pasal 21 (5% × 50% honor)
 {
   const r = computeLineTax({
     amount: 2_761_410,
     description: "Bayar Dana Perencanaan",
     categoryName: "Dana Perencanaan",
   });
-  assert(r.kind === "PPH_FINAL", "perencanaan → PPH_FINAL");
-  assert(r.pph === 96_649, `3.5% = 96649 got ${r.pph}`);
-  assert(r.ppn === 0, "Final tanpa PPN");
+  assert(r.kind === "PPH_21", "perencanaan → PPH_21");
+  assert(r.pph === Math.round(2_761_410 * 0.5 * 0.05), `Pasal 21 = ${r.pph}`);
+  assert(r.ppn === 0, "Pasal 21 tanpa PPN");
 
   const r2 = computeLineTax({
     amount: 3_404_630,
     description: "Bayar Dana Pengawasan",
     categoryName: "Dana Pengawasan",
   });
-  assert(r2.kind === "PPH_FINAL", "pengawasan → PPH_FINAL");
-  assert(r2.pph === Math.round(3_404_630 * 0.035), "pengawasan 3.5%");
+  assert(r2.kind === "PPH_21", "pengawasan → PPH_21");
+  assert(r2.pph === Math.round(3_404_630 * 0.5 * 0.05), "pengawasan Pasal 21");
 }
 
 // Tax — gaji pekerja bebas (bukan perencanaan)
@@ -217,8 +217,8 @@ function assert(cond: boolean, msg: string) {
   );
   assert(
     cashBookLineStatus(undefined, "Diberikan ke sekolah", "Lainnya") ===
-      "Pengeluaran lain",
-    "status Pengeluaran lain",
+      "Pengeluaran",
+    "status Pengeluaran untuk dana pengelolaan",
   );
   const free = computeLineTax({
     amount: 5_000_000,
@@ -439,14 +439,14 @@ function assert(cond: boolean, msg: string) {
   const taxRecv = bku[0].incomes.filter((e) => e.isTaxRow);
   assert(taxPay.length >= 2, "ada baris bayar pajak material");
   assert(
-    taxRecv.some((r) => /Terima PPh Pasal 4/i.test(r.description)),
-    "ada terima PPh Final pengawasan",
+    taxRecv.some((r) => /Terima PPh Pasal 21/i.test(r.description)),
+    "ada terima PPh Pasal 21 pengawasan",
   );
   // Terima PPh harus sejajar (index sama) dengan baris BKK terkait
   {
     const expIdx = bku[0].expenses.findIndex((e) => e.proofNo === "BKK.2");
     const incIdx = bku[0].incomes.findIndex((r) =>
-      /Terima PPh Pasal 4.*BKK\.2/i.test(r.description),
+      /Terima PPh Pasal 21.*BKK\.2/i.test(r.description),
     );
     assert(expIdx >= 0 && incIdx === expIdx, "terima PPh sejajar dengan BKK.2");
   }
@@ -614,7 +614,7 @@ function assert(cond: boolean, msg: string) {
   const pengawasan = 3_000_000;
   const ppn = Math.round(material * 0.11);
   const pph = Math.round(material * 0.015);
-  const pphFinal = Math.round(pengawasan * 0.035);
+  const pphFinal = Math.round(pengawasan * 0.5 * 0.05);
   const bktTax = buildBktMonthBlocks(
     [
       {
@@ -689,15 +689,15 @@ function assert(cond: boolean, msg: string) {
   );
   assert(
     taxRows.some((r) =>
-      /Terima PPh Pasal 4 ayat 2.*BKK\.2/i.test(r.description),
+      /Terima PPh Pasal 21.*BKK\.2/i.test(r.description),
     ),
-    "bkt ada terima PPh Final pengawasan",
+    "bkt ada terima PPh Pasal 21 pengawasan",
   );
   assert(
     taxRows.some((r) =>
-      /Bayar PPh Pasal 4 ayat 2.*BKK\.2/i.test(r.description),
+      /Bayar PPh Pasal 21.*BKK\.2/i.test(r.description),
     ),
-    "bkt ada bayar PPh Final pengawasan",
+    "bkt ada bayar PPh Pasal 21 pengawasan",
   );
   assert(
     !taxRows.some((r) => /BKK\.3/i.test(r.description)),
@@ -718,15 +718,15 @@ function assert(cond: boolean, msg: string) {
     bktTax[0].closingBalance === expectedBkt,
     `bkt closing dengan pajak ${expectedBkt}`,
   );
-  // Terima + bayar PPh Final netto 0
-  assert(pphFinal > 0, "pph final > 0");
-  const terima = taxRows.find((r) => /Terima PPh/i.test(r.description));
+  // Terima + bayar PPh Pasal 21 netto 0
+  assert(pphFinal > 0, "pph pasal 21 > 0");
+  const terima = taxRows.find((r) => /Terima PPh Pasal 21/i.test(r.description));
   const bayarFinal = taxRows.find((r) =>
-    /Bayar PPh Pasal 4/i.test(r.description),
+    /Bayar PPh Pasal 21/i.test(r.description),
   );
   assert(
     terima?.income === pphFinal && bayarFinal?.expense === pphFinal,
-    "bkt PPh Final terima=bayar",
+    "bkt PPh Pasal 21 terima=bayar",
   );
 
   const vouchers = buildBkkVouchersFromBkt(bktTax);
