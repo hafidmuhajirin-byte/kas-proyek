@@ -398,6 +398,8 @@ export type TaxObligationListItem = {
   sourceDescription: string | null;
   sourceDate: Date | null;
   bkkProofNo: string | null;
+  /** Nota sumber masih antrian Dibayar Owner — bayar pajak ditunda. */
+  awaitingOwner?: boolean;
 };
 
 export async function listTaxObligations(
@@ -412,7 +414,12 @@ export async function listTaxObligations(
     orderBy: [{ monthKey: "asc" }, { createdAt: "asc" }],
     include: {
       transaction: {
-        select: { id: true, description: true, date: true },
+        select: {
+          id: true,
+          description: true,
+          date: true,
+          ownerApprovalPending: true,
+        },
       },
     },
   });
@@ -433,6 +440,7 @@ export async function listTaxObligations(
     sourceDescription: r.transaction?.description ?? null,
     sourceDate: r.transaction?.date ?? null,
     bkkProofNo: parseBkkProofNo(r.label),
+    awaitingOwner: Boolean(r.transaction?.ownerApprovalPending),
   }));
 }
 
