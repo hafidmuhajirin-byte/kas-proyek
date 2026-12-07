@@ -38,6 +38,7 @@ export async function loadCashEventsForTalangan(
       isOwnerPersonal: true,
       isFeeTransfer: true,
       isMandorExpense: true,
+      breakdownStatus: true,
       category: { select: { name: true } },
       cashSource: { select: { type: true } },
     },
@@ -54,7 +55,8 @@ export async function loadCashEventsForTalangan(
   const events: CashFlowEvent[] = txs
     .filter((tx) => {
       if (tx.type === "INCOME") return true;
-      if (tx.isMandorExpense) return true;
+      // Nota Mandor belum APPROVED tidak menggerakkan saran talangan / kas LPJ
+      if (tx.isMandorExpense) return tx.breakdownStatus === "APPROVED";
       return tx.cashSource.type === "CASH";
     })
     .map((tx) => {

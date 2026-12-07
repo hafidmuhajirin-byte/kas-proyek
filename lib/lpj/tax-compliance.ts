@@ -2,17 +2,24 @@
  * Mesin kepatuhan pajak LPJ Swakelola (bukan alat evasi).
  *
  * Aturan:
- * - Nota Mandor / Admin-LPJ (isMandorExpense): pajak hanya setelah
- *   verifikasi AdminOK (breakdownStatus === APPROVED)
+ * - Nota Mandor / Admin-LPJ (isMandorExpense): masuk buku LPJ + pajak hanya setelah
+ *   verifikasi AdminOK (breakdownStatus === APPROVED); PENDING/REJECTED tidak di laporan
  * - Material alam → 0 pajak
  * - Gaji / upah pekerja → 0 pajak
- * - Dana perencanaan & pengawasan → PPh Final 3,5%
+ * - Dana perencanaan & pengawasan → PPh Pasal 21 (5% × 50% honor)
  * - Dana pengelolaan / ke sekolah → 0 pajak
  * - Pembelian manufaktur > Rp 2 jt → PPN 11% + PPh 1,5%
  *   (dibayar setelah nota pembelian)
  */
 
 import { isDanaPengelolaanText } from "@/lib/lpj/jasa-labels";
+import {
+  computeInclusiveFromRates,
+  DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+  DEFAULT_INCLUSIVE_PPN_RATE_PCT,
+  normalizeFakturPpnCode,
+  parseRatePct,
+} from "@/lib/lpj/faktur-ppn";
 
 export type MandorBreakdownStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -20,6 +27,19 @@ export type MandorBreakdownStatus = "PENDING" | "APPROVED" | "REJECTED";
 export function isMandorVoucherTaxEligible(input: {
   isMandorExpense?: boolean;
   breakdownStatus?: MandorBreakdownStatus | null;
+}): boolean {
+  if (!input.isMandorExpense) return true;
+  return input.breakdownStatus === "APPROVED";
+}
+
+/**
+ * Nota Mandor masuk buku/laporan LPJ (BKU/BKT/BKK, total belanja, progres keuangan)
+ * hanya setelah Review Nota disetujui. PENDING/REJECTED tidak muncul dan tidak menambah apa pun.
+ * Nota non-Mandor (INCOME, jasa Admin, dll.) selalu lolos.
+ */
+export function isMandorLpjBookEligible(input: {
+  isMandorExpense?: boolean | null;
+  breakdownStatus?: MandorBreakdownStatus | string | null;
 }): boolean {
   if (!input.isMandorExpense) return true;
   return input.breakdownStatus === "APPROVED";
@@ -64,7 +84,12 @@ export const TAX_THRESHOLD = 2_000_000;
 export const MAX_BKK_PARTS = 5;
 export const PPN_RATE = 0.11;
 export const PPH_RATE = 0.015;
-export const PPH_FINAL_RATE = 0.035;
+/** Tarif PPh Pasal 21 atas jasa perencana/pengawas. */
+export const PPH21_RATE = 0.05;
+/** Dasar bersih Pasal 21 = 50% dari honor. */
+export const PPH21_NET_BASE = 0.5;
+/** @deprecated pakai PPH21_* — alias efektif 2,5% (5% × 50%). */
+export const PPH_FINAL_RATE = PPH21_RATE * PPH21_NET_BASE;
 /** Plafon monitoring akumulasi pajak vs nilai SPK */
 export const TAX_CEILING_OF_SPK = 0.035;
 
@@ -88,6 +113,7 @@ export type TaxLineResult = {
     | "NONE"
     | "PPN_PPH"
     | "PPH_FINAL"
+    | "PPH_21"
     | "EXEMPT_ALAM"
     | "EXEMPT_LABOR"
     | "EXEMPT_MANAGEMENT"
@@ -95,6 +121,85 @@ export type TaxLineResult = {
   label: string;
   overThreshold: boolean;
 };
+
+/** True jika PPN (selisih nota−DPP) menyimpang >2% dari PPN_RATE × DPP. */
+export function ppnDiffersFromRate(dpp: number, ppn: number): boolean {
+  const expected = Math.round(Math.max(0, dpp) * PPN_RATE);
+  if (expected <= 0) return ppn > 0;
+  return Math.abs(ppn - expected) / expected > 0.02;
+}
+
+/**
+ * Hasil pajak material bila harga sudah termasuk PPN (DPP diisi AdminOK).
+ * Mode 020/legacy: PPN = selisih nota−DPP, PPh = 1,5% × DPP.
+ */
+export function computeInclusiveMaterialTax(
+  grossAmount: number,
+  dpp: number,
+): TaxLineResult {
+  const gross = Math.max(0, Math.round(grossAmount || 0));
+  const base = Math.max(0, Math.round(dpp || 0));
+  const overThreshold = base > TAX_THRESHOLD;
+  if (!overThreshold || base <= 0 || base >= gross) {
+    return {
+      ppn: 0,
+      pph: 0,
+      totalTax: 0,
+      kind: "NONE",
+      label:
+        base >= gross && gross > 0
+          ? "DPP tidak valid (harus lebih kecil dari nota)"
+          : "Di bawah ambang Rp 2.000.000 (DPP)",
+      overThreshold: false,
+    };
+  }
+  const ppn = gross - base;
+  const pph = Math.round(base * PPH_RATE);
+  return {
+    ppn,
+    pph,
+    totalTax: ppn + pph,
+    kind: "PPN_PPH",
+    label:
+      "Bayar Pajak PPN (selisih nota−DPP) + PPH (1,5 % dari DPP)",
+    overThreshold: true,
+  };
+}
+
+/**
+ * Mode 010: PPN/PPh dari persen × DPP; total invoice = DPP+PPN+PPh.
+ */
+export function computeInclusiveMaterialTaxFromRates(
+  dpp: number,
+  ppnRatePct: number,
+  pphRatePct: number,
+): TaxLineResult {
+  const r = computeInclusiveFromRates(dpp, ppnRatePct, pphRatePct);
+  if (!r.overThreshold || r.dpp <= 0) {
+    return {
+      ppn: 0,
+      pph: 0,
+      totalTax: 0,
+      kind: "NONE",
+      label: "Di bawah ambang Rp 2.000.000 (DPP)",
+      overThreshold: false,
+    };
+  }
+  const ppnLabel = Number.isInteger(r.ppnRatePct)
+    ? `${r.ppnRatePct}%`
+    : `${String(r.ppnRatePct).replace(".", ",")}%`;
+  const pphLabel = Number.isInteger(r.pphRatePct)
+    ? `${r.pphRatePct}%`
+    : `${String(r.pphRatePct).replace(".", ",")}%`;
+  return {
+    ppn: r.ppn,
+    pph: r.pph,
+    totalTax: r.ppn + r.pph,
+    kind: "PPN_PPH",
+    label: `Bayar Pajak PPN (${ppnLabel}) + PPH (${pphLabel}) termasuk invoice`,
+    overThreshold: true,
+  };
+}
 
 function startsWithCi(value: string | null | undefined, prefix: string) {
   if (!value) return false;
@@ -189,15 +294,15 @@ export function computeLineTax(input: TaxLineInput): TaxLineResult {
     };
   }
 
-  // Perencanaan & pengawasan → PPh Final 3,5% (tanpa PPN + PPh 1,5%)
+  // Perencanaan & pengawasan → PPh Pasal 21: 5% × (50% honor)
   if (amount > 1 && isPlanningOrSupervision(input)) {
-    const pph = Math.round(amount * PPH_FINAL_RATE);
+    const pph = Math.round(amount * PPH21_NET_BASE * PPH21_RATE);
     return {
       ppn: 0,
       pph,
       totalTax: pph,
-      kind: "PPH_FINAL",
-      label: "Terima PPh Pasal 4 ayat 2 (3,5 %)",
+      kind: "PPH_21",
+      label: "Terima PPh Pasal 21 (5 %)",
       overThreshold,
     };
   }
@@ -235,14 +340,25 @@ export function computeLineTax(input: TaxLineInput): TaxLineResult {
   };
 }
 
-/**
- * Hitung pajak satu voucher BKU (bisa banyak baris item).
- * - Upah pekerja tidak masuk dasar pajak
- * - Material alam tidak masuk dasar pajak
- * - Dasar PPN/PPH = total material kena pajak
- * - Perencanaan/pengawasan = PPh Final atas total voucher
- */
-export function computeVoucherTax(input: {
+function stripMaterialPphIfSwasta(
+  result: TaxLineResult,
+  schoolOwnership?: string | null,
+): TaxLineResult {
+  if (schoolOwnership !== "SWASTA") return result;
+  if (result.kind !== "PPN_PPH" || result.pph <= 0) return result;
+  const ppn = result.ppn;
+  return {
+    ...result,
+    pph: 0,
+    totalTax: ppn,
+    label:
+      ppn > 0
+        ? "Bayar Pajak PPN (11 %) — setelah nota"
+        : "Tidak kena PPh material — proyek swasta",
+  };
+}
+
+export type VoucherTaxInput = {
   amount: number;
   description?: string | null;
   categoryName?: string | null;
@@ -250,13 +366,36 @@ export function computeVoucherTax(input: {
   /** Nota Mandor / Admin-LPJ — pajak menunggu APPROVED. */
   isMandorExpense?: boolean;
   breakdownStatus?: MandorBreakdownStatus | null;
+  priceIncludesPpn?: boolean | null;
+  taxBaseAmount?: number | null;
+  fakturPpnCode?: string | null;
+  /** Decimal Prisma / string / number — di-parse lewat parseRatePct. */
+  inclusivePpnRatePct?: unknown;
+  inclusivePphRatePct?: unknown;
+  schoolOwnership?: string | null;
   lines?: Array<{
     amount: number;
     description?: string | null;
     kind?: string | null;
     isMaterialAlam?: boolean;
   }> | null;
-}): TaxLineResult {
+};
+
+/**
+ * Hitung pajak satu voucher BKU (bisa banyak baris item).
+ * - Upah pekerja tidak masuk dasar pajak
+ * - Material alam tidak masuk dasar pajak
+ * - Dasar PPN/PPH = total material kena pajak
+ * - Perencanaan/pengawasan = PPh Final atas total voucher
+ */
+export function computeVoucherTax(input: VoucherTaxInput): TaxLineResult {
+  return stripMaterialPphIfSwasta(
+    computeVoucherTaxInner(input),
+    input.schoolOwnership,
+  );
+}
+
+function computeVoucherTaxInner(input: VoucherTaxInput): TaxLineResult {
   const voucherAmount = Math.max(0, Math.round(input.amount || 0));
   const meta: TaxLineInput = {
     amount: voucherAmount,
@@ -321,6 +460,66 @@ export function computeVoucherTax(input: {
       ...meta,
       amount: fromLines > 0 ? fromLines : voucherAmount,
     });
+  }
+
+  // Mode inklusif PPN: dasar = DPP, PPN = selisih nota−DPP (setelah lolos bebas alam/upah).
+  const dppRaw = input.taxBaseAmount;
+  const inclusive =
+    Boolean(input.priceIncludesPpn) &&
+    dppRaw != null &&
+    Number.isFinite(dppRaw) &&
+    !input.isMaterialAlam;
+  if (inclusive) {
+    const lines = input.lines ?? [];
+    if (lines.length > 0) {
+      const allMatAlam = lines.every((l) => l.isMaterialAlam && l.amount > 0);
+      if (allMatAlam) {
+        return {
+          ppn: 0,
+          pph: 0,
+          totalTax: 0,
+          kind: "EXEMPT_ALAM",
+          label: "Bebas pajak — material alam",
+          overThreshold: false,
+        };
+      }
+      let onlyLabor = true;
+      for (const line of lines) {
+        const labor =
+          line.kind === "LABOR" ||
+          isLaborWageExempt({
+            amount: line.amount,
+            description: line.description,
+            categoryName: input.categoryName,
+            lineKind: line.kind,
+          });
+        if (!labor) onlyLabor = false;
+      }
+      if (onlyLabor) {
+        return computeLineTax({
+          amount: voucherAmount,
+          description: input.description,
+          categoryName: input.categoryName,
+          lineKind: "LABOR",
+        });
+      }
+    }
+    if (normalizeFakturPpnCode(input.fakturPpnCode) === "010") {
+      const ppnPct = parseRatePct(
+        input.inclusivePpnRatePct,
+        DEFAULT_INCLUSIVE_PPN_RATE_PCT,
+      );
+      const pphPct = parseRatePct(
+        input.inclusivePphRatePct,
+        DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+      );
+      return computeInclusiveMaterialTaxFromRates(
+        Number(dppRaw),
+        ppnPct,
+        pphPct,
+      );
+    }
+    return computeInclusiveMaterialTax(voucherAmount, Number(dppRaw));
   }
 
   // Nota Mandor split: nominal BKK ≤ ambang → tidak kena PPN/PPh material
