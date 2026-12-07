@@ -491,6 +491,20 @@ export async function saveMandorExpenseBreakdownAction(
   };
 }
 
+/** Simpan pecahan lalu setujui jika total = nominal nota. */
+export async function saveAndApproveMandorExpenseBreakdownAction(
+  prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const saved = await saveMandorExpenseBreakdownAction(prev, formData);
+  if (saved.error) return saved;
+  if (saved.success?.includes("belum sama")) {
+    return { error: saved.success };
+  }
+  await approveMandorExpenseBreakdownAction(formData);
+  return { success: "Pecahan tersimpan dan disetujui." };
+}
+
 export async function approveMandorExpenseBreakdownAction(
   formData: FormData,
 ): Promise<void> {
