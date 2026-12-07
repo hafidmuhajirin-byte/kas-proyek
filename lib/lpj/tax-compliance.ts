@@ -13,6 +13,7 @@
  */
 
 import { isDanaPengelolaanText } from "@/lib/lpj/jasa-labels";
+import { computeInclusiveFromRates } from "@/lib/lpj/faktur-ppn";
 
 export type MandorBreakdownStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -108,6 +109,85 @@ export type TaxLineResult = {
   label: string;
   overThreshold: boolean;
 };
+
+/** True jika PPN (selisih nota−DPP) menyimpang >2% dari PPN_RATE × DPP. */
+export function ppnDiffersFromRate(dpp: number, ppn: number): boolean {
+  const expected = Math.round(Math.max(0, dpp) * PPN_RATE);
+  if (expected <= 0) return ppn > 0;
+  return Math.abs(ppn - expected) / expected > 0.02;
+}
+
+/**
+ * Hasil pajak material bila harga sudah termasuk PPN (DPP diisi AdminOK).
+ * Mode 020/legacy: PPN = selisih nota−DPP, PPh = 1,5% × DPP.
+ */
+export function computeInclusiveMaterialTax(
+  grossAmount: number,
+  dpp: number,
+): TaxLineResult {
+  const gross = Math.max(0, Math.round(grossAmount || 0));
+  const base = Math.max(0, Math.round(dpp || 0));
+  const overThreshold = base > TAX_THRESHOLD;
+  if (!overThreshold || base <= 0 || base >= gross) {
+    return {
+      ppn: 0,
+      pph: 0,
+      totalTax: 0,
+      kind: "NONE",
+      label:
+        base >= gross && gross > 0
+          ? "DPP tidak valid (harus lebih kecil dari nota)"
+          : "Di bawah ambang Rp 2.000.000 (DPP)",
+      overThreshold: false,
+    };
+  }
+  const ppn = gross - base;
+  const pph = Math.round(base * PPH_RATE);
+  return {
+    ppn,
+    pph,
+    totalTax: ppn + pph,
+    kind: "PPN_PPH",
+    label:
+      "Bayar Pajak PPN (selisih nota−DPP) + PPH (1,5 % dari DPP)",
+    overThreshold: true,
+  };
+}
+
+/**
+ * Mode 010: PPN/PPh dari persen × DPP; total invoice = DPP+PPN+PPh.
+ */
+export function computeInclusiveMaterialTaxFromRates(
+  dpp: number,
+  ppnRatePct: number,
+  pphRatePct: number,
+): TaxLineResult {
+  const r = computeInclusiveFromRates(dpp, ppnRatePct, pphRatePct);
+  if (!r.overThreshold || r.dpp <= 0) {
+    return {
+      ppn: 0,
+      pph: 0,
+      totalTax: 0,
+      kind: "NONE",
+      label: "Di bawah ambang Rp 2.000.000 (DPP)",
+      overThreshold: false,
+    };
+  }
+  const ppnLabel = Number.isInteger(r.ppnRatePct)
+    ? `${r.ppnRatePct}%`
+    : `${String(r.ppnRatePct).replace(".", ",")}%`;
+  const pphLabel = Number.isInteger(r.pphRatePct)
+    ? `${r.pphRatePct}%`
+    : `${String(r.pphRatePct).replace(".", ",")}%`;
+  return {
+    ppn: r.ppn,
+    pph: r.pph,
+    totalTax: r.ppn + r.pph,
+    kind: "PPN_PPH",
+    label: `Bayar Pajak PPN (${ppnLabel}) + PPH (${pphLabel}) termasuk invoice`,
+    overThreshold: true,
+  };
+}
 
 function startsWithCi(value: string | null | undefined, prefix: string) {
   if (!value) return false;
