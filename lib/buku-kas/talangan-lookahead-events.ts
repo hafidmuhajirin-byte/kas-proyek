@@ -27,6 +27,7 @@ export type TalanganLookAheadLedgerTx = {
   inclusivePpnRatePct?: number | null;
   inclusivePphRatePct?: number | null;
   inclusivePphIncluded?: boolean | null;
+  isSiplah?: boolean | null;
   schoolOwnership?: string | null;
   categoryName?: string | null;
   expenseLines?: Array<{
@@ -85,6 +86,7 @@ export function expandLedgerTxToTalanganLookAheadEvents(
     fakturPpnCode: tx.fakturPpnCode,
     inclusivePpnRatePct: tx.inclusivePpnRatePct,
     inclusivePphRatePct: tx.inclusivePphRatePct,
+    isSiplah: tx.isSiplah,
     schoolOwnership: tx.schoolOwnership,
     lines: tx.expenseLines,
   });
@@ -122,6 +124,7 @@ export function expandLedgerTxToTalanganLookAheadEvents(
       priceIncludesPpn,
       fakturPpnCode: tx.fakturPpnCode,
       inclusivePphIncluded: tx.inclusivePphIncluded,
+      isSiplah: tx.isSiplah,
     })
   ) {
     events.push({

@@ -75,6 +75,8 @@ export type BkuLedgerTx = {
   inclusivePphRatePct?: number | null;
   /** Mode 010: true = PPh include (tidak menambah total). */
   inclusivePphIncluded?: boolean | null;
+  /** SIPLAH: PPh 0,5% include (Terima+Bayar netto 0). */
+  isSiplah?: boolean | null;
   /** NEGERI | SWASTA — swasta tanpa PPh material di BKU. */
   schoolOwnership?: string | null;
   /** Pencairan ke Mandor — tidak ditampilkan di BKU (hindari dobel dengan nota). */
@@ -235,6 +237,7 @@ type PendingTax = {
   inclusivePpnRatePct?: number | null;
   inclusivePphRatePct?: number | null;
   inclusivePphIncluded?: boolean | null;
+  isSiplah?: boolean | null;
 };
 
 function ppnPayLabel(p: PendingTax): string {
@@ -248,6 +251,12 @@ function ppnPayLabel(p: PendingTax): string {
 }
 
 function pphPayLabel(p: PendingTax): string {
+  if (p.isSiplah) {
+    const pct = formatRatePctLabel(
+      parseRatePct(p.inclusivePphRatePct, 0.5),
+    );
+    return `Bayar Pajak PPH (${pct}, include) ${p.buktiNo}`;
+  }
   if (ppnBookMode(p) === "010") {
     const pct = formatRatePctLabel(
       parseRatePct(p.inclusivePphRatePct, DEFAULT_INCLUSIVE_PPH_RATE_PCT),
@@ -537,6 +546,7 @@ export function buildBkuMonthBlocks(
         fakturPpnCode: tx.fakturPpnCode,
         inclusivePpnRatePct: tx.inclusivePpnRatePct,
         inclusivePphRatePct: tx.inclusivePphRatePct,
+        isSiplah: tx.isSiplah,
         schoolOwnership: tx.schoolOwnership,
         lines: tx.expenseLines,
       });
@@ -573,7 +583,7 @@ export function buildBkuMonthBlocks(
         totals.monthCashDelta += tax.ppn;
       }
 
-      // 010 include: Terima PPh mengimbangi Bayar PPh (tercatat, tidak menambah kas).
+      // Include / SIPLAH: Terima PPh mengimbangi Bayar PPh (tercatat, tidak menambah kas).
       if (
         immediateTaxCash &&
         tax.kind === "PPN_PPH" &&
@@ -581,7 +591,10 @@ export function buildBkuMonthBlocks(
         shouldWriteTerimaPph010(tx)
       ) {
         const pct = formatRatePctLabel(
-          parseRatePct(tx.inclusivePphRatePct, DEFAULT_INCLUSIVE_PPH_RATE_PCT),
+          parseRatePct(
+            tx.inclusivePphRatePct,
+            tx.isSiplah ? 0.5 : DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+          ),
         );
         incomes.push({
           date: tx.date,
@@ -665,6 +678,7 @@ export function buildBkuMonthBlocks(
             inclusivePpnRatePct: tx.inclusivePpnRatePct,
             inclusivePphRatePct: tx.inclusivePphRatePct,
             inclusivePphIncluded: tx.inclusivePphIncluded,
+            isSiplah: tx.isSiplah,
           },
           expenses,
           totals,

@@ -64,6 +64,8 @@ export type BktLedgerTx = {
   inclusivePpnRatePct?: number | null;
   inclusivePphRatePct?: number | null;
   inclusivePphIncluded?: boolean | null;
+  /** SIPLAH: PPh 0,5% include (Terima+Bayar netto 0). */
+  isSiplah?: boolean | null;
   /** NEGERI | SWASTA — swasta tanpa PPh material di BKT. */
   schoolOwnership?: string | null;
   isMandorDisbursement?: boolean;
@@ -150,6 +152,7 @@ function pushTaxReceiveRow(
     fakturPpnCode?: string | null;
     inclusivePphRatePct?: number | null;
     inclusivePphIncluded?: boolean | null;
+    isSiplah?: boolean | null;
   },
 ) {
   if (p.tax.kind === "PPH_21" && p.tax.pph > 0) {
@@ -197,14 +200,17 @@ function pushTaxReceiveRow(
     });
   }
 
-  // 010 include: Terima PPh mengimbangi Bayar (tercatat, tidak menambah kas).
+  // Include / SIPLAH: Terima PPh mengimbangi Bayar (tercatat, tidak menambah kas).
   if (
     p.tax.kind === "PPN_PPH" &&
     p.tax.pph > 0 &&
     shouldWriteTerimaPph010(p)
   ) {
     const pct = formatRatePctLabel(
-      parseRatePct(p.inclusivePphRatePct, DEFAULT_INCLUSIVE_PPH_RATE_PCT),
+      parseRatePct(
+        p.inclusivePphRatePct,
+        p.isSiplah ? 0.5 : DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+      ),
     );
     totals.balance += p.tax.pph;
     totals.totalIncome += p.tax.pph;
@@ -236,6 +242,7 @@ function pushTaxPayRows(
     inclusivePpnRatePct?: number | null;
     inclusivePphRatePct?: number | null;
     inclusivePphIncluded?: boolean | null;
+    isSiplah?: boolean | null;
   },
 ) {
   if (p.tax.kind === "PPH_21" && p.tax.pph > 0) {
@@ -264,12 +271,17 @@ function pushTaxPayRows(
     ? `Bayar Pajak PPN (${formatRatePctLabel(parseRatePct(p.inclusivePpnRatePct, DEFAULT_INCLUSIVE_PPN_RATE_PCT))}) ${p.buktiNo}`
     : `Bayar Pajak PPN (11%) ${p.buktiNo}`;
   const pphPct = formatRatePctLabel(
-    parseRatePct(p.inclusivePphRatePct, DEFAULT_INCLUSIVE_PPH_RATE_PCT),
+    parseRatePct(
+      p.inclusivePphRatePct,
+      p.isSiplah ? 0.5 : DEFAULT_INCLUSIVE_PPH_RATE_PCT,
+    ),
   );
-  const pphTag = p.inclusivePphIncluded === true ? ", include" : "";
-  const pphLabel = mode010
-    ? `Bayar Pajak PPH (${pphPct}${pphTag}) ${p.buktiNo}`
-    : `Bayar Pajak PPH (1,5%) ${p.buktiNo}`;
+  const pphTag =
+    p.isSiplah || p.inclusivePphIncluded === true ? ", include" : "";
+  const pphLabel =
+    p.isSiplah || mode010
+      ? `Bayar Pajak PPH (${pphPct}${pphTag}) ${p.buktiNo}`
+      : `Bayar Pajak PPH (1,5%) ${p.buktiNo}`;
 
   if (
     p.tax.ppn > 0 &&
@@ -525,6 +537,7 @@ export function buildBktMonthBlocks(
         fakturPpnCode: tx.fakturPpnCode,
         inclusivePpnRatePct: tx.inclusivePpnRatePct,
         inclusivePphRatePct: tx.inclusivePphRatePct,
+        isSiplah: tx.isSiplah,
         schoolOwnership: tx.schoolOwnership,
         lines: tx.expenseLines,
       });
@@ -617,6 +630,7 @@ export function buildBktMonthBlocks(
           fakturPpnCode: tx.fakturPpnCode,
           inclusivePphRatePct: tx.inclusivePphRatePct,
           inclusivePphIncluded: tx.inclusivePphIncluded,
+          isSiplah: tx.isSiplah,
         });
         pushTaxPayRows(rows, totals, {
           date: tx.date,
@@ -627,6 +641,7 @@ export function buildBktMonthBlocks(
           inclusivePpnRatePct: tx.inclusivePpnRatePct,
           inclusivePphRatePct: tx.inclusivePphRatePct,
           inclusivePphIncluded: tx.inclusivePphIncluded,
+          isSiplah: tx.isSiplah,
         });
       }
     }

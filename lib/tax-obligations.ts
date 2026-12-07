@@ -8,6 +8,10 @@ import {
   computeVoucherTax,
   type TaxLineResult,
 } from "@/lib/lpj/tax-compliance";
+import {
+  isInclusivePphCashNeutral,
+  shouldAutoSettleFakturObligation,
+} from "@/lib/lpj/faktur-ppn";
 import { buildBkkProofMap, parseBkkProofNo } from "@/lib/lpj/bkk-proof-map";
 import type { TaxKind, TaxObligationStatus } from "@/lib/generated/prisma/enums";
 
@@ -82,6 +86,14 @@ export type SyncExpenseInput = {
   isMandorDisbursement?: boolean;
   isFeeTransfer?: boolean;
   isOwnerPersonal?: boolean;
+  priceIncludesPpn?: boolean | null;
+  taxBaseAmount?: number | null;
+  fakturPpnCode?: string | null;
+  inclusivePpnRatePct?: unknown;
+  inclusivePphRatePct?: unknown;
+  inclusivePphIncluded?: boolean | null;
+  isSiplah?: boolean | null;
+  schoolOwnership?: string | null;
   lines?: Array<{
     amount: number;
     description?: string | null;
@@ -191,6 +203,13 @@ export async function syncTaxObligationsForExpense(
     isMaterialAlam: tx.isMaterialAlam,
     isMandorExpense: tx.isMandorExpense,
     breakdownStatus: tx.breakdownStatus,
+    priceIncludesPpn: tx.priceIncludesPpn,
+    taxBaseAmount: tx.taxBaseAmount,
+    fakturPpnCode: tx.fakturPpnCode,
+    inclusivePpnRatePct: tx.inclusivePpnRatePct,
+    inclusivePphRatePct: tx.inclusivePphRatePct,
+    isSiplah: tx.isSiplah,
+    schoolOwnership: tx.schoolOwnership,
     lines: tx.lines,
   });
 
@@ -201,6 +220,17 @@ export async function syncTaxObligationsForExpense(
   const monthKey = monthKeyFromDate(
     tx.date instanceof Date ? tx.date : new Date(tx.date),
   );
+  const autoSettle =
+    shouldAutoSettleFakturObligation({
+      priceIncludesPpn: tx.priceIncludesPpn,
+      fakturPpnCode: tx.fakturPpnCode,
+    }) ||
+    isInclusivePphCashNeutral({
+      priceIncludesPpn: tx.priceIncludesPpn,
+      fakturPpnCode: tx.fakturPpnCode,
+      inclusivePphIncluded: tx.inclusivePphIncluded,
+      isSiplah: tx.isSiplah,
+    });
 
   const existing = await prisma.taxWithholdingLine.findMany({
     where: { transactionId: tx.id },
@@ -215,6 +245,20 @@ export async function syncTaxObligationsForExpense(
 
   for (const line of desired) {
     const prev = existing.find((e) => e.kind === line.kind);
+    const settlePphInclude =
+      autoSettle ||
+      (line.kind === "PPH_15" &&
+        isInclusivePphCashNeutral({
+          priceIncludesPpn: tx.priceIncludesPpn,
+          fakturPpnCode: tx.fakturPpnCode,
+          inclusivePphIncluded: tx.inclusivePphIncluded,
+          isSiplah: tx.isSiplah,
+        }));
+    const status: TaxObligationStatus = settlePphInclude ? "PAID" : "UNPAID";
+    const pphLabel =
+      line.kind === "PPH_15" && tx.isSiplah
+        ? `Bayar Pajak PPH (0,5%, include)${tx.bkkProofNo?.trim() ? ` ${tx.bkkProofNo.trim()}` : ""}`
+        : line.label;
     if (prev) {
       if (prev.status === "PAID") continue;
       await prisma.taxWithholdingLine.update({
@@ -222,8 +266,9 @@ export async function syncTaxObligationsForExpense(
         data: {
           baseAmount: line.baseAmount,
           taxAmount: line.taxAmount,
-          label: line.label,
+          label: pphLabel,
           monthKey,
+          status,
         },
       });
     } else {
@@ -234,9 +279,9 @@ export async function syncTaxObligationsForExpense(
           kind: line.kind,
           baseAmount: line.baseAmount,
           taxAmount: line.taxAmount,
-          label: line.label,
+          label: pphLabel,
           monthKey,
-          status: "UNPAID",
+          status,
         },
       });
     }

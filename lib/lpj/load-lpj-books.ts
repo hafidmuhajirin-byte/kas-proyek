@@ -146,6 +146,7 @@ export async function loadLpjBooks(
           inclusivePpnRatePct: true,
           inclusivePphRatePct: true,
           inclusivePphIncluded: true,
+          isSiplah: true,
           isSplitParent: true,
           splitParentId: true,
           splitIndex: true,
@@ -286,6 +287,7 @@ export async function loadLpjBooks(
             ? Number(tx.inclusivePphRatePct)
             : null,
         inclusivePphIncluded: tx.inclusivePphIncluded,
+        isSiplah: tx.isSiplah,
         schoolOwnership: project.schoolOwnership,
         categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
         // Mandor/tax/income/jasa Owner = CASH; pengeluaran Bank biasa tidak potong sisa BKU
@@ -361,6 +363,7 @@ export async function loadLpjBooks(
             ? Number(tx.inclusivePphRatePct)
             : null,
         inclusivePphIncluded: tx.inclusivePphIncluded,
+        isSiplah: tx.isSiplah,
         schoolOwnership: project.schoolOwnership,
         categoryName: lpjCategoryName(tx.id, tx.category.name, notaGroups),
         cashSourceType: lpjBookCashSourceType({

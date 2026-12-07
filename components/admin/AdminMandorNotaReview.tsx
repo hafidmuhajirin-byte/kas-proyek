@@ -37,6 +37,13 @@ export type AdminNotaBkk = {
   laborPeriodEnd: Date | string | null;
   laborWeekIndex: number | null;
   isMaterialAlam?: boolean;
+  priceIncludesPpn?: boolean;
+  taxBaseAmount?: number | null;
+  fakturPpnCode?: string | null;
+  inclusivePpnRatePct?: number | null;
+  inclusivePphRatePct?: number | null;
+  inclusivePphIncluded?: boolean | null;
+  isSiplah?: boolean;
   lineCount: number;
 };
 
@@ -541,6 +548,13 @@ export function AdminMandorNotaReview({
                                   laborPeriodStart={bkk.laborPeriodStart}
                                   laborPeriodEnd={bkk.laborPeriodEnd}
                                   laborWeekIndex={bkk.laborWeekIndex}
+                                  priceIncludesPpn={bkk.priceIncludesPpn}
+                                  taxBaseAmount={bkk.taxBaseAmount}
+                                  fakturPpnCode={bkk.fakturPpnCode}
+                                  inclusivePpnRatePct={bkk.inclusivePpnRatePct}
+                                  inclusivePphRatePct={bkk.inclusivePphRatePct}
+                                  inclusivePphIncluded={bkk.inclusivePphIncluded}
+                                  isSiplah={bkk.isSiplah}
                                   onSaved={() => invalidateLines(bkk.id)}
                                   afterActions={
                                     bkk.breakdownStatus !== "APPROVED" ? (
