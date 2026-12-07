@@ -46,6 +46,7 @@ import {
   collectOwnerPengambilan,
   isOwnerPengambilanFromUser,
 } from "../lib/lpj/owner-pengambilan";
+import { lpjBookCashSourceType } from "../lib/lpj/lpj-book-cash-source";
 
 let failed = 0;
 
@@ -803,6 +804,70 @@ function assert(cond: boolean, msg: string) {
       "bkt split total belanja tanpa pajak",
     );
   }
+}
+
+// JASA settle Kas Besar Bank → mapping CASH agar masuk BKU/BKT/BKK
+{
+  assert(
+    lpjBookCashSourceType({
+      type: "EXPENSE",
+      isMandorExpense: false,
+      isTaxPayment: false,
+      ownerApproval: "JASA",
+      cashSourceType: "BANK",
+    }) === "CASH",
+    "JASA + BANK → CASH untuk buku LPJ",
+  );
+  assert(
+    lpjBookCashSourceType({
+      type: "EXPENSE",
+      isMandorExpense: false,
+      isTaxPayment: false,
+      ownerApproval: null,
+      cashSourceType: "BANK",
+    }) === "BANK",
+    "pengeluaran Bank biasa tetap BANK",
+  );
+
+  const jasaAmt = 2_033_453;
+  const mapped = {
+    id: "jasa-bank-1",
+    date: new Date(2026, 8, 5),
+    description: LABEL_BAYAR_JASA_PERENCANAAN,
+    type: "EXPENSE" as const,
+    amount: jasaAmt,
+    isMandorExpense: false,
+    breakdownStatus: "APPROVED" as const,
+    categoryName: LABEL_BAYAR_JASA_PERENCANAAN,
+    cashSourceType: lpjBookCashSourceType({
+      type: "EXPENSE",
+      isMandorExpense: false,
+      isTaxPayment: false,
+      ownerApproval: "JASA",
+      cashSourceType: "BANK",
+    }),
+  };
+  const bkuJasa = buildBkuMonthBlocks([mapped], {
+    openingCashBalance: 10_000_000,
+  });
+  assert(bkuJasa.length === 1, "jasa Bank → BKU satu bulan");
+  const bkuRow = bkuJasa[0]!.expenses.find((e) => e.proofNo === "BKK.1");
+  assert(Boolean(bkuRow), "jasa Bank mendapat BKK.1 di BKU");
+  assert(bkuRow?.amount === jasaAmt, "nominal jasa di BKU");
+  assert(bkuRow?.status === "Bayar jasa", "status Bayar jasa di BKU");
+
+  const bktJasa = buildBktMonthBlocks([mapped], {
+    openingCashBalance: 10_000_000,
+  });
+  assert(bktJasa.length === 1, "jasa Bank → BKT satu bulan");
+  assert(
+    bktJasa[0]!.rows.some((r) => r.proofNo === "BKK.1"),
+    "jasa Bank mendapat BKK.1 di BKT",
+  );
+  const vouchers = buildBkkVouchersFromBkt(bktJasa);
+  assert(vouchers.length === 1, "satu kuitansi BKK dari jasa Bank");
+  assert(vouchers[0]?.proofNo === "BKK.1", "voucher BKK.1");
+  assert(vouchers[0]?.total === jasaAmt, "total voucher = nominal jasa");
 }
 
 if (failed > 0) {
