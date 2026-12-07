@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { canAddAdminLpjNota, requireLpjAccess } from "@/lib/auth";
 import { getExpenseCategories } from "@/lib/cached-categories";
 import { prisma } from "@/lib/prisma";
-import { getChannelCashBalance, isBankChannel } from "@/lib/balance";
+import { isBankChannel } from "@/lib/balance";
 import { computeVoucherTax } from "@/lib/lpj/tax-compliance";
 import { renumberLaborWeeksByDate } from "@/lib/lpj/compact-labor-weeks";
 import {
@@ -127,14 +127,11 @@ export default async function AdminLpjNotaPage({
       name: a.user.name,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "id"));
-  const cashSourceOptions = await Promise.all(
-    cashSources.map(async (s) => ({  
-      id: s.id,
-      name: s.name,
-      isCash: !isBankChannel(s.type),
-      balance: await getChannelCashBalance(s.id),
-    })),
-  );
+  const cashSourceOptions = cashSources.map((s) => ({
+    id: s.id,
+    name: s.name,
+    isCash: !isBankChannel(s.type),
+  }));
 
   const knownWorkers = workers.map((w) => ({
     name: w.name,
@@ -273,6 +270,7 @@ export default async function AdminLpjNotaPage({
           projectId={project.id}
           categories={categories}
           materials={[]}
+          cashSourceOptions={cashSourceOptions}
         />
       ) : null}
 
