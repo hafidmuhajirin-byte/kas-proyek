@@ -1,20 +1,27 @@
 @import "tailwindcss";
 
+/* Tema pagi tetap — jangan ikut dark mode OS siang/malam */
+html {
+  color-scheme: light;
+}
+
 :root {
-  --paper: #f4f0e8;
-  --paper-tint: #e8ede8;
-  --ink: #1a2f2a;
-  --ink-muted: rgba(26, 47, 42, 0.62);
-  --ink-faint: rgba(26, 47, 42, 0.45);
+  /* Cream pagi sedikit lebih redup agar tidak silau */
+  --paper: #ebe6db;
+  --paper-tint: #dde5de;
+  --ink: #12241f;
+  --ink-muted: rgba(18, 36, 31, 0.78);
+  --ink-faint: rgba(18, 36, 31, 0.62);
   --accent: #1f4a43;
   --accent-soft: #2d5f56;
-  --line: #c9d1c8;
-  --line-soft: rgba(201, 209, 200, 0.7);
-  --surface: rgba(255, 252, 247, 0.92);
+  --line: #aeb8ae;
+  --line-soft: rgba(174, 184, 174, 0.75);
+  --surface: rgba(252, 249, 242, 0.96);
   --rose-ink: #8f2f3a;
   --emerald-ink: #1f6b4a;
   --background: var(--paper);
   --foreground: var(--ink);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -55,12 +62,12 @@ select,
   font-family: var(--font-jost), "Segoe UI", sans-serif;
 }
 
-/* Kertas lembut — bukan flat AI purple */
+/* Kertas pagi lembut — bukan flat AI purple; sedikit redup agar teks jelas */
 .app-paper {
   background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(232, 237, 232, 0.9), transparent 55%),
-    radial-gradient(900px 420px at 100% 0%, rgba(244, 240, 232, 0.95), transparent 50%),
-    linear-gradient(180deg, #f6f2ea 0%, #eef1ea 45%, #f3efe6 100%);
+    radial-gradient(1200px 500px at 10% -10%, rgba(221, 229, 222, 0.95), transparent 55%),
+    radial-gradient(900px 420px at 100% 0%, rgba(235, 230, 219, 0.95), transparent 50%),
+    linear-gradient(180deg, #ece7dc 0%, #e4e9e3 45%, #e9e4d8 100%);
 }
 
 .app-paper::before {
