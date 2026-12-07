@@ -51,6 +51,8 @@ export type AbsenWorkerRow = {
   presentByDate: Record<string, boolean>;
   workDays: number;
   overtimeHours: number;
+  /** Hari lembur (UI absen LPJ); 0 bila belum dihitung dari pecahan. */
+  overtimeDays: number;
   dailyWage: number;
   overtimeWage: number;
   totalWage: number;
@@ -362,6 +364,7 @@ export async function loadAbsenWeekDetail(
       presentByDate,
       workDays,
       overtimeHours: 0,
+      overtimeDays: 0,
       dailyWage,
       overtimeWage: 0,
       totalWage,
