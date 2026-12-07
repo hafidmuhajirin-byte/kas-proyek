@@ -10,6 +10,19 @@ import {
 export type { MandorFundSummary };
 export { computeMandorFund, namesMatch } from "@/lib/mandor-fund-math";
 
+/**
+ * Filter nota/bukti yang diatribusikan ke Mandor:
+ * dibuat Mandor sendiri, atau ditautkan ke pencairan Mandor (mis. Admin LPJ susulan).
+ */
+export function mandorAttributedProofWhere(mandorId: string) {
+  return {
+    OR: [
+      { createdById: mandorId },
+      { linkedMandorDisbursement: { is: { mandorId } } },
+    ],
+  };
+}
+
 function pairKey(projectId: string, mandorId: string) {
   return `${projectId}::${mandorId}`;
 }
