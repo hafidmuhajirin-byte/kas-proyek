@@ -41,6 +41,8 @@ export type AdminNotaGroup = {
   parentId: string;
   date: Date | string;
   mandorTotal: number;
+  /** Nominal asli Mandor (jika berbeda dari total setelah admin); opsional. */
+  mandorOriginal?: number | null;
   description: string;
   proofUrl: string | null;
   mandorName: string;
