@@ -3,6 +3,8 @@
  *
  * totalCair  = Σ MandorDisbursement(project, mandor) yang punya transaksi Kas Besar
  * totalBukti = Σ bukti MandorExpense milik mandor / tertaut pencairannya
+ *              (pemanggil wajib memetakan amount lewat mandorNotaAmount =
+ *              mandorAmount ?? amount agar koreksi Admin LPJ tidak mengerek sisa)
  * sisa       = totalCair − totalBukti
  *
  * Termin pemborong sudah digabung ke Dana ke Mandor (tidak dicampur lagi).
