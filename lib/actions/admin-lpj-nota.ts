@@ -17,6 +17,13 @@ import {
 import { getPencairanOptionsForProject } from "@/lib/mandor-pencairan";
 import { pickDefaultDisbursement } from "@/lib/mandor-pencairan-shared";
 import { ymd } from "@/lib/lpj/physical-progress";
+import {
+  ADMIN_LPJ_PREFIX,
+  NOTA_SUSULAN_PREFIX,
+  awaitingOwnerPayUpdateData,
+  canMarkNotaAwaitingOwnerPay,
+  stripNotaPrefix,
+} from "@/lib/lpj/awaiting-owner-pay";
 
 async function saveProof(file: File | null): Promise<string | null> {
   if (!file || file.size === 0) return null;
@@ -44,9 +51,6 @@ async function saveProof(file: File | null): Promise<string | null> {
   );
   return `/uploads/${filename}`;
 }
-
-const ADMIN_LPJ_PREFIX = "[Admin LPJ]";
-const NOTA_SUSULAN_PREFIX = "[Nota susulan]";
 
 /**
  * Admin menambahkan nota khusus LPJ (nilai penuh di BKU/BKT/pajak).
@@ -237,13 +241,6 @@ export async function createAdminLpjNotaAction(
       ? "Nota asli tersimpan — memotong saldo kas proyek."
       : "Nota asli tersimpan — memotong sisa dana Mandor.",
   };
-}
-
-function stripNotaPrefix(description: string): string {
-  for (const p of [ADMIN_LPJ_PREFIX, NOTA_SUSULAN_PREFIX]) {
-    if (description.startsWith(p)) return description.slice(p.length).trimStart();
-  }
-  return description;
 }
 
 function revalidateNotaPaths(projectId: string) {
@@ -498,4 +495,125 @@ export async function createAdminLpjNotasBatchAction(
   return {
     success: `${notas.length} nota Admin LPJ · ${itemCount} item tersimpan · total ${formatRupiah(total)}.`,
   };
+}
+
+/**
+ * AdminOK: ubah nota PENDING (termasuk Nota Susulan) menjadi antrian Dibayar Owner.
+ * Tidak memotong kas — Owner bayar nanti. Lepas tautan pencairan Mandor.
+ */
+export async function markNotaAwaitingOwnerPayAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parentId = String(formData.get("parentId") ?? "").trim();
+  if (!parentId) return { error: "Nota tidak valid." };
+
+  const parent = await prisma.transaction.findUnique({
+    where: { id: parentId },
+    select: {
+      id: true,
+      type: true,
+      projectId: true,
+      description: true,
+      isMandorExpense: true,
+      isAdminLpjNota: true,
+      isSplitParent: true,
+      splitParentId: true,
+      breakdownStatus: true,
+      ownerApproval: true,
+      ownerApprovalPending: true,
+      ownerApprovedAt: true,
+      linkedMandorDisbursementId: true,
+      project: { select: { standaloneBookkeeping: true, status: true } },
+      splitChildren: {
+        select: {
+          id: true,
+          description: true,
+          breakdownStatus: true,
+        },
+      },
+    },
+  });
+
+  if (
+    !parent ||
+    !parent.projectId ||
+    parent.type !== "EXPENSE" ||
+    !parent.isMandorExpense
+  ) {
+    return { error: "Nota tidak ditemukan." };
+  }
+  if (parent.splitParentId) {
+    return { error: "Ubah dari nota induk, bukan pecahan BKK." };
+  }
+
+  const user = await requireLpjAccess(parent.projectId);
+  if (!canAddAdminLpjNota(user)) {
+    return { error: "Hanya AdminOK yang dapat mengubah ke Dibayar Owner." };
+  }
+  if (isOwner(user)) {
+    return {
+      error:
+        "Owner bayar lewat panel Bayar dari kas Owner, bukan lewat aksi ini.",
+    };
+  }
+  if (!parent.project || parent.project.status !== "ACTIVE") {
+    return { error: "Proyek tidak aktif." };
+  }
+  if (
+    !canMarkNotaAwaitingOwnerPay({
+      ownerApprovalPending: parent.ownerApprovalPending,
+      ownerApproval: parent.ownerApproval,
+      ownerApprovedAt: parent.ownerApprovedAt,
+      breakdownStatus: parent.breakdownStatus,
+      childStatuses: parent.splitChildren.map((c) => c.breakdownStatus),
+      standaloneBookkeeping: parent.project.standaloneBookkeeping,
+    })
+  ) {
+    if (parent.project.standaloneBookkeeping) {
+      return {
+        error:
+          "Proyek mandiri memakai alur Nota Susulan / potong kas proyek, bukan Dibayar Owner.",
+      };
+    }
+    if (
+      parent.ownerApprovalPending &&
+      parent.ownerApproval === "NOTA_OWNER"
+    ) {
+      return { error: "Nota ini sudah menunggu persetujuan Owner." };
+    }
+    if (parent.ownerApprovedAt) {
+      return { error: "Nota ini sudah dibayar / disetujui Owner." };
+    }
+    if (
+      parent.breakdownStatus !== "PENDING" ||
+      parent.splitChildren.some((c) => c.breakdownStatus !== "PENDING")
+    ) {
+      return {
+        error:
+          "Hanya nota PENDING (semua pecahan) yang bisa diubah ke Dibayar Owner.",
+      };
+    }
+    return { error: "Nota tidak memenuhi syarat Dibayar Owner." };
+  }
+
+  const ids = [parent.id, ...parent.splitChildren.map((c) => c.id)];
+  const descById = new Map<string, string>([
+    [parent.id, parent.description],
+    ...parent.splitChildren.map(
+      (c) => [c.id, c.description] as [string, string],
+    ),
+  ]);
+
+  await prisma.$transaction(
+    ids.map((id) =>
+      prisma.transaction.update({
+        where: { id },
+        data: awaitingOwnerPayUpdateData(descById.get(id) ?? ""),
+      }),
+    ),
+  );
+
+  revalidateNotaPaths(parent.projectId);
+  return { success: "Tercatat di LPJ — menunggu persetujuan Owner." };
 }
