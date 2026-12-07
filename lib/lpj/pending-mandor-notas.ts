@@ -8,6 +8,7 @@ export type PendingMandorNotaCount = {
 /**
  * Nota Mandor yang masih perlu ditinjau AdminOK (tab "Perlu ditinjau"):
  * PENDING atau REJECTED, bukan hasil pecahan BKK.
+ * Yang dicentang "abaikan pemberitahuan" (breakdownNotifyMutedAt) tidak dihitung.
  */
 export async function countPendingMandorNotasByProject(
   projectIds: string[],
@@ -21,6 +22,7 @@ export async function countPendingMandorNotasByProject(
       isMandorExpense: true,
       splitParentId: null,
       breakdownStatus: { in: ["PENDING", "REJECTED"] },
+      breakdownNotifyMutedAt: null,
     },
     _count: { _all: true },
   });

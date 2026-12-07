@@ -7,7 +7,10 @@ import { format } from "date-fns";
 import { formatRupiah } from "@/lib/money";
 import { tidyCase } from "@/lib/text";
 import { TAX_THRESHOLD } from "@/lib/lpj/tax-compliance";
-import { getMandorExpenseLinesAction } from "@/lib/actions/mandor-expense-lines";
+import {
+  getMandorExpenseLinesAction,
+  setMandorNotaNotifyMutedAction,
+} from "@/lib/actions/mandor-expense-lines";
 import {
   MandorExpenseBreakdownForm,
   type BreakdownStatus,
@@ -52,6 +55,8 @@ export type AdminNotaGroup = {
   isSplit: boolean;
   parentStatus: BreakdownStatus;
   parentNote: string | null;
+  /** Sengaja tidak approve — hilang dari pemberitahuan. */
+  notifyMuted?: boolean;
   bkks: AdminNotaBkk[];
   taxLabel: string;
   taxAmount: number;
@@ -77,11 +82,16 @@ function groupDate(g: AdminNotaGroup): number {
   return date.getTime();
 }
 
-function statusLabel(status: BreakdownStatus) {
+function statusLabel(status: BreakdownStatus, muted = false) {
   if (status === "APPROVED")
     return { text: "APPROVED", className: "bg-emerald-100 text-emerald-800" };
   if (status === "REJECTED")
     return { text: "REJECTED", className: "bg-rose-100 text-rose-800" };
+  if (muted)
+    return {
+      text: "DIABAIKAN",
+      className: "bg-slate-200 text-slate-700",
+    };
   return { text: "PENDING", className: "bg-[var(--paper-tint)] text-[var(--ink-muted)]" };
 }
 
@@ -93,6 +103,7 @@ function groupStatus(g: AdminNotaGroup): BreakdownStatus {
 }
 
 function needsReview(g: AdminNotaGroup): boolean {
+  if (g.notifyMuted) return false;
   const s = groupStatus(g);
   return s === "PENDING" || s === "REJECTED";
 }
@@ -136,6 +147,7 @@ export function AdminMandorNotaReview({
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [muteBusyId, setMuteBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const categoryGroups = useMemo(() => {
@@ -181,6 +193,19 @@ export function AdminMandorNotaReview({
       return next;
     });
     router.refresh();
+  }
+
+  async function toggleNotifyMuted(g: AdminNotaGroup, muted: boolean) {
+    if (groupStatus(g) === "APPROVED") return;
+    setMuteBusyId(g.parentId);
+    setLoadError(null);
+    const result = await setMandorNotaNotifyMutedAction(g.parentId, muted);
+    setMuteBusyId(null);
+    if (result.error) {
+      setLoadError(result.error);
+      return;
+    }
+    startTransition(() => router.refresh());
   }
 
   function toggleGroup(parentId: string) {
@@ -285,6 +310,8 @@ export function AdminMandorNotaReview({
         </div>
         <p className="text-[11px] text-[var(--ink-faint)]">
           {counts.pending} perlu ditinjau · {counts.done} selesai
+          {" · "}
+          centang Abaikan jika sengaja tidak di-approve
         </p>
       </div>
 
@@ -301,64 +328,89 @@ export function AdminMandorNotaReview({
           {filtered.map((g) => {
             const date = typeof g.date === "string" ? new Date(g.date) : g.date;
             const expanded = openGroupId === g.parentId;
-            const st = statusLabel(groupStatus(g));
+            const st = statusLabel(groupStatus(g), !!g.notifyMuted);
             const laborWeek = groupLaborWeek(g);
             const locked =
               g.parentStatus === "APPROVED" ||
               g.bkks.some((b) => b.breakdownStatus === "APPROVED");
             const groupPending = groupStatus(g) === "PENDING";
+            const canMute =
+              groupStatus(g) === "PENDING" || !!g.notifyMuted;
 
             return (
               <li key={g.parentId}>
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(g.parentId)}
-                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs hover:bg-[var(--paper-tint)]"
-                >
-                  <span
-                    className="shrink-0 text-[var(--ink-faint)]"
-                    aria-hidden
+                <div className="flex w-full items-center gap-2 px-3 py-2.5 text-xs hover:bg-[var(--paper-tint)]">
+                  {canMute ? (
+                    <label
+                      className="flex shrink-0 items-center gap-1 text-[10px] text-[var(--ink-muted)]"
+                      title="Centang jika sengaja tidak di-approve — hilang dari pemberitahuan"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-3.5 accent-teal-800"
+                        checked={!!g.notifyMuted}
+                        disabled={muteBusyId === g.parentId}
+                        onChange={(e) =>
+                          void toggleNotifyMuted(g, e.target.checked)
+                        }
+                        aria-label="Abaikan pemberitahuan"
+                      />
+                      <span className="hidden sm:inline">Abaikan</span>
+                    </label>
+                  ) : (
+                    <span className="w-3.5 shrink-0" aria-hidden />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(g.parentId)}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
-                    {expanded ? "▼" : "▶"}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[var(--ink)]">
-                    {category === "labor" && laborWeek != null ? (
-                      <>
-                        <span className="font-medium">Minggu {laborWeek}</span>
-                        {" · "}
-                      </>
-                    ) : null}
-                    <span className="tabular-nums">
-                      {format(date, "dd/MM/yy")}
+                    <span
+                      className="shrink-0 text-[var(--ink-faint)]"
+                      aria-hidden
+                    >
+                      {expanded ? "▼" : "▶"}
                     </span>
-                    {category === "material" ? (
-                      <>
-                        {" · "}
-                        {g.isAdminLpjNota ? "Admin" : g.mandorName}
-                      </>
-                    ) : null}
-                    {" · "}
-                    <span className="font-medium tabular-nums text-[var(--rose-ink)]">
-                      {formatRupiah(g.mandorTotal)}
+                    <span className="min-w-0 flex-1 truncate text-[var(--ink)]">
+                      {category === "labor" && laborWeek != null ? (
+                        <>
+                          <span className="font-medium">Minggu {laborWeek}</span>
+                          {" · "}
+                        </>
+                      ) : null}
+                      <span className="tabular-nums">
+                        {format(date, "dd/MM/yy")}
+                      </span>
+                      {category === "material" ? (
+                        <>
+                          {" · "}
+                          {g.isAdminLpjNota ? "Admin" : g.mandorName}
+                        </>
+                      ) : null}
+                      {" · "}
+                      <span className="font-medium tabular-nums text-[var(--rose-ink)]">
+                        {formatRupiah(g.mandorTotal)}
+                      </span>
+                      {category === "material" ? (
+                        <>
+                          {" · "}
+                          {bkkRangeLabel(g)}
+                        </>
+                      ) : null}
                     </span>
-                    {category === "material" ? (
-                      <>
-                        {" · "}
-                        {bkkRangeLabel(g)}
-                      </>
+                    {g.ownerApprovalPending ? (
+                      <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+                        Menunggu Owner
+                      </span>
                     ) : null}
-                  </span>
-                  {g.ownerApprovalPending ? (
-                    <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
-                      Menunggu Owner
+                    <span
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${st.className}`}
+                    >
+                      {st.text}
                     </span>
-                  ) : null}
-                  <span
-                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${st.className}`}
-                  >
-                    {st.text}
-                  </span>
-                </button>
+                  </button>
+                </div>
 
                 {expanded ? (
                   <div className="border-t border-[var(--line-soft)] bg-[var(--paper-tint)]/40 px-3 pb-3 pt-2">

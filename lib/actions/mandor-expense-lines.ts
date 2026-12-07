@@ -491,6 +491,20 @@ export async function saveMandorExpenseBreakdownAction(
   };
 }
 
+/** Simpan pecahan lalu setujui jika total = nominal nota. */
+export async function saveAndApproveMandorExpenseBreakdownAction(
+  prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const saved = await saveMandorExpenseBreakdownAction(prev, formData);
+  if (saved.error) return saved;
+  if (saved.success?.includes("belum sama")) {
+    return { error: saved.success };
+  }
+  await approveMandorExpenseBreakdownAction(formData);
+  return { success: "Pecahan tersimpan dan disetujui." };
+}
+
 export async function approveMandorExpenseBreakdownAction(
   formData: FormData,
 ): Promise<void> {
@@ -533,7 +547,11 @@ export async function approveMandorExpenseBreakdownAction(
 
   await prisma.transaction.update({
     where: { id: transactionId },
-    data: { breakdownStatus: "APPROVED", breakdownNote: null },
+    data: {
+      breakdownStatus: "APPROVED",
+      breakdownNote: null,
+      breakdownNotifyMutedAt: null,
+    },
   });
 
   // Jika semua BKK anak sudah approved, tandai parent shell juga
@@ -545,7 +563,11 @@ export async function approveMandorExpenseBreakdownAction(
     if (siblings.every((s) => s.breakdownStatus === "APPROVED")) {
       await prisma.transaction.update({
         where: { id: tx.splitParentId },
-        data: { breakdownStatus: "APPROVED", breakdownNote: null },
+        data: {
+          breakdownStatus: "APPROVED",
+          breakdownNote: null,
+          breakdownNotifyMutedAt: null,
+        },
       });
     }
   }
@@ -641,11 +663,19 @@ export async function rejectMandorExpenseBreakdownAction(
   await prisma.$transaction([
     prisma.transaction.update({
       where: { id: rootId },
-      data: { breakdownStatus: "REJECTED", breakdownNote: note },
+      data: {
+        breakdownStatus: "REJECTED",
+        breakdownNote: note,
+        breakdownNotifyMutedAt: null,
+      },
     }),
     prisma.transaction.updateMany({
       where: { splitParentId: rootId },
-      data: { breakdownStatus: "REJECTED", breakdownNote: note },
+      data: {
+        breakdownStatus: "REJECTED",
+        breakdownNote: note,
+        breakdownNotifyMutedAt: null,
+      },
     }),
   ]);
 
@@ -653,6 +683,61 @@ export async function rejectMandorExpenseBreakdownAction(
   return {
     success:
       "Nota ditolak. Mandor akan melihat permintaan ganti bukti nota agar sesuai.",
+  };
+}
+
+/**
+ * Centang / batal: sengaja tidak approve — hilangkan dari badge & pemberitahuan
+ * "perlu ditinjau". Status tetap PENDING (tidak masuk LPJ).
+ */
+export async function setMandorNotaNotifyMutedAction(
+  parentId: string,
+  muted: boolean,
+): Promise<FormState> {
+  const user = await requireSession();
+  if (!canBreakDownMandorExpense(user)) {
+    return { error: "Tidak diizinkan." };
+  }
+  if (!parentId) return { error: "Nota tidak valid." };
+
+  const tx = await prisma.transaction.findUnique({
+    where: { id: parentId },
+    select: {
+      id: true,
+      projectId: true,
+      isMandorExpense: true,
+      splitParentId: true,
+      breakdownStatus: true,
+    },
+  });
+  if (!tx || !tx.isMandorExpense || tx.splitParentId) {
+    return { error: "Nota tidak ditemukan." };
+  }
+  if (tx.breakdownStatus === "APPROVED") {
+    return { error: "Nota sudah disetujui." };
+  }
+  // Hanya PENDING (sengaja tidak approve). REJECTED tetap pemberitahuan Mandor.
+  if (muted && tx.breakdownStatus !== "PENDING") {
+    return { error: "Hanya nota PENDING yang bisa diabaikan dari pemberitahuan." };
+  }
+
+  const at = muted ? new Date() : null;
+  await prisma.$transaction([
+    prisma.transaction.update({
+      where: { id: parentId },
+      data: { breakdownNotifyMutedAt: at },
+    }),
+    prisma.transaction.updateMany({
+      where: { splitParentId: parentId },
+      data: { breakdownNotifyMutedAt: at },
+    }),
+  ]);
+
+  revalidateExpense(tx.projectId, parentId);
+  return {
+    success: muted
+      ? "Pemberitahuan dimatikan. Nota tetap PENDING (belum masuk LPJ)."
+      : "Pemberitahuan diaktifkan lagi.",
   };
 }
 
@@ -673,7 +758,11 @@ export async function reopenMandorExpenseBreakdownAction(
 
   await prisma.transaction.update({
     where: { id: transactionId },
-    data: { breakdownStatus: "PENDING", breakdownNote: null },
+    data: {
+      breakdownStatus: "PENDING",
+      breakdownNote: null,
+      breakdownNotifyMutedAt: null,
+    },
   });
 
   revalidateExpense(tx.projectId, transactionId);
