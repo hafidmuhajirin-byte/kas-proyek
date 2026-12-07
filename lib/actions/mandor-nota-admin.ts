@@ -41,6 +41,7 @@ async function loadNotaGroup(parentId: string) {
       id: true,
       projectId: true,
       amount: true,
+      mandorAmount: true,
       breakdownStatus: true,
       breakdownNote: true,
       isMandorExpense: true,
@@ -146,7 +147,12 @@ export async function updateMandorNotaAmountAction(
 
   await prisma.transaction.update({
     where: { id: parent.id },
-    data: { amount: newAmount, breakdownNote },
+    data: {
+      amount: newAmount,
+      breakdownNote,
+      // Simpan nominal upload Mandor sekali; ringkasan dana pakai mandorAmount ?? amount.
+      ...(parent.mandorAmount == null ? { mandorAmount: oldAmount } : {}),
+    },
   });
 
   revalidateMandorNota(parent.projectId, parent.id);

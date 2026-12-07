@@ -6,13 +6,15 @@ import {
   namesMatch,
   type MandorFundSummary,
 } from "@/lib/mandor-fund-math";
+import { mandorNotaAmount } from "@/lib/standalone-cash";
 
 export type { MandorFundSummary };
 export { computeMandorFund, namesMatch } from "@/lib/mandor-fund-math";
 
 /**
  * Filter nota/bukti yang diatribusikan ke Mandor:
- * dibuat Mandor sendiri, atau ditautkan ke pencairan Mandor (mis. Admin LPJ susulan).
+ * dibuat Mandor sendiri, atau ditautkan ke pencairan Mandor.
+ * Nominal dana memakai mandorNotaAmount (mandorAmount ?? amount).
  */
 export function mandorAttributedProofWhere(mandorId: string) {
   return {
@@ -76,6 +78,8 @@ export async function getMandorFundSummariesFor(
       },
       select: {
         amount: true,
+        // INVARIANT: koreksi Admin LPJ di `amount` tidak boleh mengerek totalBukti
+        mandorAmount: true,
         projectId: true,
         createdById: true,
         linkedMandorDisbursementId: true,
@@ -84,12 +88,18 @@ export async function getMandorFundSummariesFor(
     }),
   ]);
 
+  // Pakai nilai upload Mandor, bukan nominal LPJ hasil koreksi Admin.
+  const proofsForFund = proofs.map(({ mandorAmount, ...rest }) => ({
+    ...rest,
+    amount: mandorNotaAmount({ amount: rest.amount, mandorAmount }),
+  }));
+
   for (const p of pairs) {
     const summary = computeMandorFund({
       projectId: p.projectId,
       mandorId: p.mandorId,
       disbursements,
-      proofs,
+      proofs: proofsForFund,
     });
     map.set(pairKey(p.projectId, p.mandorId), summary);
   }
@@ -98,8 +108,12 @@ export async function getMandorFundSummariesFor(
 }
 
 export async function getOverspendAlarms() {
+  // Proyek mandiri tidak pakai model “dana cair Mandor Owner” — jangan alarm.
   const assignments = await prisma.projectAssignment.findMany({
-    where: { user: { role: { in: ["MANDOR", "PELAKSANA"] } } },
+    where: {
+      user: { role: { in: ["MANDOR", "PELAKSANA"] } },
+      project: { standaloneBookkeeping: false },
+    },
     select: { projectId: true, userId: true },
   });
 
