@@ -70,6 +70,7 @@ export async function buildAssistantGuards(opts: {
           amount: true,
           description: true,
           breakdownStatus: true,
+          breakdownNotifyMutedAt: true,
           isSplitParent: true,
           splitParentId: true,
           splitIndex: true,
@@ -153,7 +154,8 @@ export async function buildAssistantGuards(opts: {
       } else if (
         bkk.expenseLines.length > 0 &&
         sumLines === bkk.amount &&
-        bkk.breakdownStatus === "PENDING"
+        bkk.breakdownStatus === "PENDING" &&
+        bkk.breakdownNotifyMutedAt == null
       ) {
         readyApproveCount += 1;
       }
@@ -162,7 +164,8 @@ export async function buildAssistantGuards(opts: {
         bkk.amount > 2_000_000 &&
         !bkk.splitParentId &&
         !bkk.isSplitParent &&
-        bkk.breakdownStatus !== "APPROVED"
+        bkk.breakdownStatus !== "APPROVED" &&
+        bkk.breakdownNotifyMutedAt == null
       ) {
         // candidate for split — count for faster tip / tax
         largeUnsplit += 1;

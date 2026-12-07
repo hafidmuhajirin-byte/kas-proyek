@@ -618,6 +618,8 @@ model Transaction {
   breakdownVendor      String?
   breakdownStatus      MandorBreakdownStatus @default(PENDING)
   breakdownNote        String? @db.Text
+  /// Sengaja tidak di-approve — sembunyikan dari badge/pemberitahuan "perlu ditinjau".
+  breakdownNotifyMutedAt DateTime?
   /// Periode gaji pecah LABOR (tanggal awal–akhir).
   laborPeriodStart     DateTime?
   laborPeriodEnd       DateTime?
