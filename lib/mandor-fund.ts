@@ -199,42 +199,53 @@ export async function getMandorFundMonitorRows(): Promise<
   const projectIds = [...new Set(active.map((p) => p.projectId))];
   const mandorIds = [...new Set(active.map((p) => p.mandorId))];
 
-  const [projects, mandors, projectBalances, clientIncomeGroups] =
-    await Promise.all([
-      prisma.project.findMany({
-        where: { id: { in: projectIds } },
-        select: {
-          id: true,
-          name: true,
-          contractValue: true,
-          spkBudgetLines: {
-            where: {
-              category: { in: ["PERENCANAAN", "PENGAWASAN", "PENGELOLAAN"] },
-            },
-            select: { category: true, amount: true },
+  const [projects, mandors] = await Promise.all([
+    prisma.project.findMany({
+      where: {
+        id: { in: projectIds },
+        // Proyek mandiri tidak pakai dana Mandor Owner — jangan tampil.
+        standaloneBookkeeping: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        contractValue: true,
+        spkBudgetLines: {
+          where: {
+            category: { in: ["PERENCANAAN", "PENGAWASAN", "PENGELOLAAN"] },
           },
+          select: { category: true, amount: true },
         },
-      }),
-      prisma.user.findMany({
-        where: { id: { in: mandorIds } },
-        select: { id: true, name: true },
-      }),
-      Promise.all(
-        projectIds.map(async (id) => ({
-          id,
-          balance: await getProjectCashBalance(id),
-        })),
-      ),
-      prisma.transaction.groupBy({
-        by: ["projectId"],
-        where: {
-          projectId: { in: projectIds },
-          type: "INCOME",
-          isOwnerPersonal: false,
-        },
-        _sum: { amount: true },
-      }),
-    ]);
+      },
+    }),
+    prisma.user.findMany({
+      where: { id: { in: mandorIds } },
+      select: { id: true, name: true },
+    }),
+  ]);
+
+  const allowedIds = new Set(projects.map((p) => p.id));
+  const filtered = active.filter((p) => allowedIds.has(p.projectId));
+  if (filtered.length === 0) return [];
+
+  const allowedProjectIds = [...allowedIds];
+  const [projectBalances, clientIncomeGroups] = await Promise.all([
+    Promise.all(
+      allowedProjectIds.map(async (id) => ({
+        id,
+        balance: await getProjectCashBalance(id),
+      })),
+    ),
+    prisma.transaction.groupBy({
+      by: ["projectId"],
+      where: {
+        projectId: { in: allowedProjectIds },
+        type: "INCOME",
+        isOwnerPersonal: false,
+      },
+      _sum: { amount: true },
+    }),
+  ]);
 
   const projectName = new Map(projects.map((p) => [p.id, p.name]));
   const nilaiSpkByProject = new Map(
@@ -262,7 +273,7 @@ export async function getMandorFundMonitorRows(): Promise<
       .map((g) => [g.projectId!, g._sum.amount ?? 0]),
   );
 
-  return active
+  return filtered
     .map((p) => ({
       projectId: p.projectId,
       projectName: projectName.get(p.projectId) ?? "Proyek",

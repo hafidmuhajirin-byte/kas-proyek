@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   assertProjectAccess,
+  assertStandaloneManager,
   requireOwner,
   requireSession,
 } from "@/lib/auth";
@@ -302,9 +303,6 @@ export async function createTransactionAction(
   formData: FormData,
 ): Promise<FormState> {
   const session = await requireSession();
-  if (session.role === "ADMIN") {
-    return { error: "AdminOK hanya dapat membaca buku kas / LPJ." };
-  }
   if (
     session.role === "MANDOR" ||
     session.role === "PELAKSANA" ||
@@ -317,6 +315,15 @@ export async function createTransactionAction(
   }
 
   const fields = parseTransactionFields(formData);
+
+  // AdminOK: hanya transaksi proyek mandiri yang dikelolanya (bukan kas besar Owner)
+  if (session.role === "ADMIN") {
+    const deny = await assertStandaloneManager(session, fields.projectId);
+    if (deny) return { error: deny };
+    if (fields.isOwnerPersonal || fields.isFromGlobalCash) {
+      return { error: "Proyek mandiri tidak memakai kas besar Owner." };
+    }
+  }
 
   if (session.role === "ADMIN_PROYEK") {
     if (!fields.projectId) {
@@ -374,6 +381,9 @@ export async function createTransactionAction(
   revalidateTransactionPaths(fields.projectId);
   if (session.role === "ADMIN_PROYEK") {
     redirect("/transactions/project");
+  }
+  if (session.role === "ADMIN" && fields.projectId) {
+    redirect(`/admin-proyek?projectId=${fields.projectId}`);
   }
   redirect("/transactions");
 }

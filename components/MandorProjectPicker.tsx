@@ -64,7 +64,7 @@ export function MandorLockedProjectHeader({
       </div>
       <Link
         href={homeHref}
-        className="shrink-0 rounded-lg border border-[var(--line)] bg-[#fffcf7] px-3 py-2 text-sm font-medium text-[var(--accent)]"
+        className="shrink-0 rounded-lg border border-[var(--line)] bg-[#f8fafc] px-3 py-2 text-sm font-medium text-[var(--accent)]"
       >
         {homeLabel}
       </Link>

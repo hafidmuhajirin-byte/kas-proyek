@@ -326,7 +326,7 @@ export function AdminMaterialNotaGenerator({
             <div
               key={n.key}
               className={`space-y-2 rounded-lg border p-2.5 ${
-                n.locked ? "border-emerald-300 bg-emerald-50/50" : "border-[var(--line-soft)] bg-[var(--card)]/50"
+                n.locked ? "border-slate-300 bg-slate-50/50" : "border-[var(--line-soft)] bg-[var(--card)]/50"
               }`}
             >
               <div className="flex flex-wrap items-center gap-2">
@@ -371,7 +371,7 @@ export function AdminMaterialNotaGenerator({
                   </button>
                   <button
                     type="button"
-                    className="text-emerald-800 underline"
+                    className="text-slate-800 underline"
                     onClick={() => updateNota(n.key, { locked: !n.locked })}
                   >
                     {n.locked ? "Buka kunci" : "Kunci"}
@@ -527,7 +527,7 @@ export function AdminMaterialNotaGenerator({
               <>
                 {" "}
                 · Target {formatRupiah(targetN)} ·{" "}
-                <span className={diff === 0 ? "text-emerald-800" : "text-amber-800"}>
+                <span className={diff === 0 ? "text-slate-800" : "text-amber-800"}>
                   {diff === 0 ? "pas" : diff < 0 ? `kurang ${formatRupiah(-diff)}` : `lebih ${formatRupiah(diff)}`}
                 </span>
               </>

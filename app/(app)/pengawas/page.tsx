@@ -103,7 +103,7 @@ export default async function PengawasPage({
           const angles = parseAngles(work.angles);
           return (
             <Card key={work.id}>
-              <h3 className="font-serif text-xl text-teal-950">
+              <h3 className="font-serif text-xl text-slate-950">
                 {work.workMenu.name}
               </h3>
 
@@ -112,7 +112,7 @@ export default async function PengawasPage({
                   Belum ada unit. Hubungi AdminOK.
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-teal-900/5 rounded-xl border border-[var(--line-soft)]">
+                <ul className="mt-3 divide-y divide-slate-900/5 rounded-xl border border-[var(--line-soft)]">
                   {work.units.map((unit) => {
                     const covered = new Set(
                       unit.photos.map((p) => p.angle).filter(Boolean),
@@ -131,7 +131,7 @@ export default async function PengawasPage({
                           <span
                             className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${
                               complete
-                                ? "bg-emerald-50 text-emerald-800"
+                                ? "bg-slate-50 text-slate-800"
                                 : done === 0
                                   ? "bg-stone-100 text-stone-600"
                                   : "bg-amber-50 text-amber-800"

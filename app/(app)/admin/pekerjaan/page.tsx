@@ -62,7 +62,7 @@ export default async function AdminPekerjaanPage({
               <EmptyState message="Belum ada menu pekerjaan." />
             ) : (
               <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-teal-900/10 text-xs tracking-wide text-teal-900/55 uppercase">
+                <thead className="border-b border-slate-900/10 text-xs tracking-wide text-slate-900/55 uppercase">
                   <tr>
                     <th className="pb-3 pr-3 font-medium">Pekerjaan</th>
                     <th className="pb-3 pr-3 font-medium">Sudut wajib</th>
@@ -75,9 +75,9 @@ export default async function AdminPekerjaanPage({
                     return (
                       <tr
                         key={menu.id}
-                        className="border-b border-teal-900/5 align-top"
+                        className="border-b border-slate-900/5 align-top"
                       >
-                        <td className="py-3 pr-3 font-medium text-teal-950">
+                        <td className="py-3 pr-3 font-medium text-slate-950">
                           {menu.sortOrder}. {menu.name}
                           {!menu.active ? (
                             <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-normal text-stone-600">
@@ -90,7 +90,7 @@ export default async function AdminPekerjaanPage({
                           </p>
 
                           <details className="mt-2">
-                            <summary className="cursor-pointer text-xs font-normal text-teal-700">
+                            <summary className="cursor-pointer text-xs font-normal text-slate-700">
                               Edit
                             </summary>
                             <div className="mt-2 max-w-sm">
@@ -167,7 +167,7 @@ export default async function AdminPekerjaanPage({
           </Card>
 
           <Card>
-            <h3 className="font-serif text-xl text-teal-950">
+            <h3 className="font-serif text-xl text-slate-950">
               Atur pekerjaan per proyek
             </h3>
             <p className="mt-1 text-sm text-[var(--ink-faint)]">
@@ -179,7 +179,7 @@ export default async function AdminPekerjaanPage({
                 <EmptyState message="Belum ada proyek aktif." />
               </div>
             ) : (
-              <ul className="mt-4 divide-y divide-teal-900/5 rounded-xl border border-[var(--line-soft)]">
+              <ul className="mt-4 divide-y divide-slate-900/5 rounded-xl border border-[var(--line-soft)]">
                 {projects.map((project) => (
                   <li key={project.id}>
                     <Link
@@ -206,7 +206,7 @@ export default async function AdminPekerjaanPage({
         </div>
 
         <Card>
-          <h3 className="font-serif text-xl text-teal-950">Tambah pekerjaan</h3>
+          <h3 className="font-serif text-xl text-slate-950">Tambah pekerjaan</h3>
           <div className="mt-4">
             <ActionForm
               action={createWorkMenuAction}

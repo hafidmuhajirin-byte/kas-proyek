@@ -134,7 +134,7 @@ export default async function MandorLokasiPage({
       />
 
       {params.ok === "1" ? (
-        <p className="text-sm text-teal-900">
+        <p className="text-sm text-slate-900">
           {params.n && Number(params.n) > 1
             ? `${params.n} foto tersimpan.`
             : "Tersimpan."}
@@ -170,7 +170,7 @@ export default async function MandorLokasiPage({
             {recentVideos.map((video) => (
               <li
                 key={video.id}
-                className="overflow-hidden rounded border border-[var(--line-soft)] bg-[#fffcf7]"
+                className="overflow-hidden rounded border border-[var(--line-soft)] bg-[#f8fafc]"
               >
                 <SiteVideoPlayer src={video.videoUrl} />
                 <p className="truncate px-2 py-1 text-[11px] text-[var(--ink-faint)]">
@@ -201,7 +201,7 @@ export default async function MandorLokasiPage({
             {recent.map((photo) => (
               <li
                 key={photo.id}
-                className="overflow-hidden rounded border border-[var(--line-soft)] bg-[#fffcf7]"
+                className="overflow-hidden rounded border border-[var(--line-soft)] bg-[#f8fafc]"
               >
                 <a href={photo.photoUrl} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

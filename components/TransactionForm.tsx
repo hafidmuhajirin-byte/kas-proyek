@@ -256,7 +256,7 @@ export function TransactionForm({
         </Field>
       </div>
 
-      <div className="rounded-xl border border-teal-900/10 bg-white/80 px-3 py-2.5 text-xs text-teal-900/70">
+      <div className="rounded-xl border border-slate-900/10 bg-white/80 px-3 py-2.5 text-xs text-slate-900/70">
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           <span>
             Kas besar: <strong>{formatRupiah(globalCashBalance)}</strong>
@@ -271,14 +271,14 @@ export function TransactionForm({
       </div>
 
       {type === "INCOME" ? (
-        <div className="space-y-3 rounded-2xl border border-teal-900/10 bg-teal-50/50 p-4">
-          <p className="text-sm font-medium text-teal-950">Jenis pemasukan</p>
+        <div className="space-y-3 rounded-2xl border border-slate-900/10 bg-slate-50/50 p-4">
+          <p className="text-sm font-medium text-slate-950">Jenis pemasukan</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <label
               className={`cursor-pointer rounded-xl border px-3 py-3 text-sm ${
                 !isOwnerPersonal
-                  ? "border-teal-700 bg-white shadow-sm"
-                  : "border-teal-900/10 bg-white/50"
+                  ? "border-slate-700 bg-white shadow-sm"
+                  : "border-slate-900/10 bg-white/50"
               }`}
             >
               <input
@@ -289,7 +289,7 @@ export function TransactionForm({
                 onChange={() => setIsOwnerPersonal(false)}
               />
               <span className="font-medium">Pembayaran klien</span>
-              <span className="mt-1 block text-xs text-teal-900/60">
+              <span className="mt-1 block text-xs text-slate-900/60">
                 Dihitung ke progress kontrak / pekerjaan.
               </span>
             </label>
@@ -297,7 +297,7 @@ export function TransactionForm({
               className={`cursor-pointer rounded-xl border px-3 py-3 text-sm ${
                 isOwnerPersonal
                   ? "border-amber-600 bg-white shadow-sm"
-                  : "border-teal-900/10 bg-white/50"
+                  : "border-slate-900/10 bg-white/50"
               }`}
             >
               <input
@@ -312,7 +312,7 @@ export function TransactionForm({
                 }}
               />
               <span className="font-medium">Setoran dana pribadi</span>
-              <span className="mt-1 block text-xs text-teal-900/60">
+              <span className="mt-1 block text-xs text-slate-900/60">
                 Wajib jika kas besar habis/minus. Menambah kas besar.
               </span>
             </label>
@@ -326,7 +326,7 @@ export function TransactionForm({
       ) : null}
 
       {type === "INCOME" && projectId && !isOwnerPersonal ? (
-        <div className="rounded-xl border border-teal-900/10 bg-white/80 px-3 py-2 text-xs text-teal-900/70">
+        <div className="rounded-xl border border-slate-900/10 bg-white/80 px-3 py-2 text-xs text-slate-900/70">
           {isPayAtEnd ? (
             workCompletedValue > 0 ? (
               <>
@@ -390,7 +390,7 @@ export function TransactionForm({
                 className={`rounded-2xl border p-4 ${
                   isSchoolCarry
                     ? "border-amber-500 bg-amber-50/80"
-                    : "border-teal-900/10 bg-white/80"
+                    : "border-slate-900/10 bg-white/80"
                 }`}
               >
                 <label className="flex cursor-pointer items-start gap-3 text-sm">
@@ -413,10 +413,10 @@ export function TransactionForm({
                     }}
                   />
                   <span>
-                    <span className="font-medium text-teal-950">
+                    <span className="font-medium text-slate-950">
                       Dibawa sekolah
                     </span>
-                    <span className="mt-1 block text-xs text-teal-900/65">
+                    <span className="mt-1 block text-xs text-slate-900/65">
                       Kas proyek berkurang, tetapi tidak tercatat di laporan
                       LPJ (BKU/BKT/BKK). Beda dari sisa ke sekolah / dana
                       pengelolaan.
@@ -426,7 +426,7 @@ export function TransactionForm({
               </div>
 
               {isStandaloneProject ? (
-                <div className="rounded-xl border border-teal-900/10 bg-teal-50/50 px-3 py-2 text-xs text-teal-950/75">
+                <div className="rounded-xl border border-slate-900/10 bg-slate-50/50 px-3 py-2 text-xs text-slate-950/75">
                   Proyek mandiri — pengeluaran hanya dari kas proyek (tidak
                   menyentuh kas besar Owner).
                   <input type="hidden" name="isFromGlobalCash" value="" />
@@ -435,8 +435,8 @@ export function TransactionForm({
               <div
                 className={`rounded-2xl border p-4 ${
                   isFromGlobalCash
-                    ? "border-teal-600 bg-teal-50/80"
-                    : "border-teal-900/10 bg-white/80"
+                    ? "border-slate-600 bg-slate-50/80"
+                    : "border-slate-900/10 bg-white/80"
                 }`}
               >
                 <label className="flex cursor-pointer items-start gap-3 text-sm">
@@ -452,10 +452,10 @@ export function TransactionForm({
                     }}
                   />
                   <span>
-                    <span className="font-medium text-teal-950">
+                    <span className="font-medium text-slate-950">
                       Masuk ke kas besar
                     </span>
-                    <span className="mt-1 block text-xs text-teal-900/65">
+                    <span className="mt-1 block text-xs text-slate-900/65">
                       Kas proyek turun, kas besar tetap (mis. sisa dana save).
                     </span>
                   </span>
@@ -501,16 +501,16 @@ export function TransactionForm({
       )}
 
       {type === "INCOME" && !isOwnerPersonal ? (
-        <div className="space-y-3 rounded-2xl border border-teal-900/10 bg-teal-50/50 p-4">
-          <p className="text-sm font-medium text-teal-950">
+        <div className="space-y-3 rounded-2xl border border-slate-900/10 bg-slate-50/50 p-4">
+          <p className="text-sm font-medium text-slate-950">
             Jenis pembayaran kas
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <label
               className={`cursor-pointer rounded-xl border px-3 py-3 text-sm ${
                 incomeMode === "REQUEST"
-                  ? "border-teal-700 bg-white shadow-sm"
-                  : "border-teal-900/10 bg-white/50"
+                  ? "border-slate-700 bg-white shadow-sm"
+                  : "border-slate-900/10 bg-white/50"
               }`}
             >
               <input
@@ -521,15 +521,15 @@ export function TransactionForm({
                 onChange={() => setIncomeMode("REQUEST")}
               />
               <span className="font-medium">Sesuai permintaan</span>
-              <span className="mt-1 block text-xs text-teal-900/60">
+              <span className="mt-1 block text-xs text-slate-900/60">
                 Nominal bebas, selama total tidak melebihi nilai kontrak.
               </span>
             </label>
             <label
               className={`cursor-pointer rounded-xl border px-3 py-3 text-sm ${
                 incomeMode === "TERMIN"
-                  ? "border-teal-700 bg-white shadow-sm"
-                  : "border-teal-900/10 bg-white/50"
+                  ? "border-slate-700 bg-white shadow-sm"
+                  : "border-slate-900/10 bg-white/50"
               }`}
             >
               <input
@@ -540,7 +540,7 @@ export function TransactionForm({
                 onChange={() => setIncomeMode("TERMIN")}
               />
               <span className="font-medium">Catat ke rencana termin</span>
-              <span className="mt-1 block text-xs text-teal-900/60">
+              <span className="mt-1 block text-xs text-slate-900/60">
                 Opsional untuk pantau rencana. Tetap dibatasi nilai kontrak.
               </span>
             </label>

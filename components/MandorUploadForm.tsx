@@ -20,10 +20,12 @@ export function MandorUploadForm({
   projectId,
   projectName,
   hasPencairan = true,
+  allowOverspendHint = false,
 }: {
   projectId: string;
   projectName: string;
   hasPencairan?: boolean;
+  allowOverspendHint?: boolean;
 }) {
   /** iOS Safari sering gagal mengirim file lewat input tersembunyi + DataTransfer. */
   const proofFileRef = useRef<File | null>(null);
@@ -69,7 +71,7 @@ export function MandorUploadForm({
       {error ? <Alert>{error}</Alert> : null}
 
       <input type="hidden" name="projectId" value={projectId} />
-      <p className="rounded-lg border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-sm text-teal-950">
+      <p className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm text-slate-950">
         Bukti untuk: <span className="font-medium">{projectName}</span>
       </p>
 
@@ -128,6 +130,13 @@ export function MandorUploadForm({
       {!hasPencairan ? (
         <p className="text-sm text-amber-900">
           Belum ada dana cair dari Owner untuk proyek ini. Hubungi Owner dulu.
+        </p>
+      ) : null}
+
+      {hasPencairan && allowOverspendHint ? (
+        <p className="text-sm text-amber-900">
+          Sisa pencairan sudah habis. Bukti tetap bisa disimpan; nominal di luar
+          sisa akan ditandai melebihi pencairan.
         </p>
       ) : null}
 

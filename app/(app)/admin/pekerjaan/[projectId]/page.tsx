@@ -94,7 +94,7 @@ export default async function AdminPekerjaanProyekPage({
                 <Card key={work.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="font-serif text-xl text-teal-950">
+                      <h3 className="font-serif text-xl text-slate-950">
                         {work.workMenu.name}
                       </h3>
                       <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
@@ -111,7 +111,7 @@ export default async function AdminPekerjaanProyekPage({
                   </div>
 
                   {work.units.length > 0 ? (
-                    <ul className="mt-4 divide-y divide-teal-900/5 rounded-xl border border-[var(--line-soft)]">
+                    <ul className="mt-4 divide-y divide-slate-900/5 rounded-xl border border-[var(--line-soft)]">
                       {work.units.map((unit) => (
                         <li key={unit.id} className="px-3 py-2.5 text-sm">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -123,7 +123,7 @@ export default async function AdminPekerjaanProyekPage({
                             </span>
                           </div>
                           <details className="mt-1">
-                            <summary className="cursor-pointer text-xs text-teal-700">
+                            <summary className="cursor-pointer text-xs text-slate-700">
                               Ubah
                             </summary>
                             <div className="mt-2 max-w-sm space-y-3">
@@ -243,7 +243,7 @@ export default async function AdminPekerjaanProyekPage({
                       </div>
 
                       <details>
-                        <summary className="cursor-pointer text-sm text-teal-700">
+                        <summary className="cursor-pointer text-sm text-slate-700">
                           Ubah sudut wajib
                         </summary>
                         <div className="mt-2">
@@ -269,7 +269,7 @@ export default async function AdminPekerjaanProyekPage({
         </div>
 
         <Card>
-          <h3 className="font-serif text-xl text-teal-950">Tambah pekerjaan</h3>
+          <h3 className="font-serif text-xl text-slate-950">Tambah pekerjaan</h3>
           {availableMenus.length === 0 ? (
             <p className="mt-2 text-sm text-[var(--ink-faint)]">
               Semua pekerjaan aktif sudah dipakai di proyek ini.

@@ -199,7 +199,7 @@ function parseQty(raw: string): number | null {
 }
 
 const cell =
-  "min-h-8 w-full rounded border border-teal-900/15 bg-[var(--card)] px-1.5 py-1 text-xs outline-none focus:border-teal-600";
+  "min-h-8 w-full rounded border border-slate-900/15 bg-[var(--card)] px-1.5 py-1 text-xs outline-none focus:border-slate-600";
 
 export function MandorExpenseBreakdownForm({
   transactionId,
@@ -658,7 +658,7 @@ export function MandorExpenseBreakdownForm({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-1 text-[11px] text-emerald-700 underline"
+          className="mt-1 text-[11px] text-slate-700 underline"
         >
           ✓ pecahan disetujui — lihat
         </button>
@@ -669,7 +669,7 @@ export function MandorExpenseBreakdownForm({
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="mb-1 text-[11px] text-teal-700 underline"
+          className="mb-1 text-[11px] text-slate-700 underline"
         >
           Sembunyikan
         </button>
@@ -699,18 +699,18 @@ export function MandorExpenseBreakdownForm({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-1 text-[11px] text-emerald-700 underline"
+          className="mt-1 text-[11px] text-slate-700 underline"
         >
           ✓ pecahan disetujui — lihat
         </button>
       );
     }
     return (
-      <div className="mt-2 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5">
+      <div className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5">
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-[11px] text-teal-700 underline"
+          className="text-[11px] text-slate-700 underline"
         >
           Sembunyikan
         </button>
@@ -732,7 +732,7 @@ export function MandorExpenseBreakdownForm({
         />
         <form onSubmit={handleReopenSubmit}>
           <input type="hidden" name="transactionId" value={transactionId} />
-          <button type="submit" className="text-xs text-teal-700 underline" disabled={reopenPending}>
+          <button type="submit" className="text-xs text-slate-700 underline" disabled={reopenPending}>
             {reopenPending ? "…" : "Buka ulang pecahan"}
           </button>
         </form>
@@ -751,7 +751,7 @@ export function MandorExpenseBreakdownForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-1 text-[11px] text-teal-700 underline"
+        className="mt-1 text-[11px] text-slate-700 underline"
       >
         {label}
       </button>
@@ -759,13 +759,13 @@ export function MandorExpenseBreakdownForm({
   }
 
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-teal-900/10 bg-teal-950/[0.02] p-2.5">
+    <div className="mt-2 space-y-2 rounded-lg border border-slate-900/10 bg-slate-950/[0.02] p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-teal-950">Pecahan Admin</p>
+        <p className="text-xs font-medium text-slate-950">Pecahan Admin</p>
         <div className="flex items-center gap-2">
           <p
             className={`text-[11px] tabular-nums ${
-              matches ? "text-emerald-700" : "text-teal-900/55"
+              matches ? "text-slate-700" : "text-slate-900/55"
             }`}
           >
             Total {formatRupiah(draftTotal)}
@@ -778,7 +778,7 @@ export function MandorExpenseBreakdownForm({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="text-[11px] text-teal-700 underline"
+            className="text-[11px] text-slate-700 underline"
           >
             Sembunyikan
           </button>
@@ -862,7 +862,7 @@ export function MandorExpenseBreakdownForm({
           ) : null}
 
           {kind === "MATERIAL" && !isMaterialAlam && !pengelolaan ? (
-            <div className="space-y-2 rounded-md border border-teal-900/10 bg-teal-950/[0.02] px-2.5 py-2">
+            <div className="space-y-2 rounded-md border border-slate-900/10 bg-slate-950/[0.02] px-2.5 py-2">
               <label className="inline-flex items-center gap-1.5 text-xs">
                 <input
                   type="checkbox"
@@ -873,8 +873,8 @@ export function MandorExpenseBreakdownForm({
               </label>
               {priceIncludesPpn ? (
                 <div className="space-y-1.5">
-                  <fieldset className="space-y-1 text-[11px] text-teal-900/80">
-                    <legend className="font-medium text-teal-900/70">
+                  <fieldset className="space-y-1 text-[11px] text-slate-900/80">
+                    <legend className="font-medium text-slate-900/70">
                       Jalur pembelian
                     </legend>
                     <label className="flex items-start gap-1.5">
@@ -911,7 +911,7 @@ export function MandorExpenseBreakdownForm({
                       </span>
                     </label>
                   </fieldset>
-                  <label className="block text-[11px] text-teal-900/70">
+                  <label className="block text-[11px] text-slate-900/70">
                     Kode faktur e-Faktur
                     <select
                       value={fakturPpnCode}
@@ -934,7 +934,7 @@ export function MandorExpenseBreakdownForm({
                       </option>
                     </select>
                   </label>
-                  <label className="block text-[11px] text-teal-900/70">
+                  <label className="block text-[11px] text-slate-900/70">
                     DPP (dasar pengenaan pajak)
                     <input
                       value={dppInput}
@@ -946,7 +946,7 @@ export function MandorExpenseBreakdownForm({
                   {fakturPpnCode === "010" ? (
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap gap-2">
-                        <label className="block text-[11px] text-teal-900/70">
+                        <label className="block text-[11px] text-slate-900/70">
                           % PPN
                           <input
                             value={ppnRateInput}
@@ -956,7 +956,7 @@ export function MandorExpenseBreakdownForm({
                             className={`${cell} mt-0.5 block w-20 tabular-nums`}
                           />
                         </label>
-                        <label className="block text-[11px] text-teal-900/70">
+                        <label className="block text-[11px] text-slate-900/70">
                           % PPh
                           <input
                             value={
@@ -973,13 +973,13 @@ export function MandorExpenseBreakdownForm({
                         </label>
                       </div>
                       {isSiplah ? (
-                        <p className="text-[11px] text-teal-900/70">
+                        <p className="text-[11px] text-slate-900/70">
                           SIPLAH: PPh 0,5% tercatat include (tidak menambah total /
                           tidak potong kas tambahan).
                         </p>
                       ) : (
-                        <fieldset className="space-y-1 text-[11px] text-teal-900/80">
-                          <legend className="font-medium text-teal-900/70">
+                        <fieldset className="space-y-1 text-[11px] text-slate-900/80">
+                          <legend className="font-medium text-slate-900/70">
                             PPh di invoice
                           </legend>
                           <label className="flex items-start gap-1.5">
@@ -1018,7 +1018,7 @@ export function MandorExpenseBreakdownForm({
                     </p>
                   ) : null}
                   {inclusiveTaxPreview?.valid ? (
-                    <div className="text-[11px] text-teal-900/80">
+                    <div className="text-[11px] text-slate-900/80">
                       {fakturPpnCode === "010" ? (
                         <p>
                           PPN ({ppnRateInput}%) ={" "}
@@ -1058,21 +1058,21 @@ export function MandorExpenseBreakdownForm({
                         </p>
                       )}
                       {fakturPpnCode === "020" ? (
-                        <p className="mt-0.5 text-teal-900/55">
+                        <p className="mt-0.5 text-slate-900/55">
                           {isSiplah
                             ? "BKU: belanja = DPP; Bayar PPN potong kas; PPh 0,5% SIPLAH Terima+Bayar netto 0."
                             : "BKU: belanja = DPP; Bayar PPN memotong kas (tanpa Terima PPN)."}
                         </p>
                       ) : null}
                       {fakturPpnCode === "010" ? (
-                        <p className="mt-0.5 text-teal-900/55">
+                        <p className="mt-0.5 text-slate-900/55">
                           {effectivePphIncluded
                             ? "BKU: DPP + PPN potong kas; PPh tercatat (Terima+Bayar netto 0). Samakan pecahan dengan total (DPP+PPN)."
                             : "BKU: DPP + PPN + PPh potong kas. Samakan pecahan baris dengan total."}
                         </p>
                       ) : null}
                       {inclusiveTaxPreview.tax.totalTax === 0 ? (
-                        <p className="mt-0.5 text-teal-900/55">
+                        <p className="mt-0.5 text-slate-900/55">
                           DPP ≤ Rp 2.000.000 — tidak kena PPN/PPh material.
                         </p>
                       ) : null}
@@ -1091,7 +1091,7 @@ export function MandorExpenseBreakdownForm({
 
           {notaTanggal ? (
             <div className="flex flex-wrap items-end gap-2 text-xs">
-              <label className="text-[11px] text-teal-900/70">
+              <label className="text-[11px] text-slate-900/70">
                 Tanggal Nota
                 <input
                   type="date"
@@ -1101,7 +1101,7 @@ export function MandorExpenseBreakdownForm({
                   className={`${cell} mt-0.5 block min-w-[9.5rem]`}
                 />
               </label>
-              <p className="pb-2 text-[10px] text-teal-900/55">
+              <p className="pb-2 text-[10px] text-slate-900/55">
                 Sesuaikan dengan tanggal di nota fisik (jika berbeda dengan tanggal upload Mandor).
               </p>
             </div>
@@ -1122,7 +1122,7 @@ export function MandorExpenseBreakdownForm({
                 placeholder="Catatan BKU (opsional) — kosongkan untuk otomatis “Kuitansi upah mg-…”"
                 className={`${cell} w-full text-sm`}
               />
-              <p className="text-[11px] text-teal-900/55">
+              <p className="text-[11px] text-slate-900/55">
                 Isi periode gaji, nama pekerja + peran (Tukang / Pembantu tukang).
                 Nama yang sama tidak boleh dobel dalam satu pecah nota.
                 {knownWorkers.length > 0
@@ -1133,7 +1133,7 @@ export function MandorExpenseBreakdownForm({
                   : ""}
               </p>
               <div className="flex flex-wrap items-end gap-2">
-                <label className="text-[11px] text-teal-900/70">
+                <label className="text-[11px] text-slate-900/70">
                   Tanggal awal
                   <input
                     type="date"
@@ -1143,8 +1143,8 @@ export function MandorExpenseBreakdownForm({
                     className={`${cell} mt-0.5 block min-w-[9.5rem]`}
                   />
                 </label>
-                <span className="pb-2 text-[11px] text-teal-900/45">sampai</span>
-                <label className="text-[11px] text-teal-900/70">
+                <span className="pb-2 text-[11px] text-slate-900/45">sampai</span>
+                <label className="text-[11px] text-slate-900/70">
                   Tanggal akhir
                   <input
                     type="date"
@@ -1158,7 +1158,7 @@ export function MandorExpenseBreakdownForm({
             </div>
           )}
 
-          <div className="overflow-x-auto rounded border border-teal-900/10 bg-[var(--card)]">
+          <div className="overflow-x-auto rounded border border-slate-900/10 bg-[var(--card)]">
             {kind === "LABOR" && knownWorkers.length > 0 ? (
               <datalist id={nameListId}>
                 {knownWorkers.map((w) => (
@@ -1174,7 +1174,7 @@ export function MandorExpenseBreakdownForm({
               }`}
             >
               <thead>
-                <tr className="border-b border-teal-900/10 bg-teal-950/[0.03] text-teal-900/55">
+                <tr className="border-b border-slate-900/10 bg-slate-950/[0.03] text-slate-900/55">
                   <th className="w-12 px-1.5 py-1.5 font-medium">Qty</th>
                   <th className="w-12 px-1.5 py-1.5 font-medium">Sat</th>
                   <th className="px-1.5 py-1.5 font-medium">
@@ -1209,7 +1209,7 @@ export function MandorExpenseBreakdownForm({
                     r.description.trim() &&
                     duplicateNames.has(normalizeWorkerName(r.description));
                   return (
-                  <tr key={r.key} className="border-b border-teal-900/6">
+                  <tr key={r.key} className="border-b border-slate-900/6">
                     <td className="px-1 py-1 align-top">
                       <input
                         className={cell}
@@ -1302,14 +1302,14 @@ export function MandorExpenseBreakdownForm({
                       {kind === "LABOR" && draftOvertimeWage(r) > 0 ? (
                         <>
                           <div
-                            className={`${cell} flex items-center bg-teal-950/[0.03] tabular-nums font-medium`}
+                            className={`${cell} flex items-center bg-slate-950/[0.03] tabular-nums font-medium`}
                             title="Upah harian + lembur (ubah lewat hari, upah/hari, atau hari lembur)"
                           >
                             {formatNumberId(
                               parseRupiahInput(r.amount) + draftOvertimeWage(r),
                             )}
                           </div>
-                          <p className="mt-0.5 text-[10px] text-teal-900/60">
+                          <p className="mt-0.5 text-[10px] text-slate-900/60">
                             {formatNumberId(parseRupiahInput(r.amount))} +{" "}
                             {formatNumberId(draftOvertimeWage(r))} lembur
                           </p>
@@ -1352,7 +1352,7 @@ export function MandorExpenseBreakdownForm({
                 })}
               </tbody>
               <tfoot>
-                <tr className="bg-teal-950/[0.03] text-xs">
+                <tr className="bg-slate-950/[0.03] text-xs">
                   <td
                     colSpan={kind === "LABOR" ? 6 : 4}
                     className="px-1.5 py-1.5 text-right font-medium"
@@ -1361,7 +1361,7 @@ export function MandorExpenseBreakdownForm({
                   </td>
                   <td
                     className={`px-1.5 py-1.5 tabular-nums font-medium ${
-                      matches ? "text-emerald-700" : "text-rose-800"
+                      matches ? "text-slate-700" : "text-rose-800"
                     }`}
                   >
                     {formatRupiah(draftTotal)}
@@ -1375,7 +1375,7 @@ export function MandorExpenseBreakdownForm({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="text-xs text-teal-700 underline"
+              className="text-xs text-slate-700 underline"
               onClick={() => setRows((prev) => [...prev, emptyRow(kind)])}
             >
               + Baris
@@ -1538,7 +1538,7 @@ export function MandorExpenseBreakdownForm({
                   dppRangeInvalid ||
                   (kind === "LABOR" && (!periodStart || !periodEnd))
                 }
-                className="rounded-md bg-teal-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
               >
                 {savePending ? "Menyimpan…" : "Simpan pecahan"}
               </button>
@@ -1554,7 +1554,7 @@ export function MandorExpenseBreakdownForm({
                     dppRangeInvalid ||
                     (kind === "LABOR" && (!periodStart || !periodEnd))
                   }
-                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                  className="rounded-md bg-slate-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
                 >
                   {saveApprovePending ? "Menyimpan…" : "Simpan & setujui"}
                 </button>
@@ -1567,7 +1567,7 @@ export function MandorExpenseBreakdownForm({
                 <button
                   type="submit"
                   disabled={approvePending}
-                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                  className="rounded-md bg-slate-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
                 >
                   {approvePending ? "…" : "Setujui (sesuai nota)"}
                 </button>
@@ -1585,13 +1585,13 @@ export function MandorExpenseBreakdownForm({
 
           {saveState.error ? <Alert>{saveState.error}</Alert> : null}
           {saveState.success && !draftDirty ? (
-            <p className="text-xs text-emerald-800">{saveState.success}</p>
+            <p className="text-xs text-slate-800">{saveState.success}</p>
           ) : null}
           {saveApproveState.error ? <Alert>{saveApproveState.error}</Alert> : null}
           {approveState.error ? <Alert>{approveState.error}</Alert> : null}
 
           {rejectOpen ? (
-            <form onSubmit={handleRejectSubmit} className="space-y-2 border-t border-teal-900/8 pt-2">
+            <form onSubmit={handleRejectSubmit} className="space-y-2 border-t border-slate-900/8 pt-2">
               <input type="hidden" name="transactionId" value={transactionId} />
               <textarea
                 name="note"
@@ -1609,7 +1609,7 @@ export function MandorExpenseBreakdownForm({
               </button>
               {rejectState.error ? <Alert>{rejectState.error}</Alert> : null}
               {rejectState.success ? (
-                <p className="text-xs text-emerald-800">{rejectState.success}</p>
+                <p className="text-xs text-slate-800">{rejectState.success}</p>
               ) : null}
             </form>
           ) : null}
@@ -1619,7 +1619,7 @@ export function MandorExpenseBreakdownForm({
       ) : lines.length > 0 ? (
         <ReadonlyTable kind={initialKind} vendor={vendor} lines={lines} />
       ) : (
-        <p className="text-xs text-teal-900/55">Belum dipecah.</p>
+        <p className="text-xs text-slate-900/55">Belum dipecah.</p>
       )}
     </div>
   );
@@ -1677,8 +1677,8 @@ function ApprovedSummary({
           )
         : computeInclusiveMaterialTax(proofAmount, dpp);
   return (
-    <div className="mt-2 space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2.5 py-2">
-      <p className="text-xs font-medium text-emerald-900">
+    <div className="mt-2 space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2">
+      <p className="text-xs font-medium text-slate-900">
         ✓ Disetujui ·{" "}
         {kind === "MATERIAL"
           ? group === "PENGELOLAAN"
@@ -1695,7 +1695,7 @@ function ApprovedSummary({
         {formatRupiah(proofAmount)}
       </p>
       {inclusive && dpp != null ? (
-        <p className="text-[11px] text-emerald-900/80">
+        <p className="text-[11px] text-slate-900/80">
           Termasuk pajak
           {fakturPpnCode === "010" || fakturPpnCode === "020"
             ? ` · faktur ${fakturPpnCode}`
@@ -1742,7 +1742,7 @@ function OvertimeCell({
       );
     } else {
       note = (
-        <span className="text-teal-900/60">
+        <span className="text-slate-900/60">
           {days} × ½ hari = {formatRupiah(overtimeWage(daily, days))}
         </span>
       );
@@ -1777,11 +1777,11 @@ function ReadonlyTable({
   return (
     <div className={compact ? "" : "overflow-x-auto"}>
       {vendor ? (
-        <p className="mb-1 text-[11px] text-teal-900/55">{tidyCase(vendor)}</p>
+        <p className="mb-1 text-[11px] text-slate-900/55">{tidyCase(vendor)}</p>
       ) : null}
       <table className="w-full text-left text-[11px]">
         <thead>
-          <tr className="text-teal-900/50">
+          <tr className="text-slate-900/50">
             <th className="pr-2 font-medium">Qty</th>
             <th className="pr-2 font-medium">Sat</th>
             <th className="pr-2 font-medium">
@@ -1802,7 +1802,7 @@ function ReadonlyTable({
             const price = l.unitPrice ?? l.dailyRate;
             const ot = kind === "LABOR" && isOvertimeLine(l);
             return (
-              <tr key={l.id} className="border-t border-teal-900/5">
+              <tr key={l.id} className="border-t border-slate-900/5">
                 <td className="py-0.5 pr-2 tabular-nums">
                   {qty != null ? (ot ? formatDays(qty) : qty) : "—"}
                 </td>
@@ -1831,7 +1831,7 @@ function ReadonlyTable({
           })}
         </tbody>
         <tfoot>
-          <tr className="border-t border-teal-900/10 font-medium">
+          <tr className="border-t border-slate-900/10 font-medium">
             <td colSpan={kind === "LABOR" ? 5 : 4} className="pt-1 text-right">
               Total
             </td>

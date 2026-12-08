@@ -23,6 +23,8 @@ import {
   type BookRow,
 } from "@/components/BookLedgerTable";
 import { DisbursementProofDetails } from "@/components/DisbursementProofDetails";
+import { OwnerApprovalPanel } from "@/components/OwnerApprovalPanel";
+import { loadOwnerApprovalPanel } from "@/lib/owner-approval-panel";
 import {
   btnSecondaryClass,
   Card,
@@ -60,6 +62,10 @@ export default async function KasBesarPage({
       `/transactions/project${q.toString() ? `?${q.toString()}` : ""}`,
     );
   }
+
+  const approvalPanelPromise = owner
+    ? loadOwnerApprovalPanel()
+    : Promise.resolve(null);
 
   const where = {
     isMandorExpense: false,
@@ -317,11 +323,11 @@ export default async function KasBesarPage({
       projectHref: row.projectId ? `/projects/${row.projectId}` : undefined,
       keterangan: (
         <>
-          <span className="text-teal-900/55">{row.kind}</span>
+          <span className="text-slate-900/55">{row.kind}</span>
           {" · "}
           {row.description}
           {meta?.createdBy ? (
-            <span className="text-teal-900/55"> · {meta.createdBy}</span>
+            <span className="text-slate-900/55"> · {meta.createdBy}</span>
           ) : null}
         </>
       ),
@@ -351,7 +357,7 @@ export default async function KasBesarPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/transactions/${meta.entityId}/edit`}
-              className="text-teal-700 underline"
+              className="text-slate-700 underline"
             >
               Edit
             </Link>
@@ -366,7 +372,7 @@ export default async function KasBesarPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/projects/${row.projectId}`}
-              className="text-teal-700 underline"
+              className="text-slate-700 underline"
             >
               Proyek
             </Link>
@@ -381,6 +387,8 @@ export default async function KasBesarPage({
       ) : null,
     };
   });
+
+  const approvalPanel = await approvalPanelPromise;
 
   return (
     <div>
@@ -400,6 +408,16 @@ export default async function KasBesarPage({
           </div>
         }
       />
+
+      {approvalPanel && approvalPanel.rows.length > 0 ? (
+        <OwnerApprovalPanel
+          rows={approvalPanel.rows}
+          options={approvalPanel.options}
+          cashSources={approvalPanel.cashSources}
+          jasaCategories={approvalPanel.jasaCategories}
+          expenseCategories={approvalPanel.expenseCategories}
+        />
+      ) : null}
 
       <BookSummaryStrip
         items={[
@@ -433,12 +451,12 @@ export default async function KasBesarPage({
             name="q"
             defaultValue={params.q}
             placeholder="Cari keterangan / proyek…"
-            className="min-h-11 rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-600 sm:col-span-2 sm:text-sm"
+            className="min-h-11 rounded-xl border border-slate-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-600 sm:col-span-2 sm:text-sm"
           />
           <select
             name="projectId"
             defaultValue={params.projectId ?? ""}
-            className="min-h-11 rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-600 sm:text-sm"
+            className="min-h-11 rounded-xl border border-slate-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-600 sm:text-sm"
           >
             <option value="">Semua proyek</option>
             {projects.map((p) => (
@@ -451,7 +469,7 @@ export default async function KasBesarPage({
             <select
               name="type"
               defaultValue={params.type ?? ""}
-              className="min-h-11 w-full rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-600 sm:text-sm"
+              className="min-h-11 w-full rounded-xl border border-slate-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-600 sm:text-sm"
             >
               <option value="">Semua</option>
               <option value="INCOME">Penerimaan</option>
@@ -459,7 +477,7 @@ export default async function KasBesarPage({
             </select>
             <button
               type="submit"
-              className="min-h-11 shrink-0 rounded-xl bg-teal-800 px-4 text-sm font-medium text-white"
+              className="min-h-11 shrink-0 rounded-xl bg-slate-800 px-4 text-sm font-medium text-white"
             >
               Filter
             </button>
@@ -468,7 +486,7 @@ export default async function KasBesarPage({
       </Card>
 
       <Card className="overflow-hidden p-3 sm:p-4">
-        <p className="mb-2 text-xs text-teal-900/55">
+        <p className="mb-2 text-xs text-slate-900/55">
           {params.projectId
             ? tidyCase(projectsInScope[0]?.name ?? "Proyek")
             : "Semua proyek"}{" "}

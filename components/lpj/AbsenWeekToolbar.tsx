@@ -9,12 +9,14 @@ export function AbsenWeekToolbar({
   projectId,
   weeks,
   selectedWeek,
+  allWeeks = false,
   view,
   canEdit = true,
 }: {
   projectId: string;
   weeks: Array<{ weekIndex: number; label: string }>;
   selectedWeek: number | null;
+  allWeeks?: boolean;
   view: "hadir" | "rekap";
   canEdit?: boolean;
 }) {
@@ -22,7 +24,7 @@ export function AbsenWeekToolbar({
   const [pending, start] = useTransition();
   const base = `/admin/lpj/${projectId}/absen`;
 
-  function go(nextView: "hadir" | "rekap", week?: number | null) {
+  function go(nextView: "hadir" | "rekap", week?: number | "all" | null) {
     const q = new URLSearchParams();
     q.set("view", nextView);
     if (nextView === "hadir" && week != null) q.set("week", String(week));
@@ -34,10 +36,12 @@ export function AbsenWeekToolbar({
       <div className="flex rounded-lg border border-[var(--line)] p-0.5 text-sm">
         <button
           type="button"
-          onClick={() => go("hadir", selectedWeek)}
+          onClick={() =>
+            go("hadir", allWeeks ? "all" : selectedWeek)
+          }
           className={`rounded-md px-3 py-1.5 ${
             view === "hadir"
-              ? "bg-teal-800 text-white"
+              ? "bg-slate-800 text-white"
               : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
           }`}
         >
@@ -48,7 +52,7 @@ export function AbsenWeekToolbar({
           onClick={() => go("rekap")}
           className={`rounded-md px-3 py-1.5 ${
             view === "rekap"
-              ? "bg-teal-800 text-white"
+              ? "bg-slate-800 text-white"
               : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
           }`}
         >
@@ -61,9 +65,13 @@ export function AbsenWeekToolbar({
           Minggu
           <select
             className="rounded-md border border-[var(--line)] bg-white px-2 py-1.5 text-[var(--ink)]"
-            value={selectedWeek ?? weeks[0].weekIndex}
-            onChange={(e) => go("hadir", Number(e.target.value))}
+            value={allWeeks ? "all" : String(selectedWeek ?? weeks[0].weekIndex)}
+            onChange={(e) => {
+              const v = e.target.value;
+              go("hadir", v === "all" ? "all" : Number(v));
+            }}
           >
+            <option value="all">Semua minggu</option>
             {weeks.map((w) => (
               <option key={w.weekIndex} value={w.weekIndex}>
                 {w.label}
@@ -73,7 +81,7 @@ export function AbsenWeekToolbar({
         </label>
       ) : null}
 
-      {canEdit && view === "hadir" && selectedWeek != null ? (
+      {canEdit && view === "hadir" && selectedWeek != null && !allWeeks ? (
         <button
           type="button"
           disabled={pending}
@@ -93,7 +101,9 @@ export function AbsenWeekToolbar({
       <PrintButton
         label={
           view === "hadir"
-            ? "Cetak daftar hadir (A4 landscape)"
+            ? allWeeks
+              ? "Cetak semua daftar hadir (A4 landscape)"
+              : "Cetak daftar hadir (A4 landscape)"
             : "Cetak rekapitulasi (A4 potret)"
         }
       />

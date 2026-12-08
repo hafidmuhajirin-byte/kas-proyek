@@ -98,7 +98,7 @@ export function JasaFundCard({
                         ) : gap < 0 ? (
                           <span className="text-rose-800">Pecahan melebihi pembayaran {formatRupiah(-gap)}</span>
                         ) : (
-                          <span className="text-emerald-800">Sudah dipecah di LPJ</span>
+                          <span className="text-slate-800">Sudah dipecah di LPJ</span>
                         )}
                         {" · "}
                         <Link
@@ -131,7 +131,7 @@ export function JasaFundCard({
                     ) : unpaid < 0 ? (
                       <span className="text-xs text-rose-800">Lebih bayar {formatRupiah(-unpaid)}</span>
                     ) : (
-                      <span className="text-emerald-800">Lunas</span>
+                      <span className="text-slate-800">Lunas</span>
                     )}
                   </td>
                   <td className="py-2 text-right">

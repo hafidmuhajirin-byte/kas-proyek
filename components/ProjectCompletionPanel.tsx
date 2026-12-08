@@ -60,15 +60,15 @@ export function ProjectCompletionPanel({
             </div>
             <span className="text-xs text-[var(--accent)]">Buka</span>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-teal-900/10">
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-900/10">
             <div
-              className="h-full rounded-full bg-teal-700"
+              className="h-full rounded-full bg-slate-700"
               style={{ width: `${progress}%` }}
             />
           </div>
         </summary>
 
-        <div className="mt-2 border-t border-teal-900/10 pt-2">
+        <div className="mt-2 border-t border-slate-900/10 pt-2">
           {admin ? (
             <ActionForm
               action={updateProjectChecklistAction}
@@ -79,7 +79,7 @@ export function ProjectCompletionPanel({
               {projectChecklistKeys.map((key) => (
                 <label
                   key={key}
-                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-teal-900/10 bg-white/70 px-3 py-2 text-sm"
+                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-900/10 bg-white/70 px-3 py-2 text-sm"
                 >
                   <input
                     type="checkbox"
@@ -87,7 +87,7 @@ export function ProjectCompletionPanel({
                     className="mt-0.5"
                     defaultChecked={checks[key]}
                   />
-                  <span className="text-teal-950">
+                  <span className="text-slate-950">
                     {projectChecklistLabels[key]}
                   </span>
                 </label>
@@ -96,10 +96,10 @@ export function ProjectCompletionPanel({
           ) : (
             <ul className="space-y-1.5 text-sm">
               {projectChecklistKeys.map((key) => (
-                <li key={key} className="flex items-center gap-2 text-teal-950">
+                <li key={key} className="flex items-center gap-2 text-slate-950">
                   <span
                     className={
-                      checks[key] ? "text-teal-700" : "text-teal-900/35"
+                      checks[key] ? "text-slate-700" : "text-slate-900/35"
                     }
                   >
                     {checks[key] ? "✓" : "○"}
@@ -111,11 +111,11 @@ export function ProjectCompletionPanel({
           )}
 
           {admin && (canReleaseSave || checks.checkNoRetention) ? (
-            <div className="mt-4 rounded-xl border border-teal-900/10 bg-teal-50/50 px-3 py-3 text-sm">
-              <p className="font-medium text-teal-950">
+            <div className="mt-4 rounded-xl border border-slate-900/10 bg-slate-50/50 px-3 py-3 text-sm">
+              <p className="font-medium text-slate-950">
                 Sisa dana save → kas besar
               </p>
-              <p className="mt-1 text-teal-900/65">
+              <p className="mt-1 text-slate-900/65">
                 Sisa {formatRupiah(saveRemaining)} · Kas proyek{" "}
                 {formatRupiah(projectCash)}. Setelah 100% tanpa retensi, sisa
                 masuk kas besar.
@@ -144,7 +144,7 @@ export function ProjectCompletionPanel({
                   </ActionForm>
                 </div>
               ) : (
-                <p className="mt-2 text-teal-900/55">
+                <p className="mt-2 text-slate-900/55">
                   {saveRemaining <= 0
                     ? "Tidak ada sisa dana save."
                     : "Kas proyek sudah kosong."}
@@ -156,7 +156,7 @@ export function ProjectCompletionPanel({
           <div
             className={`mt-4 rounded-xl border px-3 py-3 text-sm ${
               cashCleared
-                ? "border-teal-600/40 bg-teal-50 text-teal-950"
+                ? "border-slate-600/40 bg-slate-50 text-slate-950"
                 : "border-amber-200 bg-amber-50 text-amber-950"
             }`}
           >

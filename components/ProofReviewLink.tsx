@@ -232,14 +232,14 @@ export function ProofReviewHost() {
   const atMin = nearestZoomIndex(zoom) === 0;
   const atMax = nearestZoomIndex(zoom) === ZOOM_STEPS.length - 1;
   const btnZoom =
-    "rounded-md border border-teal-900/15 px-2 py-1 text-[11px] text-teal-800 hover:bg-teal-950/[0.04] disabled:opacity-40";
+    "rounded-md border border-slate-900/15 px-2 py-1 text-[11px] text-slate-800 hover:bg-slate-950/[0.04] disabled:opacity-40";
 
   return (
     <aside
       role="complementary"
       aria-label={title}
       style={{ width }}
-      className={`fixed inset-y-0 right-0 z-[80] hidden flex-col border-l border-teal-900/15 bg-[#fffcf7] shadow-xl lg:flex ${
+      className={`fixed inset-y-0 right-0 z-[80] hidden flex-col border-l border-slate-900/15 bg-[#f8fafc] shadow-xl lg:flex ${
         dragging ? "select-none" : ""
       }`}
     >
@@ -273,44 +273,44 @@ export function ProofReviewHost() {
           }
         }}
         className={`absolute inset-y-0 left-0 z-10 w-3 -translate-x-1/2 cursor-col-resize touch-none ${
-          dragging ? "bg-teal-700/25" : "hover:bg-teal-700/15"
+          dragging ? "bg-slate-700/25" : "hover:bg-slate-700/15"
         }`}
       >
         <span
           className={`absolute top-1/2 left-1/2 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full ${
-            dragging ? "bg-teal-700" : "bg-teal-900/25"
+            dragging ? "bg-slate-700" : "bg-slate-900/25"
           }`}
           aria-hidden
         />
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-teal-900/10 px-3 py-2.5 pl-4">
-        <p className="min-w-0 truncate text-sm font-medium text-teal-950">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-900/10 px-3 py-2.5 pl-4">
+        <p className="min-w-0 truncate text-sm font-medium text-slate-950">
           {title}
         </p>
         <div className="flex shrink-0 items-center gap-1.5">
-          <span className="hidden text-[10px] text-teal-900/45 xl:inline">
+          <span className="hidden text-[10px] text-slate-900/45 xl:inline">
             Seret tepi kiri
           </span>
           <a
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="text-xs text-teal-700 underline"
+            className="text-xs text-slate-700 underline"
           >
             Tab baru
           </a>
           <button
             type="button"
             onClick={close}
-            className="rounded-md bg-teal-800 px-2.5 py-1 text-sm font-medium text-white hover:bg-teal-900"
+            className="rounded-md bg-slate-800 px-2.5 py-1 text-sm font-medium text-white hover:bg-slate-900"
           >
             Tutup
           </button>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-teal-900/8 bg-teal-950/[0.02] px-3 py-1.5">
+      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-slate-900/8 bg-slate-950/[0.02] px-3 py-1.5">
         <button
           type="button"
           onClick={zoomOut}
@@ -324,7 +324,7 @@ export function ProofReviewHost() {
         <button
           type="button"
           onClick={zoomReset}
-          className="min-w-[3.25rem] rounded-md px-1.5 py-1 text-[11px] tabular-nums text-teal-900/70 hover:bg-teal-950/[0.04]"
+          className="min-w-[3.25rem] rounded-md px-1.5 py-1 text-[11px] tabular-nums text-slate-900/70 hover:bg-slate-950/[0.04]"
           title="Reset 100%"
         >
           {zoomPct}%
@@ -342,11 +342,11 @@ export function ProofReviewHost() {
       </div>
 
       <div
-        className="relative min-h-0 flex-1 overflow-auto bg-teal-950/[0.03] p-3"
+        className="relative min-h-0 flex-1 overflow-auto bg-slate-950/[0.03] p-3"
         onWheel={onWheel}
       >
         {!ready ? (
-          <p className="text-center text-xs text-teal-900/50">Memuat…</p>
+          <p className="text-center text-xs text-slate-900/50">Memuat…</p>
         ) : null}
 
         {image ? (
@@ -381,18 +381,18 @@ export function ProofReviewHost() {
             <iframe
               title={title}
               src={url}
-              className="h-full w-full rounded border border-teal-900/10 bg-white"
+              className="h-full w-full rounded border border-slate-900/10 bg-white"
               onLoad={() => setReady(true)}
             />
           </div>
         ) : (
           <div className="space-y-2 text-center text-sm">
-            <p className="text-teal-900/70">Pratinjau tidak tersedia.</p>
+            <p className="text-slate-900/70">Pratinjau tidak tersedia.</p>
             <a
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="text-teal-700 underline"
+              className="text-slate-700 underline"
               onClick={() => setReady(true)}
             >
               Buka file
@@ -408,7 +408,7 @@ export function ProofReviewHost() {
 export function ProofReviewLink({
   href,
   children = "Lihat bukti",
-  className = "font-medium text-teal-700 underline",
+  className = "font-medium text-slate-700 underline",
   title,
 }: {
   href: string;

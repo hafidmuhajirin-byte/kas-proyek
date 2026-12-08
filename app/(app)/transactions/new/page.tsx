@@ -169,7 +169,7 @@ export default async function NewTransactionPage({
         {sources.length === 0 ||
         categories.length === 0 ||
         (!isOwnerPersonal && projects.length === 0) ? (
-          <p className="text-sm text-teal-900/65">
+          <p className="text-sm text-slate-900/65">
             Pastikan sudah ada{" "}
             {isOwnerPersonal ? "sumber kas dan kategori" : "proyek aktif, sumber kas, dan kategori"}{" "}
             sebelum mencatat transaksi.

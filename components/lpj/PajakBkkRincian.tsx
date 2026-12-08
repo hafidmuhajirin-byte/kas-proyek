@@ -13,9 +13,13 @@ function formatRpCell(n: number) {
 export function PajakBkkRincian({
   rows,
   year,
+  projectTitle: _projectTitle,
+  projectId: _projectId,
 }: {
   rows: PajakBkkRincianRow[];
   year: number;
+  projectTitle?: string;
+  projectId?: string;
 }) {
   if (rows.length === 0) return null;
 
@@ -75,7 +79,7 @@ export function PajakBkkRincian({
                 </td>
                 <td className="border border-[var(--line-soft)] px-2 py-1.5 whitespace-nowrap print:border-black">
                   {row.status === "PAID" ? (
-                    <span className="text-emerald-800">Lunas</span>
+                    <span className="text-slate-800">Lunas</span>
                   ) : (
                     <span className="text-rose-800">Terhutang</span>
                   )}

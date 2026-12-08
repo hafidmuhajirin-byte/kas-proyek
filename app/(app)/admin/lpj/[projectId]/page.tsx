@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isLpjViewer, requireLpjAccess } from "@/lib/auth";
+import {
+  isAdmin,
+  isAdminProyek,
+  isLpjViewer,
+  requireLpjAccess,
+} from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/money";
 import { tidyCase } from "@/lib/text";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, PageHeader, btnPrimaryClass } from "@/components/ui";
 import { collectOwnerPengambilan } from "@/lib/lpj/owner-pengambilan";
 import { lpjSubmenusForRole } from "@/lib/nav/app-menus";
 import { helpForMenu } from "@/lib/assistant/catalog";
@@ -34,6 +39,7 @@ export default async function AdminLpjProjectMenuPage({
       location: true,
       contractValue: true,
       status: true,
+      standaloneBookkeeping: true,
       bankTranches: {
         select: { phase: true, receivedAmount: true },
       },
@@ -52,6 +58,10 @@ export default async function AdminLpjProjectMenuPage({
     },
   });
   if (!project || project.status !== "ACTIVE") notFound();
+
+  const canRecordStandaloneCash =
+    project.standaloneBookkeeping &&
+    (isAdmin(user) || isAdminProyek(user));
 
   const t70 = project.bankTranches.find((t) => t.phase === "PHASE_70");
   const t30 = project.bankTranches.find((t) => t.phase === "PHASE_30");
@@ -83,12 +93,34 @@ export default async function AdminLpjProjectMenuPage({
         title={project.name.trim().toUpperCase()}
         description={`${tidyCase(project.location)} · SPK ${formatRupiah(project.contractValue)}`}
         actions={
-          <Link
-            href="/admin/lpj"
-            className="rounded-lg border border-[var(--line-soft)] px-3 py-2 text-sm text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
-          >
-            ← Daftar proyek
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {canRecordStandaloneCash ? (
+              <>
+                <Link
+                  href={`/transactions/new?projectId=${project.id}&type=INCOME`}
+                  className={btnPrimaryClass}
+                >
+                  + Pembayaran
+                </Link>
+                <Link
+                  href={
+                    isAdmin(user)
+                      ? `/admin-proyek?projectId=${project.id}`
+                      : "/admin-proyek"
+                  }
+                  className="rounded-lg border border-[var(--line-soft)] px-3 py-2 text-sm text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
+                >
+                  Kas proyek
+                </Link>
+              </>
+            ) : null}
+            <Link
+              href="/admin/lpj"
+              className="rounded-lg border border-[var(--line-soft)] px-3 py-2 text-sm text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
+            >
+              ← Daftar proyek
+            </Link>
+          </div>
         }
       />
 

@@ -212,7 +212,7 @@ export default async function MandorHomePage() {
                       Bukti melebihi dana — tunggu dana berikutnya dari Owner.
                     </div>
                   ) : s.totalCair > 0 ? (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-3 text-sm text-emerald-900">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-3 text-sm text-slate-900">
                       Bukti sudah menutup dana cair.
                     </div>
                   ) : (
@@ -232,7 +232,7 @@ export default async function MandorHomePage() {
                 </Link>
                 <Link
                   href={`/mandor/lokasi?projectId=${p.id}`}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-[#f7f4ee] transition hover:bg-teal-800"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-slate-700 px-4 py-2.5 text-sm font-medium text-[#f7f4ee] transition hover:bg-slate-800"
                 >
                   Ambil foto proyek
                 </Link>

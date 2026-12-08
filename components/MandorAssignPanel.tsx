@@ -165,11 +165,11 @@ export function MandorAssignPanel({
               <span className="font-medium text-[var(--ink)]">
                 {m.name}
                 {m.role === "ADM_FOTO" ? (
-                  <span className="font-normal text-teal-800"> · ADM Foto</span>
+                  <span className="font-normal text-slate-800"> · ADM Foto</span>
                 ) : m.role === "PENGAWAS" ? (
-                  <span className="font-normal text-teal-800"> · Pengawas</span>
+                  <span className="font-normal text-slate-800"> · Pengawas</span>
                 ) : m.role === "PELAKSANA" ? (
-                  <span className="font-normal text-teal-800"> · Pelaksana</span>
+                  <span className="font-normal text-slate-800"> · Pelaksana</span>
                 ) : null}
                 {m.username ? (
                   <span className="font-normal text-[var(--ink-faint)]">

@@ -24,18 +24,18 @@ export function DisbursementProofDetails({
 
   return (
     <details className="mt-1.5 text-sm">
-      <summary className="cursor-pointer text-teal-700 underline-offset-2 hover:underline">
+      <summary className="cursor-pointer text-slate-700 underline-offset-2 hover:underline">
         Bukti ({proofs.length}) · {formatRupiah(used)} / {formatRupiah(cairAmount)}
       </summary>
       {proofs.length === 0 ? (
-        <p className="mt-2 text-xs text-teal-900/55">
+        <p className="mt-2 text-xs text-slate-900/55">
           Belum ada bukti Mandor tertaut.
         </p>
       ) : (
-        <ul className="mt-2 space-y-1.5 border-l-2 border-teal-900/15 pl-3">
+        <ul className="mt-2 space-y-1.5 border-l-2 border-slate-900/15 pl-3">
           {proofs.map((p) => (
-            <li key={p.id} className="text-teal-950">
-              <span className="text-teal-900/55">
+            <li key={p.id} className="text-slate-950">
+              <span className="text-slate-900/55">
                 {format(p.date, "dd/MM/yyyy")}
               </span>
               {" · "}
