@@ -41,7 +41,7 @@ export type MandorFundBrief = {
 };
 
 function statusLabel(status?: BreakdownStatus) {
-  if (status === "APPROVED") return { text: "✓", className: "text-emerald-700" };
+  if (status === "APPROVED") return { text: "✓", className: "text-blue-700" };
   if (status === "REJECTED") return { text: "ditolak", className: "text-rose-700" };
   return null;
 }

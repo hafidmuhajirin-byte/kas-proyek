@@ -231,7 +231,7 @@ export default async function FotoProyekPage({
 
       <form
         action="/foto-proyek"
-        className="space-y-3 rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3"
+        className="space-y-3 rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] p-3"
       >
         {tab === "pekerjaan" ? (
           <input type="hidden" name="tab" value="pekerjaan" />
@@ -337,7 +337,7 @@ export default async function FotoProyekPage({
             {videos.map((video) => (
               <li
                 key={video.id}
-                className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#fffcf7]"
+                className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#eff6ff]"
               >
                 <SiteVideoPlayer src={video.videoUrl} />
                 <div className="space-y-2 p-3">
@@ -388,7 +388,7 @@ export default async function FotoProyekPage({
                 {group.photos.map((photo) => (
                   <li
                     key={photo.id}
-                    className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#fffcf7]"
+                    className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#eff6ff]"
                   >
                     <a
                       href={photo.photoUrl}
@@ -413,7 +413,7 @@ export default async function FotoProyekPage({
                           ? photoAngleLabels[photo.angle]
                           : "Tanpa sudut"}
                         {photo.isReference ? (
-                          <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-xs font-normal text-teal-800">
+                          <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-normal text-blue-800">
                             acuan
                           </span>
                         ) : null}
@@ -442,7 +442,7 @@ export default async function FotoProyekPage({
           {photos.map((photo) => (
             <li
               key={photo.id}
-              className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#fffcf7]"
+              className="overflow-hidden rounded-xl border border-[var(--line-soft)] bg-[#eff6ff]"
             >
               <a
                 href={photo.photoUrl}

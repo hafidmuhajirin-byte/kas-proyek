@@ -31,7 +31,7 @@ export function FotoProyekVideoDownload({
   }, [projectId, from, to]);
 
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3">
+    <div className="space-y-3 rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] p-3">
       <p className="text-sm font-medium text-[var(--ink)]">Download video</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Dari tanggal" htmlFor="vdl-from">

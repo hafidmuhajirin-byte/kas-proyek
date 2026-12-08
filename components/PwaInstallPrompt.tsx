@@ -72,7 +72,7 @@ export function PwaInstallPrompt({ compact = false }: { compact?: boolean }) {
       className={
         compact
           ? "space-y-1"
-          : "rounded-xl border border-[var(--line-soft)] bg-[#fffcf7]/90 px-3 py-2.5"
+          : "rounded-xl border border-[var(--line-soft)] bg-[#eff6ff]/90 px-3 py-2.5"
       }
     >
       <div className="flex flex-wrap items-center gap-2">

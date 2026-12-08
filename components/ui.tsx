@@ -206,10 +206,10 @@ export const inputClass =
   "w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-base text-[var(--ink)] outline-none transition placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15 sm:py-2.5 sm:text-sm";
 
 export const btnPrimaryClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[#f7f4ee] transition hover:bg-[var(--accent-soft)] disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--accent-soft)] disabled:opacity-60";
 
 export const btnSecondaryClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[#fffcf7] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--paper-tint)]";
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[#eff6ff] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--paper-tint)]";
 
 export const btnDangerClass =
   "inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-200/80 bg-[#fbf4f3] px-3 py-2 text-sm font-medium text-[var(--rose-ink)] transition hover:bg-rose-50";

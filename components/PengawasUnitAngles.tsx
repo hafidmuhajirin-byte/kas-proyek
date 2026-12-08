@@ -34,7 +34,7 @@ export function PengawasUnitAngles({
         {slots.map((slot) => (
           <div
             key={slot.angle}
-            className="rounded-2xl border border-[var(--line-soft)] bg-[#fffcf7] p-3"
+            className="rounded-2xl border border-[var(--line-soft)] bg-[#eff6ff] p-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -48,7 +48,7 @@ export function PengawasUnitAngles({
                 </p>
               </div>
               {slot.referenceUrl ? (
-                <span className="shrink-0 rounded-full bg-teal-50 px-2 py-0.5 text-xs text-teal-800">
+                <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-800">
                   ada acuan
                 </span>
               ) : null}

@@ -221,7 +221,7 @@ export default async function ReportsPage({
     projectLabel: `${row.projectName}`,
     keterangan: (
       <>
-        <span className="text-teal-900/55">{row.kind}</span>
+        <span className="text-blue-900/55">{row.kind}</span>
         {" · "}
         {row.description}
       </>
@@ -337,7 +337,7 @@ export default async function ReportsPage({
             <select
               name="projectId"
               defaultValue={params.projectId ?? ""}
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             >
               <option value="">Semua proyek</option>
               {allProjects.map((p) => (
@@ -350,12 +350,12 @@ export default async function ReportsPage({
               name="location"
               defaultValue={params.location}
               placeholder="Filter lokasi"
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             />
             <select
               name="cashSourceId"
               defaultValue={params.cashSourceId ?? ""}
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             >
               <option value="">Semua sumber kas</option>
               {sources.map((s) => (
@@ -368,7 +368,7 @@ export default async function ReportsPage({
             <select
               name="categoryId"
               defaultValue={params.categoryId ?? ""}
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             >
               <option value="">Semua kategori</option>
               {categories.map((c) => (
@@ -380,7 +380,7 @@ export default async function ReportsPage({
             <select
               name="type"
               defaultValue={params.type ?? ""}
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             >
               <option value="">Semua</option>
               <option value="INCOME">Penerimaan</option>
@@ -390,17 +390,17 @@ export default async function ReportsPage({
               type="date"
               name="from"
               defaultValue={params.from}
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             />
             <input
               type="date"
               name="to"
               defaultValue={params.to}
-              className="rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-sm"
+              className="rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-sm"
             />
             <button
               type="submit"
-              className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-medium text-white"
+              className="rounded-xl bg-blue-800 px-4 py-2.5 text-sm font-medium text-white"
             >
               Terapkan filter
             </button>
@@ -409,28 +409,28 @@ export default async function ReportsPage({
       </div>
 
       {/* ===== DOKUMEN CETAK ===== */}
-      <article className="ledger-doc mx-auto max-w-5xl bg-[#fbfaf6] text-teal-950 shadow-[0_8px_40px_rgba(15,61,58,0.08)] print:max-w-none print:bg-white print:shadow-none">
-        <header className="ledger-cover border-b border-teal-900/15 px-6 py-8 sm:px-10">
-          <p className="text-[11px] font-semibold tracking-[0.28em] text-teal-800/70 uppercase">
+      <article className="ledger-doc mx-auto max-w-5xl bg-[#eff6ff] text-blue-950 shadow-[0_8px_40px_rgba(30,64,175,0.10)] print:max-w-none print:bg-white print:shadow-none">
+        <header className="ledger-cover border-b border-blue-900/15 px-6 py-8 sm:px-10">
+          <p className="text-[11px] font-semibold tracking-[0.28em] text-blue-800/70 uppercase">
             Sistem Kas Proyek
           </p>
-          <h1 className="mt-2 font-serif text-3xl tracking-tight text-teal-950 sm:text-4xl">
+          <h1 className="mt-2 font-serif text-3xl tracking-tight text-blue-950 sm:text-4xl">
             Pembukuan Proyek
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-teal-900/65">
+          <p className="mt-2 max-w-2xl text-sm text-blue-900/65">
             Buku kas resmi — ringkasan gabungan dan pembukuan per proyek.
           </p>
           <div className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
             <div>
-              <p className="text-teal-900/55">Periode</p>
+              <p className="text-blue-900/55">Periode</p>
               <p className="mt-0.5 font-medium">{periodeLabel}</p>
             </div>
             <div>
-              <p className="text-teal-900/55">Dicetak</p>
+              <p className="text-blue-900/55">Dicetak</p>
               <p className="mt-0.5 font-medium">{printedAt}</p>
             </div>
             <div>
-              <p className="text-teal-900/55">Cakupan</p>
+              <p className="text-blue-900/55">Cakupan</p>
               <p className="mt-0.5 font-medium">
                 {params.projectId
                   ? tidyCase(projectsInScope[0]?.name ?? "1 proyek")
@@ -441,11 +441,11 @@ export default async function ReportsPage({
         </header>
 
         {/* Kas besar terkini */}
-        <section className="border-b border-teal-900/10 px-6 py-6 sm:px-10">
-          <h2 className="font-serif text-xl text-teal-950">
+        <section className="border-b border-blue-900/10 px-6 py-6 sm:px-10">
+          <h2 className="font-serif text-xl text-blue-950">
             I. Posisi Kas Besar (Terkini)
           </h2>
-          <p className="mt-1 text-xs text-teal-900/55">
+          <p className="mt-1 text-xs text-blue-900/55">
             Sinkron dengan dashboard — Tunai + Bank semua proyek.
           </p>
           <div className="mt-4">
@@ -472,11 +472,11 @@ export default async function ReportsPage({
         </section>
 
         {/* Gabungan */}
-        <section className="ledger-section border-b border-teal-900/10 px-6 py-6 sm:px-10 print:break-inside-avoid">
-          <h2 className="font-serif text-xl text-teal-950">
+        <section className="ledger-section border-b border-blue-900/10 px-6 py-6 sm:px-10 print:break-inside-avoid">
+          <h2 className="font-serif text-xl text-blue-950">
             II. Pembukuan Gabungan
           </h2>
-          <p className="mt-1 text-xs text-teal-900/55">
+          <p className="mt-1 text-xs text-blue-900/55">
             Penerimaan, pengeluaran, dan saldo berjalan (termasuk termin
             pemborong).
           </p>
@@ -519,10 +519,10 @@ export default async function ReportsPage({
 
         {/* Per proyek */}
         <section className="px-6 py-6 sm:px-10">
-          <h2 className="font-serif text-xl text-teal-950">
+          <h2 className="font-serif text-xl text-blue-950">
             III. Pembukuan per Proyek
           </h2>
-          <p className="mt-1 text-xs text-teal-900/55">
+          <p className="mt-1 text-xs text-blue-900/55">
             Format BKK lapangan: Tanggal · No. Bukti · Uraian (Qty/Sat/Harga) ·
             Penerimaan / Pengeluaran · Saldo. Bukti Mandor dipecah per item (*)
             tanpa memotong kas dua kali.
@@ -619,18 +619,18 @@ export default async function ReportsPage({
                 return (
                   <div
                     key={project.id}
-                    className="ledger-project break-inside-avoid border border-teal-900/12 bg-white print:border-black/20"
+                    className="ledger-project break-inside-avoid border border-blue-900/12 bg-white print:border-black/20"
                   >
-                    <div className="border-b border-teal-900/10 bg-[#f3f7f5] px-5 py-4">
+                    <div className="border-b border-blue-900/10 bg-[#dbeafe] px-5 py-4">
                       <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
                         <div>
-                          <p className="text-teal-900/55">
+                          <p className="text-blue-900/55">
                             Proyek {String(index + 1).padStart(2, "0")}
                           </p>
-                          <h3 className="mt-1 text-base font-medium text-teal-950 sm:text-lg">
+                          <h3 className="mt-1 text-base font-medium text-blue-950 sm:text-lg">
                             {tidyCase(project.name)}
                           </h3>
-                          <p className="mt-1 text-teal-900/65">
+                          <p className="mt-1 text-blue-900/65">
                             {tidyCase(project.location)} ·{" "}
                             {projectStatusLabels[project.status]} ·{" "}
                             {billingModeLabels[project.billingMode]}
@@ -639,13 +639,13 @@ export default async function ReportsPage({
                         <div className="text-right">
                           {project.contractValue > 0 ? (
                             <>
-                              <p className="text-teal-900/55">Nilai kontrak</p>
+                              <p className="text-blue-900/55">Nilai kontrak</p>
                               <p className="whitespace-nowrap tabular-nums font-medium">
                                 {formatRupiah(project.contractValue)}
                               </p>
                             </>
                           ) : (
-                            <p className="text-teal-900/50">
+                            <p className="text-blue-900/50">
                               Tanpa nilai kontrak
                             </p>
                           )}
@@ -653,7 +653,7 @@ export default async function ReportsPage({
                       </div>
                     </div>
 
-                    <div className="border-b border-teal-900/8 px-5 py-4">
+                    <div className="border-b border-blue-900/8 px-5 py-4">
                       <BookSummaryStrip
                         items={[
                           {
@@ -681,8 +681,8 @@ export default async function ReportsPage({
                     </div>
 
                     {contractor ? (
-                      <div className="border-b border-teal-900/8 px-5 py-3 text-sm text-teal-900/70">
-                        <strong className="font-medium text-teal-950">
+                      <div className="border-b border-blue-900/8 px-5 py-3 text-sm text-blue-900/70">
+                        <strong className="font-medium text-blue-950">
                           Pemborong: {tidyCase(contractor.name)}
                         </strong>
                         {" · "}
@@ -696,16 +696,16 @@ export default async function ReportsPage({
                     ) : null}
 
                     {hasFundPlan ? (
-                      <div className="border-b border-teal-900/8 px-5 py-3 text-sm">
-                        <p className="text-teal-900/55">Dana operasional</p>
+                      <div className="border-b border-blue-900/8 px-5 py-3 text-sm">
+                        <p className="text-blue-900/55">Dana operasional</p>
                         <div className="mt-2 grid gap-1 sm:grid-cols-2">
                           {projectFundKinds.map((kind) => {
                             const planned = fundByKind.get(kind) ?? 0;
                             const spent = spentByKind[kind] ?? 0;
                             if (planned === 0 && spent === 0) return null;
                             return (
-                              <p key={kind} className="text-teal-900/75">
-                                <span className="font-medium text-teal-950">
+                              <p key={kind} className="text-blue-900/75">
+                                <span className="font-medium text-blue-950">
                                   {projectFundLabels[kind]}
                                 </span>
                                 {": rencana "}
@@ -738,11 +738,11 @@ export default async function ReportsPage({
         </section>
 
         {/* Dana pribadi owner */}
-        <section className="ledger-section border-b border-teal-900/10 px-6 py-6 sm:px-10 print:break-inside-avoid">
-          <h2 className="font-serif text-xl text-teal-950">
+        <section className="ledger-section border-b border-blue-900/10 px-6 py-6 sm:px-10 print:break-inside-avoid">
+          <h2 className="font-serif text-xl text-blue-950">
             IV. Dana Pribadi Owner
           </h2>
-          <p className="mt-1 text-xs text-teal-900/55">
+          <p className="mt-1 text-xs text-blue-900/55">
             Setoran dan ambil pribadi — bukan pengeluaran proyek. Ambil pribadi
             mengurangi kas besar dan sisa target fee proyek.
           </p>
@@ -770,7 +770,7 @@ export default async function ReportsPage({
           </div>
 
           {ownerByProject.length === 0 ? (
-            <p className="mt-4 text-sm text-teal-900/55">
+            <p className="mt-4 text-sm text-blue-900/55">
               Belum ada mutasi dana pribadi owner pada filter ini.
             </p>
           ) : (
@@ -788,11 +788,11 @@ export default async function ReportsPage({
                 }) => (
                   <div
                     key={key}
-                    className="break-inside-avoid border border-teal-900/12 bg-white"
+                    className="break-inside-avoid border border-blue-900/12 bg-white"
                   >
-                    <div className="border-b border-teal-900/10 bg-[#f3f7f5] px-4 py-3 text-sm">
-                      <p className="font-medium text-teal-950">{title}</p>
-                      <p className="mt-0.5 text-teal-900/55">
+                    <div className="border-b border-blue-900/10 bg-[#dbeafe] px-4 py-3 text-sm">
+                      <p className="font-medium text-blue-950">{title}</p>
+                      <p className="mt-0.5 text-blue-900/55">
                         {subtitle} · Setor {formatRupiah(injectSum)} · Ambil{" "}
                         {formatRupiah(drawSum)}
                         {feeQuota
@@ -800,7 +800,7 @@ export default async function ReportsPage({
                           : ""}
                       </p>
                     </div>
-                    <div className="divide-y divide-teal-900/8 px-4 text-sm">
+                    <div className="divide-y divide-blue-900/8 px-4 text-sm">
                       {[...injects, ...draws]
                         .sort((a, b) => a.date.getTime() - b.date.getTime())
                         .map((tx) => (
@@ -809,13 +809,13 @@ export default async function ReportsPage({
                             className="flex flex-wrap items-start justify-between gap-2 py-2.5"
                           >
                             <div>
-                              <p className="text-teal-950">
+                              <p className="text-blue-950">
                                 {tx.type === "INCOME"
                                   ? "Setoran pribadi"
                                   : "Ambil pribadi"}{" "}
                                 · {tidyCase(tx.description)}
                               </p>
-                              <p className="text-teal-900/55">
+                              <p className="text-blue-900/55">
                                 {format(tx.date, "dd/MM/yyyy")} ·{" "}
                                 {tidyCase(tx.cashSource.name)}
                               </p>
@@ -823,7 +823,7 @@ export default async function ReportsPage({
                             <p
                               className={`shrink-0 tabular-nums font-medium ${
                                 tx.type === "INCOME"
-                                  ? "text-emerald-800"
+                                  ? "text-blue-800"
                                   : "text-rose-800"
                               }`}
                             >
@@ -840,24 +840,24 @@ export default async function ReportsPage({
           )}
         </section>
 
-        <footer className="border-t border-teal-900/15 px-6 py-8 sm:px-10">
+        <footer className="border-t border-blue-900/15 px-6 py-8 sm:px-10">
           <div className="grid gap-8 text-sm sm:grid-cols-2">
             <div>
-              <p className="text-[10px] tracking-wide text-teal-900/45 uppercase">
+              <p className="text-[10px] tracking-wide text-blue-900/45 uppercase">
                 Dibuat oleh
               </p>
-              <div className="mt-10 border-b border-teal-900/25" />
-              <p className="mt-2 text-xs text-teal-900/50">Nama & tanda tangan</p>
+              <div className="mt-10 border-b border-blue-900/25" />
+              <p className="mt-2 text-xs text-blue-900/50">Nama & tanda tangan</p>
             </div>
             <div>
-              <p className="text-[10px] tracking-wide text-teal-900/45 uppercase">
+              <p className="text-[10px] tracking-wide text-blue-900/45 uppercase">
                 Mengetahui
               </p>
-              <div className="mt-10 border-b border-teal-900/25" />
-              <p className="mt-2 text-xs text-teal-900/50">Nama & tanda tangan</p>
+              <div className="mt-10 border-b border-blue-900/25" />
+              <p className="mt-2 text-xs text-blue-900/50">Nama & tanda tangan</p>
             </div>
           </div>
-          <p className="mt-8 text-center text-[10px] tracking-wide text-teal-900/40 uppercase">
+          <p className="mt-8 text-center text-[10px] tracking-wide text-blue-900/40 uppercase">
             Dokumen pembukuan kas proyek · {printedAt}
           </p>
         </footer>

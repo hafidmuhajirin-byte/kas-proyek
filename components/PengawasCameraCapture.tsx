@@ -323,7 +323,7 @@ export function PengawasCameraCapture({
                 step={0.05}
                 value={ghostOpacity}
                 onChange={(e) => setGhostOpacity(Number(e.target.value))}
-                className="h-2 flex-1 accent-teal-400"
+                className="h-2 flex-1 accent-blue-400"
                 aria-label="Ketebalan bayangan acuan"
               />
               <button
@@ -348,7 +348,7 @@ export function PengawasCameraCapture({
                 Aktifkan panduan kompas
               </button>
             ) : Math.abs(delta) <= 5 ? (
-              <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-emerald-200">
+              <span className="rounded-full bg-blue-500/20 px-3 py-1 text-blue-200">
                 Arah sudah pas ({Math.round(referenceHeading)}°)
               </span>
             ) : (

@@ -158,7 +158,7 @@ function MonthInlineRow({
       </td>
       <td className="py-2.5 pr-2 text-xs align-middle">
         {row.existingStatus === "APPROVED" ? (
-          <span className="text-emerald-700 font-medium">Disetujui</span>
+          <span className="text-blue-700 font-medium">Disetujui</span>
         ) : row.existingStatus === "DRAFT" ? (
           <span className="text-amber-700 font-medium">Draft</span>
         ) : (
@@ -465,7 +465,7 @@ export function DanaTalanganPanel({
           </p>
         ) : null}
         {saveState.success || deleteState.success || resetAllState.success ? (
-          <p className="text-xs text-emerald-700">
+          <p className="text-xs text-blue-700">
             {saveState.success || deleteState.success || resetAllState.success}
           </p>
         ) : null}
@@ -622,7 +622,7 @@ export function DanaTalanganPanel({
             <p className="sm:col-span-2 text-xs text-rose-700">{saveState.error}</p>
           ) : null}
           {saveState.success ? (
-            <p className="sm:col-span-2 text-xs text-emerald-700">
+            <p className="sm:col-span-2 text-xs text-blue-700">
               {saveState.success}
             </p>
           ) : null}
@@ -652,7 +652,7 @@ export function DanaTalanganPanel({
                     <p className="text-sm text-[var(--ink-muted)]">
                       {formatRupiah(loan.amount)} ·{" "}
                       {loan.status === "APPROVED" ? (
-                        <span className="text-emerald-700 font-medium">
+                        <span className="text-blue-700 font-medium">
                           Disetujui
                         </span>
                       ) : (
@@ -742,7 +742,7 @@ export function DanaTalanganPanel({
           </p>
         ) : null}
         {approveState.success || deleteState.success ? (
-          <p className="text-xs text-emerald-700">
+          <p className="text-xs text-blue-700">
             {approveState.success || deleteState.success}
           </p>
         ) : null}

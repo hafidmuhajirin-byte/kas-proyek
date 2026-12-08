@@ -73,7 +73,7 @@ export function ProjectFeeTransferPanel({
           </p>
 
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] px-3 py-3">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] px-3 py-3">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Estimasi {PROJECT_FEE_PERCENT}%
               </p>
@@ -84,7 +84,7 @@ export function ProjectFeeTransferPanel({
                 dari {formatRupiah(revenueBase)}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] px-3 py-3">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] px-3 py-3">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Ambil pribadi
               </p>
@@ -92,7 +92,7 @@ export function ProjectFeeTransferPanel({
                 {formatRupiah(ownerPersonalDraws)}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] px-3 py-3">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] px-3 py-3">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Transfer fee
               </p>
@@ -100,7 +100,7 @@ export function ProjectFeeTransferPanel({
                 {formatRupiah(feeTransferred)}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] px-3 py-3">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] px-3 py-3">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Sisa kuota fee
               </p>

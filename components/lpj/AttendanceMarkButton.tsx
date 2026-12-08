@@ -36,7 +36,7 @@ export function AttendanceMarkButton({
       type="button"
       disabled={pending}
       title={present ? "Hadir — klik untuk kosongkan" : "Kosong — klik untuk hadir"}
-      className="min-w-[0.85rem] rounded px-0.5 font-semibold text-teal-900 hover:bg-teal-900/10 print:pointer-events-none disabled:opacity-50"
+      className="min-w-[0.85rem] rounded px-0.5 font-semibold text-blue-900 hover:bg-blue-900/10 print:pointer-events-none disabled:opacity-50"
       onClick={() => {
         const fd = new FormData();
         fd.set("workerId", workerId);

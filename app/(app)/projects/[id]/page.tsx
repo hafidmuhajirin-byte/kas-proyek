@@ -656,7 +656,7 @@ export default async function ProjectDetailPage({
 
           <div className="mt-2 grid gap-6 lg:grid-cols-[1fr_320px]">
             <Card>
-              <h3 className="font-serif text-xl text-teal-950">
+              <h3 className="font-serif text-xl text-blue-950">
                 Pekerjaan yang sudah dikerjakan
               </h3>
               <div className="mt-4 space-y-3">
@@ -666,26 +666,26 @@ export default async function ProjectDetailPage({
                   project.workItems.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-2xl border border-teal-900/8 bg-teal-50/40 p-4"
+                      className="rounded-2xl border border-blue-900/8 bg-blue-50/40 p-4"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="font-medium text-teal-950">
+                          <p className="font-medium text-blue-950">
                             {item.description}
                           </p>
-                          <p className="text-xs text-teal-900/55">
+                          <p className="text-xs text-blue-900/55">
                             {format(item.date, "dd/MM/yyyy")}
                             {item.quantity != null
                               ? ` · ${item.quantity}${item.unit ? ` ${item.unit}` : ""}`
                               : ""}
                           </p>
                           {item.notes ? (
-                            <p className="mt-1 text-xs text-teal-900/50">
+                            <p className="mt-1 text-xs text-blue-900/50">
                               {item.notes}
                             </p>
                           ) : null}
                         </div>
-                        <p className="font-medium text-teal-900">
+                        <p className="font-medium text-blue-900">
                           {formatRupiah(item.amount)}
                         </p>
                       </div>
@@ -705,7 +705,7 @@ export default async function ProjectDetailPage({
 
             <div className="space-y-6">
               <Card>
-                <h3 className="font-serif text-xl text-teal-950">
+                <h3 className="font-serif text-xl text-blue-950">
                   Catat pekerjaan
                 </h3>
                 <div className="mt-4">
@@ -759,7 +759,7 @@ export default async function ProjectDetailPage({
 
                 <Card>
                   <details>
-                    <summary className="cursor-pointer text-sm font-medium text-teal-950">
+                    <summary className="cursor-pointer text-sm font-medium text-blue-950">
                       Pengaturan
                     </summary>
                     <div className="mt-3">
@@ -802,7 +802,7 @@ export default async function ProjectDetailPage({
       ) : (
         <>
           {showTermin ? (
-            <p className="mb-4 text-sm text-teal-900/60">
+            <p className="mb-4 text-sm text-blue-900/60">
               Termin: {formatRupiah(receivedFunding)} /{" "}
               {formatRupiah(fundingBase)} ({fundingProgressPercent}%)
             </p>
@@ -815,7 +815,7 @@ export default async function ProjectDetailPage({
           >
             {showTermin ? (
               <Card>
-                <h3 className="font-serif text-xl text-teal-950">
+                <h3 className="font-serif text-xl text-blue-950">
                   Rencana termin
                 </h3>
                 <div className="mt-4 space-y-4">
@@ -825,14 +825,14 @@ export default async function ProjectDetailPage({
                     stages.map((stage) => (
                       <div
                         key={stage.id}
-                        className="rounded-2xl border border-teal-900/8 bg-teal-50/40 p-4"
+                        className="rounded-2xl border border-blue-900/8 bg-blue-50/40 p-4"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="font-medium text-teal-950">
+                            <p className="font-medium text-blue-950">
                               {stage.sequence}. {stage.name}
                             </p>
-                            <p className="text-xs text-teal-900/55">
+                            <p className="text-xs text-blue-900/55">
                               Rencana {stage.percent}% ·{" "}
                               {formatRupiah(stage.plannedAmount)}
                             </p>
@@ -843,13 +843,13 @@ export default async function ProjectDetailPage({
                         </div>
                         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
                           <div
-                            className="h-full rounded-full bg-teal-700"
+                            className="h-full rounded-full bg-blue-700"
                             style={{ width: `${stage.progressPercent}%` }}
                           />
                         </div>
                         {canManageProject ? (
                           <details className="mt-3">
-                            <summary className="cursor-pointer text-xs text-teal-700">
+                            <summary className="cursor-pointer text-xs text-blue-700">
                               Edit / hapus
                             </summary>
                             <div className="mt-3 max-w-md space-y-3">
@@ -911,9 +911,9 @@ export default async function ProjectDetailPage({
                 {showTermin ? (
                   <Card>
                     <details>
-                      <summary className="cursor-pointer list-none text-base font-medium text-teal-950">
+                      <summary className="cursor-pointer list-none text-base font-medium text-blue-950">
                         Tambah tahapan termin
-                        <span className="ml-2 text-sm font-normal text-teal-700">
+                        <span className="ml-2 text-sm font-normal text-blue-700">
                           Buka
                         </span>
                       </summary>
@@ -951,7 +951,7 @@ export default async function ProjectDetailPage({
 
                 <Card>
                   <details>
-                    <summary className="cursor-pointer text-sm font-medium text-teal-950">
+                    <summary className="cursor-pointer text-sm font-medium text-blue-950">
                       Pengaturan
                     </summary>
                     <div className="mt-3">

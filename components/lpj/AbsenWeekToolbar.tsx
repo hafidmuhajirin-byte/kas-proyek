@@ -37,7 +37,7 @@ export function AbsenWeekToolbar({
           onClick={() => go("hadir", selectedWeek)}
           className={`rounded-md px-3 py-1.5 ${
             view === "hadir"
-              ? "bg-teal-800 text-white"
+              ? "bg-blue-800 text-white"
               : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
           }`}
         >
@@ -48,7 +48,7 @@ export function AbsenWeekToolbar({
           onClick={() => go("rekap")}
           className={`rounded-md px-3 py-1.5 ${
             view === "rekap"
-              ? "bg-teal-800 text-white"
+              ? "bg-blue-800 text-white"
               : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
           }`}
         >

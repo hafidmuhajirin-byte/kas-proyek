@@ -205,7 +205,7 @@ export function MandorSitePhotoForm({
       {success ? <Alert tone="success">{success}</Alert> : null}
 
       <input type="hidden" name="projectId" value={projectId} />
-      <p className="rounded-lg border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-sm text-teal-950">
+      <p className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-sm text-blue-950">
         Foto untuk: <span className="font-medium">{projectName}</span>
       </p>
 
@@ -267,14 +267,14 @@ export function MandorSitePhotoForm({
       ) : null}
 
       {uploadProgress ? (
-        <p className="text-center text-sm font-medium text-teal-900">
+        <p className="text-center text-sm font-medium text-blue-900">
           {uploadProgress}
         </p>
       ) : null}
 
       <button
         type="submit"
-        className={`${btnPrimaryClass} w-full min-h-14 text-base !bg-teal-700 hover:!bg-teal-800`}
+        className={`${btnPrimaryClass} w-full min-h-14 text-base !bg-blue-700 hover:!bg-blue-800`}
         disabled={pending || photos.length === 0}
       >
         {pending

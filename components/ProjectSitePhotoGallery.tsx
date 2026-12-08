@@ -39,7 +39,7 @@ export function ProjectSitePhotoGallery({
           {photos.map((photo) => (
             <li
               key={photo.id}
-              className="overflow-hidden rounded-lg border border-[var(--line-soft)] bg-[#fffcf7]"
+              className="overflow-hidden rounded-lg border border-[var(--line-soft)] bg-[#eff6ff]"
             >
               <a href={photo.photoUrl} target="_blank" rel="noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -64,7 +64,7 @@ export function ProjectSitePhotoGallery({
                       href={`https://maps.google.com/?q=${photo.latitude},${photo.longitude}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-teal-800 underline"
+                      className="text-blue-800 underline"
                     >
                       Lihat di peta
                     </a>

@@ -67,7 +67,7 @@ export function MandorNotaSplitButton({
       </form>
       {state.error ? <Alert>{state.error}</Alert> : null}
       {state.success ? (
-        <p className="text-xs text-emerald-800">{state.success}</p>
+        <p className="text-xs text-blue-800">{state.success}</p>
       ) : null}
     </div>
   );
@@ -109,7 +109,7 @@ export function MandorNotaUndoSplitButton({ parentId }: { parentId: string }) {
         <p className="mt-1 text-xs text-rose-700">{state.error}</p>
       ) : null}
       {state.success ? (
-        <p className="mt-1 text-xs text-emerald-800">{state.success}</p>
+        <p className="mt-1 text-xs text-blue-800">{state.success}</p>
       ) : null}
     </form>
   );

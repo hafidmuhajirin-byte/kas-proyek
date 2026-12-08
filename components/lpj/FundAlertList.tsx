@@ -30,7 +30,7 @@ export function FundAlertList({
   if (alerts.length === 0) {
     if (!emptyText) return null;
     return (
-      <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+      <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
         ✓ {emptyText}
       </p>
     );
@@ -66,7 +66,7 @@ export function FundAlertBadges({ alerts }: { alerts: FundAlert[] }) {
   const order: AlertLevel[] = ["red", "orange", "yellow", "blue"];
   if (alerts.length === 0) {
     return (
-      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-800">
+      <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] text-blue-800">
         Aman
       </span>
     );

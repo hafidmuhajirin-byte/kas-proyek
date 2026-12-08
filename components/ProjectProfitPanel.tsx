@@ -78,7 +78,7 @@ export function ProjectProfitPanel({
 
         <div className="mt-4 border-t border-[var(--line-soft)] pt-4">
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3.5">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] p-3.5">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Estimasi {PROJECT_FEE_PERCENT}%
               </p>
@@ -90,7 +90,7 @@ export function ProjectProfitPanel({
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3.5">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] p-3.5">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Realisasi saat ini
               </p>
@@ -120,7 +120,7 @@ export function ProjectProfitPanel({
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--line-soft)] bg-[#fffcf7] p-3.5">
+            <div className="rounded-xl border border-[var(--line-soft)] bg-[#eff6ff] p-3.5">
               <p className="text-[11px] font-medium tracking-[0.06em] text-[var(--ink-faint)] uppercase">
                 Margin proyeksi
               </p>
@@ -135,7 +135,7 @@ export function ProjectProfitPanel({
             </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-teal-900/8 bg-teal-50/40 px-4 py-3 text-sm text-teal-950/80">
+          <div className="mt-4 rounded-xl border border-blue-900/8 bg-blue-50/40 px-4 py-3 text-sm text-blue-950/80">
             Sisa potensi:{" "}
             <strong className="tabular-nums">
               {formatRupiah(profit.remainingPotential)}
@@ -171,10 +171,10 @@ export function ProjectProfitPanel({
 
           <div className="mt-5 space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <label htmlFor="contingency" className="font-medium text-teal-950">
+              <label htmlFor="contingency" className="font-medium text-blue-950">
                 Kontinjensi risiko
               </label>
-              <span className="tabular-nums text-teal-900/70">
+              <span className="tabular-nums text-blue-900/70">
                 {contingencyPercent}% · {formatRupiah(profit.contingencyAmount)}
               </span>
             </div>
@@ -186,42 +186,42 @@ export function ProjectProfitPanel({
               step={1}
               value={contingencyPercent}
               onChange={(e) => setContingencyPercent(Number(e.target.value))}
-              className="w-full accent-teal-800"
+              className="w-full accent-blue-800"
             />
           </div>
 
-          <dl className="mt-5 grid gap-2 border-t border-teal-900/10 pt-4 text-sm text-teal-900/75 sm:grid-cols-2">
-            <div className="flex justify-between gap-3 border-b border-teal-900/5 py-1.5">
+          <dl className="mt-5 grid gap-2 border-t border-blue-900/10 pt-4 text-sm text-blue-900/75 sm:grid-cols-2">
+            <div className="flex justify-between gap-3 border-b border-blue-900/5 py-1.5">
               <dt>Nilai kontrak</dt>
-              <dd className="tabular-nums font-medium text-teal-950">
+              <dd className="tabular-nums font-medium text-blue-950">
                 {formatRupiah(input.contractValue)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3 border-b border-teal-900/5 py-1.5">
+            <div className="flex justify-between gap-3 border-b border-blue-900/5 py-1.5">
               <dt>Dana operasional</dt>
               <dd className="tabular-nums font-medium text-rose-800">
                 {formatRupiah(profit.operationalFunds)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3 border-b border-teal-900/5 py-1.5">
+            <div className="flex justify-between gap-3 border-b border-blue-900/5 py-1.5">
               <dt>Dasar estimasi</dt>
-              <dd className="tabular-nums font-medium text-teal-950">
+              <dd className="tabular-nums font-medium text-blue-950">
                 {formatRupiah(profit.feeBase)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3 border-b border-teal-900/5 py-1.5">
+            <div className="flex justify-between gap-3 border-b border-blue-900/5 py-1.5">
               <dt>Pendapatan diterima</dt>
-              <dd className="tabular-nums font-medium text-teal-950">
+              <dd className="tabular-nums font-medium text-blue-950">
                 {formatRupiah(profit.clientIncome)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3 border-b border-teal-900/5 py-1.5">
+            <div className="flex justify-between gap-3 border-b border-blue-900/5 py-1.5">
               <dt>Biaya terpakai</dt>
               <dd className="tabular-nums font-medium text-rose-800">
                 {formatRupiah(profit.costUsed)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3 border-b border-teal-900/5 py-1.5">
+            <div className="flex justify-between gap-3 border-b border-blue-900/5 py-1.5">
               <dt>Sisa rencana dana ops.</dt>
               <dd className="tabular-nums font-medium text-rose-800">
                 {formatRupiah(profit.remainingPlannedFunds)}
@@ -229,7 +229,7 @@ export function ProjectProfitPanel({
             </div>
           </dl>
 
-          <p className="mt-4 text-[11px] leading-relaxed text-teal-900/45">
+          <p className="mt-4 text-[11px] leading-relaxed text-blue-900/45">
             {PROFIT_METHOD_NOTE}
           </p>
         </div>

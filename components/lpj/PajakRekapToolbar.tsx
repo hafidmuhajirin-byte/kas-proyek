@@ -13,7 +13,7 @@ function SaveBtn({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-md bg-teal-800 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-60"
+      className="rounded-md bg-blue-800 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-60"
     >
       {pending ? "…" : label}
     </button>
@@ -75,7 +75,7 @@ export function PajakRekapToolbar({
         <SaveBtn label="Simpan NPWP" />
         {npwpState.error ? <Alert>{npwpState.error}</Alert> : null}
         {npwpState.success ? (
-          <p className="text-xs text-emerald-800">{npwpState.success}</p>
+          <p className="text-xs text-blue-800">{npwpState.success}</p>
         ) : null}
       </form>
     </div>

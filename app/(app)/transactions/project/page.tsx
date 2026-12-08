@@ -397,11 +397,11 @@ export default async function KasProyekPage({
       date: row.date,
       keterangan: (
         <>
-          <span className="text-teal-900/55">{row.kind}</span>
+          <span className="text-blue-900/55">{row.kind}</span>
           {" · "}
           {row.description}
           {meta?.createdBy ? (
-            <span className="text-teal-900/55"> · {meta.createdBy}</span>
+            <span className="text-blue-900/55"> · {meta.createdBy}</span>
           ) : null}
         </>
       ),
@@ -434,7 +434,7 @@ export default async function KasProyekPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/transactions/${meta.entityId}/edit`}
-              className="text-teal-700 underline"
+              className="text-blue-700 underline"
             >
               Edit
             </Link>
@@ -496,12 +496,12 @@ export default async function KasProyekPage({
             name="q"
             defaultValue={params.q}
             placeholder="Cari keterangan…"
-            className="min-h-11 rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-600 sm:col-span-2 sm:text-sm"
+            className="min-h-11 rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-blue-600 sm:col-span-2 sm:text-sm"
           />
           {adminProyek && scopedProjectId ? (
             <>
               <input type="hidden" name="projectId" value={scopedProjectId} />
-              <div className="min-h-11 rounded-xl border border-teal-900/10 bg-teal-50/60 px-3 py-2.5 text-sm text-teal-950">
+              <div className="min-h-11 rounded-xl border border-blue-900/10 bg-blue-50/60 px-3 py-2.5 text-sm text-blue-950">
                 {tidyCase(projectsInScope[0]?.name ?? "Proyek mandiri")}
               </div>
             </>
@@ -509,7 +509,7 @@ export default async function KasProyekPage({
             <select
               name="projectId"
               defaultValue={params.projectId ?? ""}
-              className="min-h-11 rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-600 sm:text-sm"
+              className="min-h-11 rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-blue-600 sm:text-sm"
               required
             >
               <option value="">Pilih proyek…</option>
@@ -524,7 +524,7 @@ export default async function KasProyekPage({
             <select
               name="type"
               defaultValue={params.type ?? ""}
-              className="min-h-11 w-full rounded-xl border border-teal-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-600 sm:text-sm"
+              className="min-h-11 w-full rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-blue-600 sm:text-sm"
             >
               <option value="">Semua</option>
               <option value="INCOME">Penerimaan</option>
@@ -532,7 +532,7 @@ export default async function KasProyekPage({
             </select>
             <button
               type="submit"
-              className="min-h-11 shrink-0 rounded-xl bg-teal-800 px-4 text-sm font-medium text-white"
+              className="min-h-11 shrink-0 rounded-xl bg-blue-800 px-4 text-sm font-medium text-white"
             >
               Filter
             </button>
@@ -612,7 +612,7 @@ export default async function KasProyekPage({
           ) : null}
 
           <Card className="overflow-hidden p-3 sm:p-4">
-            <p className="mb-2 text-xs text-teal-900/55">
+            <p className="mb-2 text-xs text-blue-900/55">
               {tidyCase(projectsInScope[0]?.name ?? "Proyek")} · urut tanggal
               · * = laporan
             </p>

@@ -55,19 +55,19 @@ export function TaxTerhutangNotice({
       </button>
 
       {open ? (
-        <ul className="mt-2 space-y-2 rounded-xl border border-amber-200/80 bg-[#fffcf7] p-2 sm:p-3">
+        <ul className="mt-2 space-y-2 rounded-xl border border-amber-200/80 bg-[#eff6ff] p-2 sm:p-3">
           {unpaid.map((item) => {
             const paying = payId === item.id;
             return (
               <li
                 key={item.id}
-                className="rounded-lg border border-teal-900/10 bg-white px-3 py-2"
+                className="rounded-lg border border-blue-900/10 bg-white px-3 py-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm text-teal-950">
+                    <p className="text-sm text-blue-950">
                       {item.bkkProofNo ? (
-                        <span className="mr-1.5 rounded bg-teal-900/10 px-1.5 py-0.5 font-mono text-xs font-semibold">
+                        <span className="mr-1.5 rounded bg-blue-900/10 px-1.5 py-0.5 font-mono text-xs font-semibold">
                           {item.bkkProofNo}
                         </span>
                       ) : null}
@@ -75,7 +75,7 @@ export function TaxTerhutangNotice({
                       {" · "}
                       {formatRupiah(item.taxAmount)}
                     </p>
-                    <p className="truncate text-xs text-teal-900/55">
+                    <p className="truncate text-xs text-blue-900/55">
                       {item.monthKey}
                       {item.sourceDescription
                         ? ` · ${item.sourceDescription}`
@@ -141,9 +141,9 @@ export function TaxObligationPayPanel({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm text-teal-950">
+                  <p className="text-sm text-blue-950">
                     {item.bkkProofNo ? (
-                      <span className="mr-1.5 rounded bg-teal-900/10 px-1.5 py-0.5 font-mono text-xs font-semibold">
+                      <span className="mr-1.5 rounded bg-blue-900/10 px-1.5 py-0.5 font-mono text-xs font-semibold">
                         {item.bkkProofNo}
                       </span>
                     ) : null}
@@ -151,7 +151,7 @@ export function TaxObligationPayPanel({
                     {" · "}
                     {formatRupiah(item.taxAmount)}
                   </p>
-                  <p className="truncate text-xs text-teal-900/55">
+                  <p className="truncate text-xs text-blue-900/55">
                     {item.monthKey}
                     {item.sourceDescription
                       ? ` · ${item.sourceDescription}`
@@ -204,26 +204,26 @@ function PayForm({
       className="mt-3 grid gap-2 border-t border-amber-100 pt-3 sm:grid-cols-2"
     >
       <input type="hidden" name="obligationId" value={obligationId} />
-      <label className="block text-xs text-teal-900/70 sm:col-span-2">
+      <label className="block text-xs text-blue-900/70 sm:col-span-2">
         ID billing / NTPN
         <input
           name="billingId"
           required
           placeholder="Contoh: ID billing DJP"
-          className="mt-1 min-h-11 w-full rounded-xl border border-teal-900/15 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
+          className="mt-1 min-h-11 w-full rounded-xl border border-blue-900/15 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600"
         />
       </label>
-      <label className="block text-xs text-teal-900/70">
+      <label className="block text-xs text-blue-900/70">
         Tanggal bayar
         <input
           type="date"
           name="date"
           defaultValue={today}
           required
-          className="mt-1 min-h-11 w-full rounded-xl border border-teal-900/15 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
+          className="mt-1 min-h-11 w-full rounded-xl border border-blue-900/15 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600"
         />
       </label>
-      <label className="block text-xs text-teal-900/70">
+      <label className="block text-xs text-blue-900/70">
         Bukti bayar (JPG/PNG/PDF)
         <input
           type="file"
@@ -237,7 +237,7 @@ function PayForm({
         <p className="text-sm text-rose-700 sm:col-span-2">{state.error}</p>
       ) : null}
       {state.success ? (
-        <p className="text-sm text-emerald-800 sm:col-span-2">{state.success}</p>
+        <p className="text-sm text-blue-800 sm:col-span-2">{state.success}</p>
       ) : null}
       <div className="sm:col-span-2">
         <button type="submit" disabled={pending} className={btnPrimaryClass}>
@@ -263,19 +263,19 @@ export function TaxObligationPaidList({
   if (paid.length === 0) return null;
   return (
     <div className="mt-4 print:hidden">
-      <p className="mb-2 text-xs tracking-wide text-teal-900/50 uppercase">
+      <p className="mb-2 text-xs tracking-wide text-blue-900/50 uppercase">
         Pajak sudah dibayar
       </p>
       <ul className="space-y-1.5 text-sm">
         {paid.map((p) => (
           <li
             key={p.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded border border-teal-900/10 bg-[#fffcf7] px-3 py-2"
+            className="flex flex-wrap items-center justify-between gap-2 rounded border border-blue-900/10 bg-[#eff6ff] px-3 py-2"
           >
             <span>
               {p.kindLabel} · {formatRupiah(p.taxAmount)}
               {p.billingId ? (
-                <span className="text-teal-900/55"> · {p.billingId}</span>
+                <span className="text-blue-900/55"> · {p.billingId}</span>
               ) : null}
             </span>
             {p.proofUrl ? (
