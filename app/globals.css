@@ -6,25 +6,25 @@ html {
 }
 
 :root {
-  /* Konten tetap terang; chrome mengikuti ikon sirkuit (slate + cyan/blue) */
-  --paper: #e8eef5;
-  --paper-tint: #d7e3f0;
-  --ink: #0f172a;
-  --ink-muted: rgba(15, 23, 42, 0.78);
-  --ink-faint: rgba(15, 23, 42, 0.58);
-  --accent: #1e293b;
-  --accent-soft: #334155;
-  --line: #64748b;
-  --line-soft: rgba(59, 130, 246, 0.35);
-  --surface: #f8fafc;
-  --rose-ink: #8f2f3a;
-  /* Income/positif: biru sirkuit (bukan hijau) */
+  /* Tema biru sirkuit — tanpa hijau/cream */
+  --paper: #dbeafe;
+  --paper-tint: #bfdbfe;
+  --ink: #0c1a33;
+  --ink-muted: rgba(12, 26, 51, 0.78);
+  --ink-faint: rgba(12, 26, 51, 0.55);
+  --accent: #1d4ed8;
+  --accent-soft: #2563eb;
+  --line: #60a5fa;
+  --line-soft: rgba(37, 99, 235, 0.35);
+  --surface: #eff6ff;
+  --rose-ink: #be123c;
+  /* Income/positif: biru */
   --emerald-ink: #2563eb;
-  /* Chrome robotik — solid, selaras logo.svg */
-  --side-bg: #0f172a;
-  --side-ink: #e2e8f0;
-  --side-muted: #94a3b8;
-  --cyan-bright: #22d3ee;
+  /* Chrome / header */
+  --side-bg: #0b1f3a;
+  --side-ink: #e0f2fe;
+  --side-muted: #93c5fd;
+  --cyan-bright: #38bdf8;
   --circuit-blue: #3b82f6;
   --background: var(--paper);
   --foreground: var(--ink);
@@ -69,12 +69,12 @@ select,
   font-family: var(--font-jost), "Segoe UI", sans-serif;
 }
 
-/* Kertas biru-abu lembut — aksen sirkuit, bukan cream pagi */
+/* Latar biru lembut */
 .app-paper {
   background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(34, 211, 238, 0.08), transparent 55%),
-    radial-gradient(900px 420px at 100% 0%, rgba(59, 130, 246, 0.1), transparent 50%),
-    linear-gradient(180deg, #eef3f9 0%, #e4ebf4 45%, #edf2f8 100%);
+    radial-gradient(1200px 500px at 10% -10%, rgba(56, 189, 248, 0.18), transparent 55%),
+    radial-gradient(900px 420px at 100% 0%, rgba(37, 99, 235, 0.16), transparent 50%),
+    linear-gradient(180deg, #dbeafe 0%, #bfdbfe 45%, #e0f2fe 100%);
 }
 
 .app-paper::before {
@@ -89,7 +89,7 @@ select,
 
 /* Login: full-bleed wallpaper + soft wash for readable brand/form */
 .login-shell {
-  background-color: #dbe3f0;
+  background-color: #1e3a8a;
   /* WebP dulu (lebih kecil di HP), fallback JPG */
   background-image: url("/login-bg.jpg");
   background-image: image-set(
@@ -110,13 +110,13 @@ select,
   background:
     linear-gradient(
       180deg,
-      rgba(244, 240, 232, 0.72) 0%,
-      rgba(238, 241, 234, 0.58) 42%,
-      rgba(26, 47, 42, 0.28) 100%
+      rgba(30, 58, 138, 0.55) 0%,
+      rgba(37, 99, 235, 0.45) 42%,
+      rgba(11, 31, 58, 0.72) 100%
     ),
     radial-gradient(
       900px 480px at 50% 28%,
-      rgba(255, 252, 247, 0.55),
+      rgba(56, 189, 248, 0.28),
       transparent 70%
     );
 }
