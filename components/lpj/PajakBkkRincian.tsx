@@ -13,9 +13,13 @@ function formatRpCell(n: number) {
 export function PajakBkkRincian({
   rows,
   year,
+  projectTitle: _projectTitle,
+  projectId: _projectId,
 }: {
   rows: PajakBkkRincianRow[];
   year: number;
+  projectTitle?: string;
+  projectId?: string;
 }) {
   if (rows.length === 0) return null;
 
