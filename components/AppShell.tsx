@@ -432,7 +432,7 @@ export function AppShell({
 
       <div
         data-app-topbar
-        className="sticky top-0 z-30 border-b border-[var(--line-soft)] bg-[var(--paper)]/95 backdrop-blur print:hidden lg:hidden"
+        className="sticky top-0 z-30 border-b border-[var(--line-soft)] bg-[var(--paper)] print:hidden lg:hidden"
       >
         <div className="safe-top-bar flex items-center justify-between pb-3">
           <div className="min-w-0">
@@ -464,7 +464,7 @@ export function AppShell({
         </div>
       </main>
 
-      <nav className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line-soft)] bg-[var(--card)]/95 backdrop-blur print:hidden lg:hidden">
+      <nav className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line-soft)] bg-[var(--surface)] print:hidden lg:hidden">
         <div
           className="mx-auto grid max-w-lg px-1 pt-1"
           style={{ gridTemplateColumns: `repeat(${Math.max(mobileCols, 1)}, minmax(0, 1fr))` }}

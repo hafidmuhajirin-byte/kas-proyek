@@ -19,6 +19,11 @@ html {
   --surface: rgba(252, 249, 242, 0.96);
   --rose-ink: #8f2f3a;
   --emerald-ink: #1f6b4a;
+  /* Topbar / sidebar — solid, tidak transparan */
+  --side-bg: #16352f;
+  --side-ink: #eef4f1;
+  --side-muted: #a8bbb4;
+  --cyan-bright: #5eead4;
   --background: var(--paper);
   --foreground: var(--ink);
   color-scheme: light;
