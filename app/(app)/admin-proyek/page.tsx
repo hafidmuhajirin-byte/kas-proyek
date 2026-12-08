@@ -1,26 +1,49 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { format } from "date-fns";
 import {
+  assertStandaloneManager,
   getAdminProyekProjectId,
+  isAdmin,
   isAdminProyek,
   requireSession,
 } from "@/lib/auth";
+import { getInclusivePpnPaymentIds } from "@/lib/inclusive-ppn";
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/money";
 import { getProjectCashBalance } from "@/lib/balance";
-import { getMandorFundSummariesFor } from "@/lib/mandor-fund";
 import { tidyCase } from "@/lib/text";
-import { MandorDisbursementPanel } from "@/components/MandorDisbursementPanel";
+import { excludeLpjOnlySplitWhere } from "@/lib/lpj-only-split";
+import { isOwnerPersonalDraw } from "@/lib/owner-personal";
+import {
+  affectsProjectCash,
+  isOriginalMandorNota,
+  mandorNotaAmount,
+} from "@/lib/standalone-cash";
 import { Alert, Card, PageHeader, btnPrimaryClass } from "@/components/ui";
+import { computeLpjFundStatus } from "@/lib/lpj/fund-status";
+import { ProgressFundCard } from "@/components/lpj/ProgressFundCard";
 
-export default async function AdminProyekHomePage() {
+export default async function AdminProyekHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ projectId?: string }>;
+}) {
   const user = await requireSession();
-  if (!isAdminProyek(user)) {
+  const adminOk = isAdmin(user);
+  if (!isAdminProyek(user) && !adminOk) {
     redirect("/");
   }
 
-  const projectId = await getAdminProyekProjectId(user);
+  let projectId: string | null;
+  if (adminOk) {
+    projectId = (await searchParams).projectId ?? null;
+    if (!projectId || (await assertStandaloneManager(user, projectId))) {
+      redirect(projectId ? `/admin/lpj/${projectId}` : "/admin/lpj");
+    }
+  } else {
+    projectId = await getAdminProyekProjectId(user);
+  }
+  const q = adminOk ? `?projectId=${projectId}` : "";
   if (!projectId) {
     return (
       <div>
@@ -59,7 +82,7 @@ export default async function AdminProyekHomePage() {
     );
   }
 
-  const [cash, assignedMandors, sources, disbursements] = await Promise.all([
+  const [cash, assignedMandors, txs, fund, inclusivePpnIds] = await Promise.all([
     getProjectCashBalance(project.id),
     prisma.projectAssignment.findMany({
       where: {
@@ -70,43 +93,49 @@ export default async function AdminProyekHomePage() {
         user: { select: { id: true, name: true } },
       },
     }),
-    prisma.cashSource.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
+    prisma.transaction.findMany({
+      where: { projectId: project.id, ...excludeLpjOnlySplitWhere },
+      select: {
+        id: true,
+        type: true,
+        amount: true,
+        mandorAmount: true,
+        isOwnerPersonal: true,
+        isFeeTransfer: true,
+        isMandorExpense: true,
+        isMandorDisbursement: true,
+        isAdminLpjNota: true,
+        splitParentId: true,
+      },
     }),
-    prisma.mandorDisbursement.findMany({
-      where: { projectId: project.id },
-      orderBy: [{ sequence: "asc" }, { date: "asc" }],
-      include: { mandor: { select: { name: true } } },
-    }),
+    computeLpjFundStatus(project.id).catch(() => null),
+    getInclusivePpnPaymentIds(project.id),
   ]);
 
-  const fundMap = await getMandorFundSummariesFor(
-    assignedMandors.map((a) => ({ projectId: project.id, mandorId: a.userId })),
-  );
-  const overspend: { mandorName: string; amount: number }[] = [];
-  const fundBriefs = assignedMandors.map((a) => {
-    const s = fundMap.get(`${project.id}::${a.userId}`);
-    if (s && s.sisa < 0) {
-      overspend.push({ mandorName: a.user.name, amount: -s.sisa });
+  let danaMasuk = 0;
+  let notaTotal = 0;
+  let notaCount = 0;
+  let pengeluaranLain = 0;
+  for (const tx of txs) {
+    if (tx.type === "INCOME") {
+      danaMasuk += tx.amount;
+      continue;
     }
-    return {
-      mandorName: a.user.name,
-      totalCair: s?.totalCair ?? 0,
-      totalBukti: s?.totalBukti ?? 0,
-      sisa: s?.sisa ?? 0,
-    };
-  });
-
-  const mandors = assignedMandors.map((a) => ({
-    id: a.user.id,
-    name: a.user.name,
-  }));
+    if (isOwnerPersonalDraw(tx)) continue;
+    if (inclusivePpnIds.has(tx.id)) continue;
+    if (!affectsProjectCash(tx, project.standaloneBookkeeping)) continue;
+    if (isOriginalMandorNota(tx)) {
+      notaTotal += mandorNotaAmount(tx);
+      notaCount += 1;
+    } else {
+      pengeluaranLain += tx.amount;
+    }
+  }
 
   return (
     <div>
       <PageHeader
-        title="Proyek Saya"
+        title={adminOk ? "Proyek mandiri" : "Proyek Saya"}
         description="Kas proyek ini terpisah permanen dari kas besar Owner."
       />
       <Card>
@@ -135,19 +164,25 @@ export default async function AdminProyekHomePage() {
         </dl>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
-            href={`/admin/lpj/${project.id}`}
+            href={`/transactions/new?projectId=${project.id}&type=INCOME`}
             className={btnPrimaryClass}
+          >
+            + Pembayaran
+          </Link>
+          <Link
+            href={`/admin/lpj/${project.id}`}
+            className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm"
           >
             Buka LPJ
           </Link>
           <Link
-            href="/transactions/project"
+            href={`/transactions/project${q}`}
             className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm"
           >
             Kas proyek
           </Link>
           <Link
-            href="/foto-proyek"
+            href={`/foto-proyek${q}`}
             className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm"
           >
             Foto proyek
@@ -155,67 +190,67 @@ export default async function AdminProyekHomePage() {
         </div>
       </Card>
 
-      {mandors.length === 0 && disbursements.length === 0 ? (
-        <Card className="mt-4">
-          <Alert>
-            Belum ada Mandor/Pelaksana ditugaskan. Hubungi Owner untuk
-            menugaskan Mandor/Pelaksana ke proyek ini sebelum mencatat
-            pencairan.
-          </Alert>
-        </Card>
-      ) : (
-        <>
-          {fundBriefs.length > 0 ? (
-            <Card className="mt-4">
-              <h3 className="mb-3 font-medium text-[var(--ink)]">
-                Ringkasan dana Mandor
-              </h3>
-              <ul className="divide-y divide-[var(--line-soft)] text-sm">
-                {fundBriefs.map((f) => (
-                  <li
-                    key={f.mandorName}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
-                  >
-                    <span className="font-medium">{f.mandorName}</span>
-                    <span className="text-[var(--ink-muted)] tabular-nums">
-                      Cair {formatRupiah(f.totalCair)} · Bukti{" "}
-                      {formatRupiah(f.totalBukti)} · Sisa{" "}
-                      <span
-                        className={
-                          f.sisa < 0 ? "text-rose-800" : "text-[var(--ink)]"
-                        }
-                      >
-                        {formatRupiah(f.sisa)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
+      {fund ? <ProgressFundCard fund={fund} /> : null}
 
-          <Card className="mt-4">
-            <MandorDisbursementPanel
-              projectId={project.id}
-              mandors={mandors}
-              sources={sources}
-              rows={disbursements.map((d) => ({
-                id: d.id,
-                date: format(d.date, "dd/MM/yyyy"),
-                label: d.label,
-                amount: d.amount,
-                mandorName: d.mandor.name,
-                proofUrl: d.proofUrl,
-                hasKasBesar: Boolean(d.transactionId),
-              }))}
-              canEdit
-              canDelete={false}
-              allowFromGlobalCash={false}
-              overspend={overspend}
-            />
-          </Card>
-        </>
-      )}
+      <Card className="mt-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-medium text-[var(--ink)]">Kas proyek</h3>
+            <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
+              Cukup catat dana masuk. Nota Mandor langsung memotong saldo — tanpa
+              pencairan ke pelaksana.
+            </p>
+          </div>
+          <Link
+            href={`/transactions/new?projectId=${project.id}&type=INCOME`}
+            className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm"
+          >
+            + Pembayaran
+          </Link>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-xs text-[var(--ink-faint)]">Dana masuk</dt>
+            <dd className="font-medium tabular-nums text-[var(--emerald-ink)]">
+              {formatRupiah(danaMasuk)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--ink-faint)]">
+              Nota Mandor ({notaCount})
+            </dt>
+            <dd className="font-medium tabular-nums text-[var(--rose-ink)]">
+              {formatRupiah(notaTotal)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--ink-faint)]">
+              Pengeluaran
+            </dt>
+            <dd className="font-medium tabular-nums text-[var(--rose-ink)]">
+              {formatRupiah(pengeluaranLain)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--ink-faint)]">Saldo</dt>
+            <dd
+              className={`font-medium tabular-nums ${cash < 0 ? "text-[var(--rose-ink)]" : "text-[var(--ink)]"}`}
+            >
+              {formatRupiah(cash)}
+            </dd>
+          </div>
+        </dl>
+        {assignedMandors.length === 0 ? (
+          <p className="mt-3 text-xs text-[var(--ink-muted)]">
+            Belum ada Mandor/Pelaksana ditugaskan — hubungi Owner agar Mandor
+            bisa upload nota.
+          </p>
+        ) : (
+          <p className="mt-3 text-xs text-[var(--ink-muted)]">
+            Tim: {assignedMandors.map((a) => a.user.name).join(", ")}
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

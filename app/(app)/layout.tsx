@@ -1,6 +1,18 @@
 import { AppShell } from "@/components/AppShell";
+import { countPendingApprovals } from "@/lib/owner-approval";
 import { MandorShell } from "@/components/MandorShell";
-import { isMandorLike, isPengawas, requireSession } from "@/lib/auth";
+import {
+  adminOkManagedProjects,
+  getAccessibleProjectIds,
+  isAdmin,
+  isMandorLike,
+  isOwner,
+  isPengawas,
+  requireSession,
+} from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { lpjActiveProjectWhere } from "@/lib/lpj/lpj-project-where";
+import { countPendingMandorNotasTotal } from "@/lib/lpj/pending-mandor-notas";
 
 export default async function AppLayout({
   children,
@@ -15,5 +27,34 @@ export default async function AppLayout({
     return <MandorShell user={user}>{children}</MandorShell>;
   }
 
-  return <AppShell user={user}>{children}</AppShell>;
+  const managedProjects = isAdmin(user) ? await adminOkManagedProjects() : [];
+  const pendingApprovals = isOwner(user) ? (await countPendingApprovals()).count : 0;
+
+  let pendingMandorNotas = 0;
+  if (isAdmin(user) || isOwner(user)) {
+    const accessible = await getAccessibleProjectIds(user);
+    const active = await prisma.project.findMany({
+      where: lpjActiveProjectWhere(
+        accessible === "all" ? undefined : { id: { in: accessible } },
+      ),
+      select: { id: true },
+    });
+    pendingMandorNotas = await countPendingMandorNotasTotal(
+      active.map((p) => p.id),
+    );
+  }
+
+  const navBadges: Record<string, number> = {};
+  if (pendingApprovals) navBadges["/transactions"] = pendingApprovals;
+  if (pendingMandorNotas) navBadges["/admin/lpj"] = pendingMandorNotas;
+
+  return (
+    <AppShell
+      user={user}
+      managedProjects={managedProjects}
+      navBadges={Object.keys(navBadges).length ? navBadges : undefined}
+    >
+      {children}
+    </AppShell>
+  );
 }
