@@ -455,7 +455,7 @@ export function AppShell({
         </div>
       </div>
 
-      <main className="app-paper relative min-h-screen print:bg-[var(--card)]">
+      <main className="app-paper relative min-h-screen print:bg-[var(--surface)]">
         <div className="mobile-main-pad relative z-[1] mx-auto max-w-screen-2xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 print:max-w-none print:px-0 print:py-0 print:pb-0">
           <div className="mb-3 print:hidden lg:hidden">
             <PwaInstallPrompt compact />
@@ -551,7 +551,7 @@ export function AppShell({
             aria-label="Tutup menu"
             onClick={() => setMobileSubmenu(null)}
           />
-          <div className="safe-bottom-nav absolute inset-x-0 bottom-0 rounded-t-2xl border border-[var(--line-soft)] bg-[var(--card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg">
+          <div className="safe-bottom-nav absolute inset-x-0 bottom-0 rounded-t-2xl border border-[var(--line-soft)] bg-[var(--surface)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg">
             <div className="mb-3 flex items-center justify-between">
               <p className="font-serif text-lg text-[var(--ink)]">
                 {mobileSubmenu.label}
@@ -603,7 +603,7 @@ export function AppShell({
             aria-label="Tutup menu"
             onClick={() => setMoreOpen(false)}
           />
-          <div className="safe-bottom-nav absolute inset-x-0 bottom-0 rounded-t-2xl border border-[var(--line-soft)] bg-[var(--card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg">
+          <div className="safe-bottom-nav absolute inset-x-0 bottom-0 rounded-t-2xl border border-[var(--line-soft)] bg-[var(--surface)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <p className="font-serif text-lg text-[var(--ink)]">
