@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="trace" gradientUnits="userSpaceOnUse" x1="120" y1="100" x2="400" y2="440">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g id="logo">
+    <!-- perisai -->
+    <path d="M256 48 L424 104 V236 C424 338 352 414 256 462 C160 414 88 338 88 236 V104 Z"
+          fill="url(#bg)" stroke="url(#trace)" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M256 78 L398 125 V236 C398 323 338 389 256 432 C174 389 114 323 114 236 V125 Z"
+          fill="none" stroke="#22d3ee" stroke-opacity="0.18" stroke-width="3" stroke-linejoin="round"/>
+    <!-- bangunan sebagai jalur sirkuit -->
+    <g fill="none" stroke="url(#trace)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+      <path d="M160 222 L256 152 L352 222"/>
+      <path d="M176 238 H336"/>
+      <path d="M198 238 V328"/>
+      <path d="M256 238 V328"/>
+      <path d="M314 238 V328"/>
+      <path d="M160 344 H352"/>
+      <path d="M352 344 H382 V300"/>
+      <path d="M160 344 H130 V300"/>
+      <path d="M256 344 V380"/>
+    </g>
+    <g fill="#0f172a" stroke="#22d3ee" stroke-width="7">
+      <circle cx="256" cy="152" r="12"/>
+      <circle cx="160" cy="222" r="11"/>
+      <circle cx="352" cy="222" r="11"/>
+      <circle cx="382" cy="292" r="10"/>
+      <circle cx="130" cy="292" r="10"/>
+      <circle cx="256" cy="388" r="10"/>
+    </g>
+  </g>
+</svg>
