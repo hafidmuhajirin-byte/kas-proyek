@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { Card } from "@/components/ui";
 import { formatRupiah } from "@/lib/money";
 import { tidyCase } from "@/lib/text";
@@ -58,6 +61,8 @@ function groupByProject(rows: MandorFundMonitorRow[]) {
 }
 
 export function MandorFundMonitor({ rows }: { rows: MandorFundMonitorRow[] }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+
   if (rows.length === 0) return null;
 
   const groups = groupByProject(rows);
@@ -68,72 +73,109 @@ export function MandorFundMonitor({ rows }: { rows: MandorFundMonitorRow[] }) {
         Saldo dana Mandor
       </h3>
       <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
-        Per proyek: SPK, maks. borongan, bayar klien, sisa kas · Per Mandor:
-        cair / bukti / sisa
+        Ketuk nama proyek untuk buka rincian · SPK, maks. borongan, bayar klien,
+        sisa kas · Mandor: cair / bukti / sisa
       </p>
 
-      <div className="mt-3 space-y-3">
-        {groups.map((g) => (
-          <div
-            key={g.projectId}
-            className="rounded-lg border border-[var(--line-soft)] px-3 py-3"
-          >
-            <Link
-              href={`/projects/${g.projectId}`}
-              className="block text-sm font-medium text-[var(--ink)] underline-offset-2 hover:underline"
-            >
-              {tidyCase(g.projectName)}
-            </Link>
+      <ul className="mt-3 divide-y divide-[var(--line-soft)] rounded-lg border border-[var(--line-soft)]">
+        {groups.map((g) => {
+          const open = openId === g.projectId;
+          const sisaMandor = g.mandors.reduce((s, m) => s + m.sisa, 0);
+          return (
+            <li key={g.projectId}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() =>
+                  setOpenId((cur) => (cur === g.projectId ? null : g.projectId))
+                }
+                className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-[var(--paper-tint)]/50"
+              >
+                <span
+                  className={`shrink-0 text-xs text-[var(--ink-faint)] transition ${
+                    open ? "rotate-90" : ""
+                  }`}
+                  aria-hidden
+                >
+                  ▶
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-[var(--ink)]">
+                    {tidyCase(g.projectName)}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-[var(--ink-faint)]">
+                    {g.mandors.length} Mandor · sisa{" "}
+                    <span className={`tabular-nums ${sisaTone(sisaMandor)}`}>
+                      {formatRupiah(sisaMandor)}
+                    </span>
+                  </span>
+                </span>
+              </button>
 
-            <div className="mt-2 space-y-1">
-              <StatLine label="Nilai SPK" value={g.nilaiSpk} />
-              <StatLine
-                label="Maks. borongan Mandor"
-                value={g.maksBoronganMandor}
-                emptyDash
-              />
-              <StatLine label="Bayar klien" value={g.bayarKlien} />
-              <StatLine
-                label="Saldo owner"
-                value={g.sisaSaldoOwner}
-                tone={sisaTone(g.sisaSaldoOwner)}
-              />
-            </div>
-
-            <ul className="mt-3 space-y-2 border-t border-[var(--line-soft)] pt-2">
-              {g.mandors.map((r) => (
-                <li key={`${r.projectId}-${r.mandorId}`}>
-                  <p className="text-sm text-[var(--ink)]">
-                    {tidyCase(r.mandorName)}
-                  </p>
-                  <div className="mt-1 grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <p className="text-[var(--ink-faint)]">Cair</p>
-                      <p className="tabular-nums text-[var(--ink)]">
-                        {formatRupiah(r.totalCair)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[var(--ink-faint)]">Bukti</p>
-                      <p className="tabular-nums text-[var(--ink)]">
-                        {formatRupiah(r.totalBukti)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[var(--ink-faint)]">Sisa</p>
-                      <p
-                        className={`tabular-nums font-medium ${sisaTone(r.sisa)}`}
-                      >
-                        {formatRupiah(r.sisa)}
-                      </p>
-                    </div>
+              {open ? (
+                <div className="border-t border-[var(--line-soft)] bg-[var(--surface)] px-3 py-3">
+                  <div className="mb-2 flex justify-end">
+                    <Link
+                      href={`/projects/${g.projectId}`}
+                      className="text-xs text-[var(--accent)] underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Buka proyek
+                    </Link>
                   </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+
+                  <div className="space-y-1">
+                    <StatLine label="Nilai SPK" value={g.nilaiSpk} />
+                    <StatLine
+                      label="Maks. borongan Mandor"
+                      value={g.maksBoronganMandor}
+                      emptyDash
+                    />
+                    <StatLine label="Bayar klien" value={g.bayarKlien} />
+                    <StatLine
+                      label="Saldo owner"
+                      value={g.sisaSaldoOwner}
+                      tone={sisaTone(g.sisaSaldoOwner)}
+                    />
+                  </div>
+
+                  <ul className="mt-3 space-y-2 border-t border-[var(--line-soft)] pt-2">
+                    {g.mandors.map((r) => (
+                      <li key={`${r.projectId}-${r.mandorId}`}>
+                        <p className="text-sm text-[var(--ink)]">
+                          {tidyCase(r.mandorName)}
+                        </p>
+                        <div className="mt-1 grid grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <p className="text-[var(--ink-faint)]">Cair</p>
+                            <p className="tabular-nums text-[var(--ink)]">
+                              {formatRupiah(r.totalCair)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[var(--ink-faint)]">Bukti</p>
+                            <p className="tabular-nums text-[var(--ink)]">
+                              {formatRupiah(r.totalBukti)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[var(--ink-faint)]">Sisa</p>
+                            <p
+                              className={`tabular-nums font-medium ${sisaTone(r.sisa)}`}
+                            >
+                              {formatRupiah(r.sisa)}
+                            </p>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }
