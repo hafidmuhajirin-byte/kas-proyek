@@ -45,7 +45,10 @@ export default async function AppLayout({
   }
 
   const navBadges: Record<string, number> = {};
-  if (pendingApprovals) navBadges["/transactions"] = pendingApprovals;
+  if (pendingApprovals) {
+    navBadges["/transactions"] = pendingApprovals;
+    navBadges["/transactions#menunggu-owner"] = pendingApprovals;
+  }
   if (pendingMandorNotas) navBadges["/admin/lpj"] = pendingMandorNotas;
 
   return (

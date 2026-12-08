@@ -23,6 +23,8 @@ import {
   type BookRow,
 } from "@/components/BookLedgerTable";
 import { DisbursementProofDetails } from "@/components/DisbursementProofDetails";
+import { OwnerApprovalPanel } from "@/components/OwnerApprovalPanel";
+import { loadOwnerApprovalPanel } from "@/lib/owner-approval-panel";
 import {
   btnSecondaryClass,
   Card,
@@ -60,6 +62,10 @@ export default async function KasBesarPage({
       `/transactions/project${q.toString() ? `?${q.toString()}` : ""}`,
     );
   }
+
+  const approvalPanelPromise = owner
+    ? loadOwnerApprovalPanel()
+    : Promise.resolve(null);
 
   const where = {
     isMandorExpense: false,
@@ -382,6 +388,8 @@ export default async function KasBesarPage({
     };
   });
 
+  const approvalPanel = await approvalPanelPromise;
+
   return (
     <div>
       <PageHeader
@@ -400,6 +408,16 @@ export default async function KasBesarPage({
           </div>
         }
       />
+
+      {approvalPanel && approvalPanel.rows.length > 0 ? (
+        <OwnerApprovalPanel
+          rows={approvalPanel.rows}
+          options={approvalPanel.options}
+          cashSources={approvalPanel.cashSources}
+          jasaCategories={approvalPanel.jasaCategories}
+          expenseCategories={approvalPanel.expenseCategories}
+        />
+      ) : null}
 
       <BookSummaryStrip
         items={[

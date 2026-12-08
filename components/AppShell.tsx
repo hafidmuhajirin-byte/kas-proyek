@@ -187,7 +187,7 @@ export function AppShell({
   }, [managedProject, user.role, navBadges]);
 
   const isActive = (rawHref: string) => {
-    const href = rawHref.split("?")[0];
+    const href = rawHref.split("?")[0].split("#")[0];
     if (href === "/transactions") {
       return pathname === "/transactions" || pathname.startsWith("/transactions/new") || /^\/transactions\/[^/]+\/edit/.test(pathname);
     }

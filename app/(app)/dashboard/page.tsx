@@ -25,6 +25,7 @@ import {
 } from "@/lib/project-schedule";
 import { tidyCase } from "@/lib/text";
 import { isAdmin, isOwner, requireSession } from "@/lib/auth";
+import { countPendingApprovals } from "@/lib/owner-approval";
 import {
   getMandorFundMonitorRows,
   getOverspendAlarms,
@@ -98,6 +99,10 @@ export default async function DashboardPage() {
       owner ? getOverspendAlarms() : Promise.resolve([]),
       owner ? getMandorFundMonitorRows() : Promise.resolve([]),
     ]);
+
+  const pendingApprovals = owner
+    ? await countPendingApprovals()
+    : { count: 0, total: 0 };
 
   const kasBesarHabis = owner && kasBesar.total <= 0;
   const { totals: profitTotals, rows: profitRows } = profitOverview;
@@ -183,6 +188,18 @@ export default async function DashboardPage() {
             </Link>{" "}
             sebelum pengeluaran baru.
           </Alert>
+        </div>
+      ) : null}
+
+      {pendingApprovals.count > 0 ? (
+        <div className="mb-4 max-w-sm">
+          <StatCard
+            label="Menunggu persetujuan Owner"
+            value={formatRupiah(pendingApprovals.total)}
+            tone="expense"
+            href="/transactions#menunggu-owner"
+            hint={`${pendingApprovals.count} catatan AdminOK · ketuk untuk tinjau`}
+          />
         </div>
       ) : null}
 

@@ -69,6 +69,22 @@ export const APP_MENUS: AppMenuItem[] = [
     group: "primary",
   },
   {
+    id: "owner-persetujuan",
+    href: "/transactions#menunggu-owner",
+    label: "Persetujuan Owner",
+    short: "Setuju",
+    roles: ["OWNER"],
+    keywords: [
+      "persetujuan",
+      "setujui",
+      "dibayar owner",
+      "nota admin",
+      "menunggu owner",
+      "approval",
+    ],
+    group: "primary",
+  },
+  {
     id: "owner-pembayaran",
     href: "/pembayaran",
     label: "Pembayaran",
