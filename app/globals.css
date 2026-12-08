@@ -18,8 +18,9 @@ html {
   --line-soft: rgba(59, 130, 246, 0.35);
   --surface: #f8fafc;
   --rose-ink: #8f2f3a;
-  --emerald-ink: #1f6b4a;
-  /* Sidebar / chrome robotik — solid, selaras logo.svg */
+  /* Income/positif: biru sirkuit (bukan hijau) */
+  --emerald-ink: #2563eb;
+  /* Chrome robotik — solid, selaras logo.svg */
   --side-bg: #0f172a;
   --side-ink: #e2e8f0;
   --side-muted: #94a3b8;
@@ -88,7 +89,7 @@ select,
 
 /* Login: full-bleed wallpaper + soft wash for readable brand/form */
 .login-shell {
-  background-color: #d8ddd6;
+  background-color: #dbe3f0;
   /* WebP dulu (lebih kecil di HP), fallback JPG */
   background-image: url("/login-bg.jpg");
   background-image: image-set(
