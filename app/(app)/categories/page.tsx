@@ -46,7 +46,7 @@ export default async function CategoriesPage({
             <EmptyState message="Belum ada kategori." />
           ) : (
             <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-blue-900/10 text-xs tracking-wide text-blue-900/55 uppercase">
+              <thead className="border-b border-slate-900/10 text-xs tracking-wide text-slate-900/55 uppercase">
                 <tr>
                   <th className="pb-3 pr-3 font-medium">Nama</th>
                   <th className="pb-3 pr-3 font-medium">Jenis</th>
@@ -57,13 +57,13 @@ export default async function CategoriesPage({
                 {categories.map((category) => (
                   <tr
                     key={category.id}
-                    className="border-b border-blue-900/5 align-top"
+                    className="border-b border-slate-900/5 align-top"
                   >
-                    <td className="py-3 pr-3 font-medium text-blue-950">
+                    <td className="py-3 pr-3 font-medium text-slate-950">
                       {category.name}
                       {admin ? (
                         <details className="mt-2">
-                          <summary className="cursor-pointer text-xs font-normal text-blue-700">
+                          <summary className="cursor-pointer text-xs font-normal text-slate-700">
                             Edit
                           </summary>
                           <div className="mt-2 max-w-sm">
@@ -103,7 +103,7 @@ export default async function CategoriesPage({
                       <span
                         className={`rounded-full px-2 py-1 text-xs ${
                           category.type === "INCOME"
-                            ? "bg-blue-50 text-blue-800"
+                            ? "bg-slate-50 text-slate-800"
                             : "bg-rose-50 text-rose-800"
                         }`}
                       >
@@ -129,7 +129,7 @@ export default async function CategoriesPage({
 
         {admin ? (
           <Card>
-            <h3 className="font-serif text-xl text-blue-950">Tambah kategori</h3>
+            <h3 className="font-serif text-xl text-slate-950">Tambah kategori</h3>
             <div className="mt-4">
               <ActionForm
                 action={createCategoryAction}

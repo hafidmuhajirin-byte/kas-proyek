@@ -209,7 +209,7 @@ export const btnPrimaryClass =
   "inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--accent-soft)] disabled:opacity-60";
 
 export const btnSecondaryClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[#eff6ff] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--paper-tint)]";
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[#f8fafc] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--paper-tint)]";
 
 export const btnDangerClass =
   "inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-200/80 bg-[#fbf4f3] px-3 py-2 text-sm font-medium text-[var(--rose-ink)] transition hover:bg-rose-50";
@@ -224,7 +224,7 @@ export function Alert({
   const styles =
     tone === "error"
       ? "border-rose-200/90 bg-[#fbf4f3] text-[var(--rose-ink)]"
-      : "border-blue-200/90 bg-[#eff6ff] text-[var(--emerald-ink)]";
+      : "border-cyan-200/80 bg-slate-50 text-[var(--emerald-ink)]";
   return (
     <div className={`rounded-lg border px-3 py-2 text-sm ${styles}`}>
       {children}

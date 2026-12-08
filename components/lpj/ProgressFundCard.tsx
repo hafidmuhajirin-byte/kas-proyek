@@ -96,14 +96,14 @@ export function ProgressFundCard({ fund }: { fund: LpjFundStatus }) {
               />
               {fisik != null ? (
                 <div
-                  className="absolute -top-1 -bottom-1 w-1 rounded bg-blue-700"
+                  className="absolute -top-1 -bottom-1 w-1 rounded bg-slate-700"
                   style={{ left: `calc(${clampPct(fisik)}% - 2px)` }}
                   title={`Fisik ${formatPercent(fisik)}`}
                 />
               ) : null}
             </div>
             <p className="mt-1 flex flex-wrap gap-3 text-[11px] text-[var(--ink-muted)]">
-              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-blue-700" />Fisik</span>
+              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-slate-700" />Fisik</span>
               <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-300" />Keuangan</span>
               <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-sky-200" />Dana masuk</span>
             </p>
@@ -130,7 +130,7 @@ export function CurrentProgressBox({
         Progres pekerjaan: Minggu ke-{weekIndex} · <strong className="text-[var(--ink)]">{formatPercent(fisik)}</strong>
       </p>
       <div className="mt-1.5 h-2 rounded-full bg-[var(--line-soft)]">
-        <div className="h-2 rounded-full bg-blue-600" style={{ width: `${clampPct(fisik)}%` }} />
+        <div className="h-2 rounded-full bg-slate-600" style={{ width: `${clampPct(fisik)}%` }} />
       </div>
     </div>
   );

@@ -223,7 +223,7 @@ export function SitePhotoMultiCapture({
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--ink)]">
         <input
           type="checkbox"
-          className="h-5 w-5 shrink-0 accent-blue-700"
+          className="h-5 w-5 shrink-0 accent-slate-700"
           checked={useTimestamp}
           disabled={busy}
           onChange={(e) => setUseTimestamp(e.target.checked)}
@@ -277,7 +277,7 @@ export function SitePhotoMultiCapture({
           {items.map((item, index) => (
             <li
               key={item.id}
-              className="relative overflow-hidden rounded border border-[var(--line-soft)] bg-[#eff6ff]"
+              className="relative overflow-hidden rounded border border-[var(--line-soft)] bg-[#f8fafc]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

@@ -71,7 +71,7 @@ export function MandorUploadForm({
       {error ? <Alert>{error}</Alert> : null}
 
       <input type="hidden" name="projectId" value={projectId} />
-      <p className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-sm text-blue-950">
+      <p className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm text-slate-950">
         Bukti untuk: <span className="font-medium">{projectName}</span>
       </p>
 

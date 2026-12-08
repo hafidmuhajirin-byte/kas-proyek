@@ -92,9 +92,9 @@ export function MandorSiteVideoForm({
       {error ? <Alert>{error}</Alert> : null}
       {success ? <Alert tone="success">{success}</Alert> : null}
 
-      <p className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-sm text-blue-950">
+      <p className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm text-slate-950">
         Video untuk: <span className="font-medium">{projectName}</span>
-        <span className="block text-xs text-blue-900/80">
+        <span className="block text-xs text-slate-900/80">
           Kuota {usedDurationSec}/{SITE_VIDEO_MAX_TOTAL_SEC} detik (sisa {remain} detik)
         </span>
       </p>
@@ -133,7 +133,7 @@ export function MandorSiteVideoForm({
 
       <button
         type="submit"
-        className={`${btnPrimaryClass} w-full min-h-14 text-base !bg-blue-700 hover:!bg-blue-800`}
+        className={`${btnPrimaryClass} w-full min-h-14 text-base !bg-slate-700 hover:!bg-slate-800`}
         disabled={pending || !video || remain <= 0}
       >
         {pending ? status ?? "Mengunggah…" : "Unggah video"}

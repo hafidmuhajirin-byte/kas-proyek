@@ -317,11 +317,11 @@ export default async function KasBesarPage({
       projectHref: row.projectId ? `/projects/${row.projectId}` : undefined,
       keterangan: (
         <>
-          <span className="text-blue-900/55">{row.kind}</span>
+          <span className="text-slate-900/55">{row.kind}</span>
           {" · "}
           {row.description}
           {meta?.createdBy ? (
-            <span className="text-blue-900/55"> · {meta.createdBy}</span>
+            <span className="text-slate-900/55"> · {meta.createdBy}</span>
           ) : null}
         </>
       ),
@@ -351,7 +351,7 @@ export default async function KasBesarPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/transactions/${meta.entityId}/edit`}
-              className="text-blue-700 underline"
+              className="text-slate-700 underline"
             >
               Edit
             </Link>
@@ -366,7 +366,7 @@ export default async function KasBesarPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/projects/${row.projectId}`}
-              className="text-blue-700 underline"
+              className="text-slate-700 underline"
             >
               Proyek
             </Link>
@@ -433,12 +433,12 @@ export default async function KasBesarPage({
             name="q"
             defaultValue={params.q}
             placeholder="Cari keterangan / proyek…"
-            className="min-h-11 rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-blue-600 sm:col-span-2 sm:text-sm"
+            className="min-h-11 rounded-xl border border-slate-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-600 sm:col-span-2 sm:text-sm"
           />
           <select
             name="projectId"
             defaultValue={params.projectId ?? ""}
-            className="min-h-11 rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-blue-600 sm:text-sm"
+            className="min-h-11 rounded-xl border border-slate-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-600 sm:text-sm"
           >
             <option value="">Semua proyek</option>
             {projects.map((p) => (
@@ -451,7 +451,7 @@ export default async function KasBesarPage({
             <select
               name="type"
               defaultValue={params.type ?? ""}
-              className="min-h-11 w-full rounded-xl border border-blue-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-blue-600 sm:text-sm"
+              className="min-h-11 w-full rounded-xl border border-slate-900/15 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-600 sm:text-sm"
             >
               <option value="">Semua</option>
               <option value="INCOME">Penerimaan</option>
@@ -459,7 +459,7 @@ export default async function KasBesarPage({
             </select>
             <button
               type="submit"
-              className="min-h-11 shrink-0 rounded-xl bg-blue-800 px-4 text-sm font-medium text-white"
+              className="min-h-11 shrink-0 rounded-xl bg-slate-800 px-4 text-sm font-medium text-white"
             >
               Filter
             </button>
@@ -468,7 +468,7 @@ export default async function KasBesarPage({
       </Card>
 
       <Card className="overflow-hidden p-3 sm:p-4">
-        <p className="mb-2 text-xs text-blue-900/55">
+        <p className="mb-2 text-xs text-slate-900/55">
           {params.projectId
             ? tidyCase(projectsInScope[0]?.name ?? "Proyek")
             : "Semua proyek"}{" "}

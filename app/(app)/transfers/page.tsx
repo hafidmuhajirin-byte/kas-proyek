@@ -78,13 +78,13 @@ export default async function TransfersPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <Card className="overflow-x-auto">
-          <h3 className="font-serif text-xl text-blue-950">Riwayat transfer</h3>
+          <h3 className="font-serif text-xl text-slate-950">Riwayat transfer</h3>
           <div className="mt-4">
             {transfers.length === 0 ? (
               <EmptyState message="Belum ada transfer Tunai ↔ Bank." />
             ) : (
               <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-blue-900/10 text-xs tracking-wide text-blue-900/55 uppercase">
+                <thead className="border-b border-slate-900/10 text-xs tracking-wide text-slate-900/55 uppercase">
                   <tr>
                     <th className="pb-3 pr-3 font-medium">Tanggal</th>
                     <th className="pb-3 pr-3 font-medium">Dari</th>
@@ -98,16 +98,16 @@ export default async function TransfersPage() {
                   {transfers.map((row) => (
                     <tr
                       key={row.id}
-                      className="border-b border-blue-900/5 align-top"
+                      className="border-b border-slate-900/5 align-top"
                     >
-                      <td className="py-3 pr-3 whitespace-nowrap text-blue-900/70">
+                      <td className="py-3 pr-3 whitespace-nowrap text-slate-900/70">
                         {format(row.date, "dd/MM/yyyy")}
                       </td>
                       <td className="py-3 pr-3">
-                        <p className="font-medium text-blue-950">
+                        <p className="font-medium text-slate-950">
                           {row.fromCashSource.name}
                         </p>
-                        <p className="text-xs text-blue-900/50">
+                        <p className="text-xs text-slate-900/50">
                           {cashSourceTypeLabels[row.fromCashSource.type]}
                           {row.fromCashSource.accountNumber
                             ? ` · ${row.fromCashSource.accountNumber}`
@@ -115,32 +115,32 @@ export default async function TransfersPage() {
                         </p>
                       </td>
                       <td className="py-3 pr-3">
-                        <p className="font-medium text-blue-950">
+                        <p className="font-medium text-slate-950">
                           {row.toCashSource.name}
                         </p>
-                        <p className="text-xs text-blue-900/50">
+                        <p className="text-xs text-slate-900/50">
                           {cashSourceTypeLabels[row.toCashSource.type]}
                           {row.toCashSource.accountNumber
                             ? ` · ${row.toCashSource.accountNumber}`
                             : ""}
                         </p>
                       </td>
-                      <td className="py-3 pr-3 text-blue-900/75">
+                      <td className="py-3 pr-3 text-slate-900/75">
                         {row.description}
                         {row.proofUrl ? (
                           <ProofReviewLink
                             href={row.proofUrl}
                             title={row.description}
-                            className="mt-1 block text-xs text-blue-700 underline"
+                            className="mt-1 block text-xs text-slate-700 underline"
                           >
                             Bukti
                           </ProofReviewLink>
                         ) : null}
-                        <p className="mt-1 text-xs text-blue-900/45">
+                        <p className="mt-1 text-xs text-slate-900/45">
                           oleh {row.createdBy.name}
                         </p>
                       </td>
-                      <td className="py-3 pr-3 text-right font-medium text-blue-900">
+                      <td className="py-3 pr-3 text-right font-medium text-slate-900">
                         {formatRupiah(row.amount)}
                       </td>
                       {admin ? (
@@ -162,8 +162,8 @@ export default async function TransfersPage() {
         </Card>
 
         <Card>
-          <h3 className="font-serif text-xl text-blue-950">Buat transfer</h3>
-          <p className="mt-1 text-xs text-blue-900/55">
+          <h3 className="font-serif text-xl text-slate-950">Buat transfer</h3>
+          <p className="mt-1 text-xs text-slate-900/55">
             Contoh: setor Tunai ke rekening Bank, atau tarik Bank ke Tunai.
           </p>
 

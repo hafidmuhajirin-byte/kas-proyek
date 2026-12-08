@@ -8,7 +8,7 @@ export function TaxCeilingBar({ status }: { status: TaxCeilingStatus }) {
       ? "bg-rose-600"
       : status.status === "warn"
         ? "bg-amber-500"
-        : "bg-blue-600";
+        : "bg-slate-600";
 
   return (
     <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--surface)] p-4 sm:p-5">

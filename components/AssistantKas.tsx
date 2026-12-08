@@ -84,7 +84,7 @@ function Blocks({
           .map((b, i) => (
             <div
               key={`s-${i}`}
-              className="rounded-lg border border-[var(--line-soft)] bg-[#eff6ff] px-2.5 py-2"
+              className="rounded-lg border border-[var(--line-soft)] bg-[#f8fafc] px-2.5 py-2"
             >
               <p className="text-[10px] tracking-wide text-[var(--ink-faint)] uppercase">
                 {b.label}
@@ -103,7 +103,7 @@ function Blocks({
         .map((b, i) => (
           <ul
             key={`l-${i}`}
-            className="space-y-1 rounded-lg border border-[var(--line-soft)] bg-[#eff6ff] px-3 py-2 text-xs text-[var(--ink-muted)]"
+            className="space-y-1 rounded-lg border border-[var(--line-soft)] bg-[#f8fafc] px-3 py-2 text-xs text-[var(--ink-muted)]"
           >
             {b.items.map((item, j) => (
               <li key={j} className="leading-snug">
@@ -120,7 +120,7 @@ function Blocks({
               key={`a-${i}`}
               href={b.href}
               onClick={onNavigate}
-              className="rounded-md border border-[var(--line)] bg-[#eff6ff] px-2.5 py-1 text-xs font-medium text-[var(--accent)]"
+              className="rounded-md border border-[var(--line)] bg-[#f8fafc] px-2.5 py-1 text-xs font-medium text-[var(--accent)]"
             >
               {b.label}
             </Link>
@@ -313,7 +313,7 @@ export function AssistantKas() {
             aria-label="Tutup asisten"
             onClick={() => setOpen(false)}
           />
-          <div className="safe-pb relative flex h-[min(82vh,640px)] w-full flex-col rounded-t-2xl border border-[var(--line-soft)] bg-[#eff6ff] shadow-xl sm:max-w-md sm:rounded-2xl">
+          <div className="safe-pb relative flex h-[min(82vh,640px)] w-full flex-col rounded-t-2xl border border-[var(--line-soft)] bg-[#f8fafc] shadow-xl sm:max-w-md sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-[var(--line-soft)] px-4 py-3">
               <div>
                 <p className="font-serif text-lg text-[var(--ink)]">Asisten Kas</p>

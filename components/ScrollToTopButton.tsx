@@ -24,7 +24,7 @@ export function ScrollToTopButton() {
       aria-label="Kembali ke atas"
       title="Kembali ke atas"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className="fixed right-4 z-[35] flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-soft)] bg-[#eff6ff]/95 text-lg font-semibold text-[var(--accent)] shadow-md backdrop-blur transition hover:border-[var(--accent)]/30 hover:bg-white print:hidden bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:right-6 lg:bottom-20"
+      className="fixed right-4 z-[35] flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-soft)] bg-[#f8fafc]/95 text-lg font-semibold text-[var(--accent)] shadow-md backdrop-blur transition hover:border-[var(--accent)]/30 hover:bg-white print:hidden bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:right-6 lg:bottom-20"
     >
       ↑
     </button>

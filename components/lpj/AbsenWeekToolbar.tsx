@@ -41,7 +41,7 @@ export function AbsenWeekToolbar({
           }
           className={`rounded-md px-3 py-1.5 ${
             view === "hadir"
-              ? "bg-blue-800 text-white"
+              ? "bg-slate-800 text-white"
               : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
           }`}
         >
@@ -52,7 +52,7 @@ export function AbsenWeekToolbar({
           onClick={() => go("rekap")}
           className={`rounded-md px-3 py-1.5 ${
             view === "rekap"
-              ? "bg-blue-800 text-white"
+              ? "bg-slate-800 text-white"
               : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
           }`}
         >

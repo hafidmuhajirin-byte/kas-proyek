@@ -217,7 +217,7 @@ export function ContractorPanel({
         {assignCard}
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-medium text-blue-950">Pemborong</h3>
+            <h3 className="text-base font-medium text-slate-950">Pemborong</h3>
             {admin ? (
               <details className="w-full max-w-md sm:w-auto">
                 <summary
@@ -237,7 +237,7 @@ export function ContractorPanel({
             ) : null}
           </div>
           {calcDetail}
-          <p className="mt-2 text-xs text-blue-900/60">
+          <p className="mt-2 text-xs text-slate-900/60">
             Tip: jika nama pemborong sama dengan akun Mandor, penugasan
             otomatis dibuat saat disimpan.
           </p>
@@ -253,10 +253,10 @@ export function ContractorPanel({
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-medium text-blue-950">
+            <h3 className="text-base font-medium text-slate-950">
               {tidyCase(contractor.name)}
             </h3>
-            <p className="mt-1 text-blue-900/65">
+            <p className="mt-1 text-slate-900/65">
               Borongan {formatRupiah(contractor.agreedAmount)} · Cair{" "}
               {formatRupiah(mandorCairTotal)}
             </p>
@@ -269,7 +269,7 @@ export function ContractorPanel({
           </div>
           {admin ? (
             <details>
-              <summary className="cursor-pointer text-sm text-blue-700 underline">
+              <summary className="cursor-pointer text-sm text-slate-700 underline">
                 Ubah
               </summary>
               <div className="mt-3 max-w-md">

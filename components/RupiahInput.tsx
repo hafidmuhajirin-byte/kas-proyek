@@ -24,7 +24,7 @@ export function RupiahInput({
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-sm font-medium text-blue-900/55">
+      <span className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-sm font-medium text-slate-900/55">
         Rp
       </span>
       <input

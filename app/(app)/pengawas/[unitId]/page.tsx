@@ -105,7 +105,7 @@ export default async function PengawasUnitPage({
 
       {unit.photos.length > 0 ? (
         <Card>
-          <h3 className="font-serif text-xl text-blue-950">Riwayat foto</h3>
+          <h3 className="font-serif text-xl text-slate-950">Riwayat foto</h3>
           <ul className="mt-3 space-y-2">
             {unit.photos.map((photo) => (
               <li
@@ -122,7 +122,7 @@ export default async function PengawasUnitPage({
                   <p className="truncate text-sm font-medium text-[var(--ink)]">
                     {photo.angle ? photoAngleLabels[photo.angle] : "Tanpa sudut"}
                     {photo.isReference ? (
-                      <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-normal text-blue-800">
+                      <span className="ml-2 rounded-full bg-slate-50 px-2 py-0.5 text-xs font-normal text-slate-800">
                         acuan
                       </span>
                     ) : null}

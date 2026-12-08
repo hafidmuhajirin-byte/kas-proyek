@@ -79,7 +79,7 @@ export function PajakBkkRincian({
                 </td>
                 <td className="border border-[var(--line-soft)] px-2 py-1.5 whitespace-nowrap print:border-black">
                   {row.status === "PAID" ? (
-                    <span className="text-blue-800">Lunas</span>
+                    <span className="text-slate-800">Lunas</span>
                   ) : (
                     <span className="text-rose-800">Terhutang</span>
                   )}

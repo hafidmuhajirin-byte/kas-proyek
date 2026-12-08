@@ -60,7 +60,7 @@ export function WorkerNameEdit({
         <p className="mt-0.5 text-[8px] text-rose-700 print:hidden">{state.error}</p>
       ) : null}
       {state.success && name.trim() !== initialName.trim() ? (
-        <p className="mt-0.5 text-[8px] text-blue-800 print:hidden">✓</p>
+        <p className="mt-0.5 text-[8px] text-slate-800 print:hidden">✓</p>
       ) : null}
     </div>
   );

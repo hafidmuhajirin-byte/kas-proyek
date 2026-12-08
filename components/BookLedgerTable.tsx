@@ -32,27 +32,27 @@ function OpeningRow({
   hasAnyAction: boolean;
 }) {
   return (
-    <tr className="bg-blue-50/70">
-      <td className="border border-blue-900/10 px-2 py-1.5 text-blue-900/45">
+    <tr className="bg-slate-50/70">
+      <td className="border border-slate-900/10 px-2 py-1.5 text-slate-900/45">
         —
       </td>
       {showProject ? (
-        <td className="border border-blue-900/10 px-2 py-1.5 text-blue-900/45">
+        <td className="border border-slate-900/10 px-2 py-1.5 text-slate-900/45">
           —
         </td>
       ) : null}
-      <td className="border border-blue-900/10 px-2 py-1.5">Saldo awal</td>
-      <td className="border border-blue-900/10 px-2 py-1.5 text-right tabular-nums text-blue-800">
+      <td className="border border-slate-900/10 px-2 py-1.5">Saldo awal</td>
+      <td className="border border-slate-900/10 px-2 py-1.5 text-right tabular-nums text-slate-800">
         {moneyCell(opening)}
       </td>
-      <td className="border border-blue-900/10 px-2 py-1.5 text-center text-blue-900/35">
+      <td className="border border-slate-900/10 px-2 py-1.5 text-center text-slate-900/35">
         —
       </td>
-      <td className="border border-blue-900/10 px-2 py-1.5 text-right tabular-nums font-medium">
+      <td className="border border-slate-900/10 px-2 py-1.5 text-right tabular-nums font-medium">
         {formatRupiah(opening)}
       </td>
       {hasAnyAction ? (
-        <td className="border border-blue-900/10 px-2 py-1.5 print:hidden" />
+        <td className="border border-slate-900/10 px-2 py-1.5 print:hidden" />
       ) : null}
     </tr>
   );
@@ -72,18 +72,18 @@ function LedgerBodyRow({
       className={
         row.skipBalance
           ? "bg-amber-50/50"
-          : "odd:bg-white even:bg-blue-50/25"
+          : "odd:bg-white even:bg-slate-50/25"
       }
     >
-      <td className="border border-blue-900/10 px-2 py-1.5 whitespace-nowrap align-top">
+      <td className="border border-slate-900/10 px-2 py-1.5 whitespace-nowrap align-top">
         {format(row.date, "dd/MM/yyyy")}
       </td>
       {showProject ? (
-        <td className="border border-blue-900/10 px-2 py-1.5 align-top">
+        <td className="border border-slate-900/10 px-2 py-1.5 align-top">
           {row.projectHref && row.projectLabel ? (
             <Link
               href={row.projectHref}
-              className="text-blue-800 hover:underline"
+              className="text-slate-800 hover:underline"
             >
               {row.projectLabel}
             </Link>
@@ -92,17 +92,17 @@ function LedgerBodyRow({
           )}
         </td>
       ) : null}
-      <td className="border border-blue-900/10 px-2 py-1.5 align-top">
-        <div className="text-blue-950">{row.keterangan}</div>
+      <td className="border border-slate-900/10 px-2 py-1.5 align-top">
+        <div className="text-slate-950">{row.keterangan}</div>
         {row.meta ? (
-          <p className="mt-0.5 text-[11px] text-blue-900/50">{row.meta}</p>
+          <p className="mt-0.5 text-[11px] text-slate-900/50">{row.meta}</p>
         ) : null}
         {row.extra}
       </td>
-      <td className="border border-blue-900/10 px-2 py-1.5 text-right align-top whitespace-nowrap tabular-nums text-blue-800">
+      <td className="border border-slate-900/10 px-2 py-1.5 text-right align-top whitespace-nowrap tabular-nums text-slate-800">
         {moneyCell(row.penerimaan)}
       </td>
-      <td className="border border-blue-900/10 px-2 py-1.5 text-right align-top whitespace-nowrap tabular-nums text-rose-800">
+      <td className="border border-slate-900/10 px-2 py-1.5 text-right align-top whitespace-nowrap tabular-nums text-rose-800">
         {row.skipBalance && row.pengeluaran > 0 ? (
           <span className="text-amber-800/80">
             {moneyCell(row.pengeluaran)}*
@@ -112,14 +112,14 @@ function LedgerBodyRow({
         )}
       </td>
       <td
-        className={`border border-blue-900/10 px-2 py-1.5 text-right align-top whitespace-nowrap tabular-nums font-medium ${
-          row.saldo < 0 ? "text-rose-700" : "text-blue-950"
+        className={`border border-slate-900/10 px-2 py-1.5 text-right align-top whitespace-nowrap tabular-nums font-medium ${
+          row.saldo < 0 ? "text-rose-700" : "text-slate-950"
         }`}
       >
         {formatRupiah(row.saldo)}
       </td>
       {hasAnyAction ? (
-        <td className="border border-blue-900/10 px-2 py-1.5 align-top text-xs print:hidden">
+        <td className="border border-slate-900/10 px-2 py-1.5 align-top text-xs print:hidden">
           <div className="flex flex-wrap items-center gap-2">
             {row.proofHref ? (
               <ProofReviewLink
@@ -130,7 +130,7 @@ function LedgerBodyRow({
                     ? row.keterangan
                     : "Bukti")
                 }
-                className="text-blue-700 underline"
+                className="text-slate-700 underline"
               >
                 Bukti
               </ProofReviewLink>
@@ -163,7 +163,7 @@ export function BookLedgerTable({
   newestFirst?: boolean;
 }) {
   if (rows.length === 0 && opening <= 0) {
-    return <p className="px-1 py-4 text-sm text-blue-900/55">{empty}</p>;
+    return <p className="px-1 py-4 text-sm text-slate-900/55">{empty}</p>;
   }
 
   const hasAnyAction =
@@ -187,29 +187,29 @@ export function BookLedgerTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
         <thead>
-          <tr className="bg-blue-800 text-white">
-            <th className="border border-blue-900/20 px-2 py-2 font-medium">
+          <tr className="bg-slate-800 text-white">
+            <th className="border border-slate-900/20 px-2 py-2 font-medium">
               Tanggal
             </th>
             {showProject ? (
-              <th className="border border-blue-900/20 px-2 py-2 font-medium">
+              <th className="border border-slate-900/20 px-2 py-2 font-medium">
                 Proyek
               </th>
             ) : null}
-            <th className="border border-blue-900/20 px-2 py-2 font-medium">
+            <th className="border border-slate-900/20 px-2 py-2 font-medium">
               Keterangan
             </th>
-            <th className="border border-blue-900/20 px-2 py-2 text-right font-medium">
+            <th className="border border-slate-900/20 px-2 py-2 text-right font-medium">
               Penerimaan
             </th>
-            <th className="border border-blue-900/20 px-2 py-2 text-right font-medium">
+            <th className="border border-slate-900/20 px-2 py-2 text-right font-medium">
               Pengeluaran
             </th>
-            <th className="border border-blue-900/20 px-2 py-2 text-right font-medium">
+            <th className="border border-slate-900/20 px-2 py-2 text-right font-medium">
               Saldo
             </th>
             {hasAnyAction ? (
-              <th className="border border-blue-900/20 px-2 py-2 font-medium print:hidden">
+              <th className="border border-slate-900/20 px-2 py-2 font-medium print:hidden">
                 Aksi
               </th>
             ) : null}
@@ -242,29 +242,29 @@ export function BookLedgerTable({
           ) : null}
         </tbody>
         <tfoot>
-          <tr className="bg-blue-800/10 font-medium">
+          <tr className="bg-slate-800/10 font-medium">
             <td
               colSpan={labelCols}
-              className="border border-blue-900/10 px-2 py-2 text-right"
+              className="border border-slate-900/10 px-2 py-2 text-right"
             >
               Jumlah
               {footnote ? (
-                <span className="ml-1 font-normal text-blue-900/50">
+                <span className="ml-1 font-normal text-slate-900/50">
                   · {footnote}
                 </span>
               ) : null}
             </td>
-            <td className="border border-blue-900/10 px-2 py-2 text-right tabular-nums text-blue-800">
+            <td className="border border-slate-900/10 px-2 py-2 text-right tabular-nums text-slate-800">
               {moneyCell(totalIn)}
             </td>
-            <td className="border border-blue-900/10 px-2 py-2 text-right tabular-nums text-rose-800">
+            <td className="border border-slate-900/10 px-2 py-2 text-right tabular-nums text-rose-800">
               {moneyCell(totalOut)}
             </td>
-            <td className="border border-blue-900/10 px-2 py-2 text-right tabular-nums">
+            <td className="border border-slate-900/10 px-2 py-2 text-right tabular-nums">
               {formatRupiah(saldoAkhir)}
             </td>
             {hasAnyAction ? (
-              <td className="border border-blue-900/10 px-2 py-2 print:hidden" />
+              <td className="border border-slate-900/10 px-2 py-2 print:hidden" />
             ) : null}
           </tr>
         </tfoot>
@@ -293,18 +293,18 @@ export function BookSummaryStrip({
 
   return (
     <div
-      className={`mb-3 grid ${cols} gap-px overflow-hidden rounded border border-blue-900/15 bg-blue-900/10`}
+      className={`mb-3 grid ${cols} gap-px overflow-hidden rounded border border-slate-900/15 bg-slate-900/10`}
     >
       {items.map((item) => {
         const color =
           item.tone === "in"
-            ? "text-blue-800"
+            ? "text-slate-800"
             : item.tone === "out"
               ? "text-rose-800"
-              : "text-blue-950";
+              : "text-slate-950";
         return (
-          <div key={item.label} className="bg-[#eff6ff] px-2 py-2 sm:px-3">
-            <p className="text-[10px] tracking-wide text-blue-900/50 uppercase">
+          <div key={item.label} className="bg-[#f8fafc] px-2 py-2 sm:px-3">
+            <p className="text-[10px] tracking-wide text-slate-900/50 uppercase">
               {item.label}
             </p>
             <p
@@ -313,7 +313,7 @@ export function BookSummaryStrip({
               {item.value}
             </p>
             {item.hint ? (
-              <p className="mt-0.5 text-[10px] leading-snug text-blue-900/45">
+              <p className="mt-0.5 text-[10px] leading-snug text-slate-900/45">
                 {item.hint}
               </p>
             ) : null}

@@ -80,7 +80,7 @@ export default async function SourcesPage({
             <EmptyState message="Belum ada sumber kas." />
           ) : (
             <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-blue-900/10 text-xs tracking-wide text-blue-900/55 uppercase">
+              <thead className="border-b border-slate-900/10 text-xs tracking-wide text-slate-900/55 uppercase">
                 <tr>
                   <th className="pb-3 pr-3 font-medium">Nama</th>
                   <th className="pb-3 pr-3 font-medium">Jenis</th>
@@ -93,13 +93,13 @@ export default async function SourcesPage({
                 {sources.map((source) => (
                   <tr
                     key={source.id}
-                    className="border-b border-blue-900/5 align-top"
+                    className="border-b border-slate-900/5 align-top"
                   >
-                    <td className="py-3 pr-3 font-medium text-blue-950">
+                    <td className="py-3 pr-3 font-medium text-slate-950">
                       {source.name}
                       {admin ? (
                         <details className="mt-2">
-                          <summary className="cursor-pointer text-xs font-normal text-blue-700">
+                          <summary className="cursor-pointer text-xs font-normal text-slate-700">
                             Edit
                           </summary>
                           <div className="mt-2 max-w-sm">
@@ -133,13 +133,13 @@ export default async function SourcesPage({
                         </details>
                       ) : null}
                     </td>
-                    <td className="py-3 pr-3 text-blue-900/75">
+                    <td className="py-3 pr-3 text-slate-900/75">
                       {cashSourceTypeLabels[source.type]}
                     </td>
-                    <td className="py-3 pr-3 font-mono text-sm text-blue-900/80">
+                    <td className="py-3 pr-3 font-mono text-sm text-slate-900/80">
                       {source.accountNumber || "—"}
                     </td>
-                    <td className="py-3 pr-3 text-blue-900/65">
+                    <td className="py-3 pr-3 text-slate-900/65">
                       {source.notes || "—"}
                     </td>
                     {admin ? (
@@ -161,7 +161,7 @@ export default async function SourcesPage({
 
         {admin ? (
           <Card>
-            <h3 className="font-serif text-xl text-blue-950">Tambah sumber</h3>
+            <h3 className="font-serif text-xl text-slate-950">Tambah sumber</h3>
             <div className="mt-4">
               <ActionForm
                 action={createCashSourceAction}

@@ -70,7 +70,7 @@ export function MandorDisbursementPanel({
         <h3
           className={
             compact
-              ? "text-base font-medium text-blue-950"
+              ? "text-base font-medium text-slate-950"
               : "font-medium text-[var(--ink)]"
           }
         >
@@ -79,7 +79,7 @@ export function MandorDisbursementPanel({
             <span
               className={
                 compact
-                  ? "ml-2 text-sm font-normal text-blue-900/55"
+                  ? "ml-2 text-sm font-normal text-slate-900/55"
                   : "ml-2 text-sm font-normal text-[var(--ink-faint)]"
               }
             >

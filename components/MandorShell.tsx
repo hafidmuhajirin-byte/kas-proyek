@@ -79,7 +79,7 @@ export function MandorShell({
         {children}
       </main>
 
-      <nav className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line-soft)] bg-[#eff6ff]/95 backdrop-blur lg:hidden">
+      <nav className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line-soft)] bg-[#f8fafc]/95 backdrop-blur lg:hidden">
         <div
           className={`mx-auto grid max-w-lg px-2 pt-1 ${
             nav.length === 1 ? "grid-cols-1" : "grid-cols-3"

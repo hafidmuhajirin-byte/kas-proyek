@@ -177,11 +177,11 @@ export default async function ProjectsPage({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/projects/${project.id}`}
-                      className="font-medium text-blue-950 hover:underline"
+                      className="font-medium text-slate-950 hover:underline"
                     >
                       {tidyCase(project.name)}
                     </Link>
-                    <p className="text-xs text-blue-900/50">
+                    <p className="text-xs text-slate-900/50">
                       {projectStatusLabels[project.status]} ·{" "}
                       {billingModeLabels[project.billingMode]}
                       {project.standaloneBookkeeping ? " · Mandiri" : ""}
@@ -193,23 +193,23 @@ export default async function ProjectsPage({
                         tanpa kontrak & saldo awal
                       </p>
                     ) : (
-                      <p className="mt-0.5 text-xs font-medium text-blue-800">
+                      <p className="mt-0.5 text-xs font-medium text-slate-800">
                         Kontrak {formatRupiah(project.contractValue)}
                       </p>
                     )}
                   </div>
                   <p className="shrink-0 text-right">
-                    <span className="block text-[10px] tracking-wide text-blue-900/50 uppercase">
+                    <span className="block text-[10px] tracking-wide text-slate-900/50 uppercase">
                       Saldo
                     </span>
-                    <span className="font-medium text-blue-900">
+                    <span className="font-medium text-slate-900">
                       {formatRupiah(project.balance)}
                     </span>
                   </p>
                 </div>
 
-                <p className="mt-2 text-sm text-blue-900/75">
-                  <span className="text-xs text-blue-900/50">Lokasi · </span>
+                <p className="mt-2 text-sm text-slate-900/75">
+                  <span className="text-xs text-slate-900/50">Lokasi · </span>
                   {tidyCase(project.location)}
                 </p>
 
@@ -217,28 +217,28 @@ export default async function ProjectsPage({
                   <div className="mt-3">
                     {project.billingMode === "PAY_AT_END" ? (
                       <>
-                        <div className="mb-1 flex justify-between text-xs text-blue-900/60">
+                        <div className="mb-1 flex justify-between text-xs text-slate-900/60">
                           <span>{project.workPaidPercent}% dibayar</span>
                           <span>
                             Piutang {formatRupiah(project.receivable)}
                           </span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-blue-900/10">
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-900/10">
                           <div
-                            className="h-full rounded-full bg-blue-700"
+                            className="h-full rounded-full bg-slate-700"
                             style={{
                               width: `${project.workPaidPercent}%`,
                             }}
                           />
                         </div>
-                        <p className="mt-1 text-xs text-blue-900/55">
+                        <p className="mt-1 text-xs text-slate-900/55">
                           Kerja {formatRupiah(project.workCompletedValue)} ·
                           Bayar {formatRupiah(project.income)}
                         </p>
                       </>
                     ) : (
                       <>
-                        <div className="mb-1 flex justify-between text-xs text-blue-900/60">
+                        <div className="mb-1 flex justify-between text-xs text-slate-900/60">
                           <span>{project.fundingProgressPercent}%</span>
                           <span>
                             {project.billingMode === "TERMIN_PLAN"
@@ -246,15 +246,15 @@ export default async function ProjectsPage({
                               : "sesuai permintaan"}
                           </span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-blue-900/10">
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-900/10">
                           <div
-                            className="h-full rounded-full bg-blue-700"
+                            className="h-full rounded-full bg-slate-700"
                             style={{
                               width: `${project.fundingProgressPercent}%`,
                             }}
                           />
                         </div>
-                        <p className="mt-1 text-xs text-blue-900/55">
+                        <p className="mt-1 text-xs text-slate-900/55">
                           Masuk {formatRupiah(project.income)}
                         </p>
                       </>
@@ -271,8 +271,8 @@ export default async function ProjectsPage({
                   </Link>
 
                   {admin && !hideDetail ? (
-                    <details className="rounded-lg border border-blue-900/10 bg-[#eff6ff]/50 px-3 py-2">
-                      <summary className="cursor-pointer text-xs text-blue-700">
+                    <details className="rounded-lg border border-slate-900/10 bg-[#f8fafc]/50 px-3 py-2">
+                      <summary className="cursor-pointer text-xs text-slate-700">
                         Edit cepat
                       </summary>
                       <div className="mt-2">
@@ -324,7 +324,7 @@ export default async function ProjectsPage({
                               <option value="ACTIVE">Aktif</option>
                               <option value="COMPLETED">Selesai</option>
                             </select>
-                            <p className="mt-1 text-xs text-blue-900/50">
+                            <p className="mt-1 text-xs text-slate-900/50">
                               Status Selesai hanya jika checklist di detail
                               proyek lengkap dan kas proyek = Rp 0.
                             </p>
@@ -347,7 +347,7 @@ export default async function ProjectsPage({
                   ) : null}
 
                   {admin ? (
-                    <div className="flex justify-end border-t border-blue-900/5 pt-2">
+                    <div className="flex justify-end border-t border-slate-900/5 pt-2">
                       <DeleteProjectButton
                         projectId={project.id}
                         projectName={tidyCase(project.name)}
@@ -362,8 +362,8 @@ export default async function ProjectsPage({
 
         {admin ? (
           <Card>
-            <h3 className="font-serif text-xl text-blue-950">Tambah proyek</h3>
-            <p className="mt-1 text-xs text-blue-900/55">
+            <h3 className="font-serif text-xl text-slate-950">Tambah proyek</h3>
+            <p className="mt-1 text-xs text-slate-900/55">
               Saldo awal opsional. Kosong = ambil dari kas besar. Centang
               mandiri jika kas proyek terpisah permanen dari Owner.
             </p>
@@ -402,16 +402,16 @@ export default async function ProjectsPage({
                     <option value="ACTIVE">Aktif</option>
                   </select>
                 </Field>
-                <label className="flex items-start gap-2 rounded-lg border border-blue-900/15 bg-blue-50/50 px-3 py-2 text-sm text-blue-950">
+                <label className="flex items-start gap-2 rounded-lg border border-slate-900/15 bg-slate-50/50 px-3 py-2 text-sm text-slate-950">
                   <input
                     type="checkbox"
                     name="standaloneBookkeeping"
                     value="on"
-                    className="mt-1 size-4 accent-blue-800"
+                    className="mt-1 size-4 accent-slate-800"
                   />
                   <span>
                     <span className="font-medium">Proyek mandiri</span>
-                    <span className="mt-0.5 block text-xs text-blue-900/65">
+                    <span className="mt-0.5 block text-xs text-slate-900/65">
                       Kas terpisah dari kas besar Owner. Hanya untuk proyek baru
                       — tidak bisa diubah kemudian. Tugaskan Admin Proyek +
                       Mandor + ADM Foto.

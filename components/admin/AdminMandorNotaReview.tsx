@@ -91,7 +91,7 @@ function groupDate(g: AdminNotaGroup): number {
 
 function statusLabel(status: BreakdownStatus, muted = false) {
   if (status === "APPROVED")
-    return { text: "APPROVED", className: "bg-blue-100 text-blue-800" };
+    return { text: "APPROVED", className: "bg-slate-100 text-slate-800" };
   if (status === "REJECTED")
     return { text: "REJECTED", className: "bg-rose-100 text-rose-800" };
   if (muted)
@@ -267,7 +267,7 @@ export function AdminMandorNotaReview({
               }}
               className={`rounded-md px-2.5 py-1 ${
                 category === key
-                  ? "bg-blue-800 text-white"
+                  ? "bg-slate-800 text-white"
                   : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
               }`}
             >
@@ -307,7 +307,7 @@ export function AdminMandorNotaReview({
               onClick={() => setFilter(key)}
               className={`rounded-md px-2.5 py-1 ${
                 filter === key
-                  ? "bg-blue-800 text-white"
+                  ? "bg-slate-800 text-white"
                   : "text-[var(--ink-muted)] hover:bg-[var(--paper-tint)]"
               }`}
             >
@@ -355,7 +355,7 @@ export function AdminMandorNotaReview({
                     >
                       <input
                         type="checkbox"
-                        className="size-3.5 accent-blue-800"
+                        className="size-3.5 accent-slate-800"
                         checked={!!g.notifyMuted}
                         disabled={muteBusyId === g.parentId}
                         onChange={(e) =>

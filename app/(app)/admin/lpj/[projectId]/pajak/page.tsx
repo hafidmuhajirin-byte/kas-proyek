@@ -207,7 +207,7 @@ export default async function AdminLpjPajakPage({
             <p className="text-xs text-[var(--ink-muted)]">
               Sudah dibayar {year}
             </p>
-            <p className="font-medium text-blue-800">
+            <p className="font-medium text-slate-800">
               {formatRupiah(rekap.paidTotal ?? 0)}
             </p>
           </Card>

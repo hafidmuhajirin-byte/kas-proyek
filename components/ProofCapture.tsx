@@ -323,7 +323,7 @@ export function ProofCapture({
         <img
           src={previewUrl}
           alt="Pratinjau bukti"
-          className="max-h-56 w-full rounded-lg border border-[var(--line)] object-contain bg-[#eff6ff]"
+          className="max-h-56 w-full rounded-lg border border-[var(--line)] object-contain bg-[#f8fafc]"
         />
       ) : isPdf && file ? (
         <p className={`${inputClass} py-2 text-sm`}>
@@ -369,7 +369,7 @@ export function ProofCapture({
       ) : null}
 
       {suggestion ? (
-        <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[#eff6ff] p-3 text-sm">
+        <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[#f8fafc] p-3 text-sm">
           <p className="font-medium text-[var(--ink)]">Usulan dari OCR</p>
           <ul className="space-y-1 text-[var(--ink)]/85">
             <li>
@@ -404,13 +404,13 @@ export function ProofCapture({
       ) : null}
 
       {existingProofUrl ? (
-        <p className="text-xs text-blue-900/55">
+        <p className="text-xs text-slate-900/55">
           Bukti saat ini:{" "}
           <a
             href={existingProofUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-blue-700 underline"
+            className="text-slate-700 underline"
           >
             lihat
           </a>
